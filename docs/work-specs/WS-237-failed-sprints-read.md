@@ -114,8 +114,10 @@ commit, which they change).
 - **Existing tests changed:** `sprint-board.test.tsx` `renderBoard` gained an `openRead`
   option (the answer to the open sprints read, `open` by default); no assertion changed.
 - **Quality gate:** a first run on `5dcd7008` was stopped during `pnpm check`, before any
-  result, to take in the review fixes. Runs on the final commit are recorded in the pull
-  request.
+  result, to take in the review fixes. On `3c410b21` (`main` at `c951d58`, nothing to take
+  in): `pnpm check` passed; `pnpm test` 4552 of 4553 passed, the one failure a 5 s timeout
+  of `scripts/docs-index.test.ts` "lists every doc once" under load, which passed alone
+  (13 of 13) right after; `pnpm test:e2e` 195 passed.
 
 ## Follow-ups
 
