@@ -126,7 +126,8 @@ None.
 - **Quality gate** on `995b2bf`: `pnpm check` passed; `pnpm test` 4552 passed of 4552;
   `pnpm test:e2e` 195 passed and 1 failed, `activity-language.spec.ts` (the task page's
   activity heading not found in 5 s, a page this change does not touch); WS-236 test 7
-  passed. Later runs are in the pull request.
+  passed. On `599792a` (`main` unchanged since `c951d58`): `pnpm check` passed; `pnpm test`
+  4553 passed of 4553; `pnpm test:e2e` 196 passed, so the earlier failure did not come back.
 
 ## Follow-ups
 
