@@ -1,6 +1,6 @@
 # WI-238 — An interrupted keyboard drag releases its hold
 
-- Status: Approved (with WT-33)
+- Status: Done (approved with WT-33 on 2026-12-12; done on 2026-12-12)
 - Work-track: [WT-33](../work-tracks/WT-33-failures-say-what-happened.md)
 - Depends on: none
 - Work-spec: [WS-238](../work-specs/WS-238-interrupted-keyboard-drag.md)
@@ -13,11 +13,11 @@ them, so the screen keeps updating without the person pressing Escape.
 
 ## Acceptance criteria
 
-- [ ] A keyboard drag interrupted by a failed read releases the hold; an event that arrived
+- [x] A keyboard drag interrupted by a failed read releases the hold; an event that arrived
       during it is applied.
-- [ ] The same after a sprint completion that ends the drag, and after the drag's board or
+- [x] The same after a sprint completion that ends the drag, and after the drag's board or
       backlog unmounts (WS-148 "Follow-ups": `useBoard` and `useBacklog` keep their hold).
-- [ ] A drag that ends with a drop or Escape behaves as today.
+- [x] A drag that ends with a drop or Escape behaves as today.
 
 ## Notes
 

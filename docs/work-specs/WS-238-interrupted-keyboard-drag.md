@@ -1,6 +1,6 @@
 # WS-238 — An interrupted keyboard drag releases its hold
 
-- Status: Approved (within WT-33)
+- Status: Done (approved within WT-33 on 2026-12-12; done on 2026-12-12)
 - Work-item: WI-238
 - Canonical docs: [0002 live sync](../canonical/0002-realtime-sync.md),
   [0003 task management](../canonical/0003-task-management.md)
@@ -102,7 +102,24 @@ None.
   left out.
 - **Red:** the commit with tests 1 to 7: 6 of 10 failed.
 - **Existing tests changed:** none.
-- **Quality gate:** recorded below.
+- **Quality gate:** on `7c6c3ae` (green), `pnpm check` passed (after Prettier on a test
+  file); `pnpm test` had 1 failure of 4 556 and `pnpm test:e2e` 2 of 195. Three other
+  worktrees ran Vitest and Playwright at the same time: the failures were a 5 s timeout in
+  `scripts/agent-skills.test.ts`, an `ECONNRESET` in the bug-report journey, and the backlog
+  journey's keyboard pick-up after a drop. That journey then passed 3 of 3 alone
+  (`--repeat-each 3`). On the review fixes (the commit after `7c6c3ae`), run once no other
+  worktree ran tests: `pnpm check` passed, `pnpm test:e2e` passed 195 of 195, and
+  `pnpm test` had one failure, a 5 s timeout in `scripts/docs-index.test.ts` (it took 23 s).
+  With the statuses set to Done, the tests of `scripts/` ran alone and passed 386 of 386,
+  docs-index included. `main` did not move after `c951d58`, so there was nothing to take
+  in.
+- **Review** (`/code-review` against `origin/main`). Standards: no hard breaches. The
+  judgement calls are answered: `onDragCancel` now ends a drag through `endInterrupted`,
+  which removes the copy; the counter is named `dragAreaKey`; `endInterrupted` sets the
+  preview's ref and state itself because it must keep its identity (said in a comment). The
+  test files' `send` and `pickUp` follow the helpers other page tests keep in their own
+  files. Spec: no defects. The approach no longer claims the page unmounting as a case
+  (section 1 says why), and the completion's remount is listed under risks.
 
 ## Follow-ups
 
