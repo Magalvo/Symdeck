@@ -19,9 +19,12 @@ page, so it is the one these interruptions reach.
    `preview` and its active card, the backlog its active row, and both call `hold(false)`,
    which applies what was held (as a drop or Escape do). It covers every way the drag area
    goes away: the page failing to load (`phase` turns `error`), the board losing its active
-   sprint, the list turning read-only (archived) or, on the backlog, empty under a filter, and
-   the page unmounting. The board's own effect that released the hold when `writable` changed
-   (WS-148) is replaced by it.
+   sprint, and the list turning read-only (archived) or, on the backlog, empty under a filter.
+   The board's own effect that released the hold when `writable` changed (WS-148) is replaced
+   by it, and `onDragCancel` ends a drag through `endInterrupted` too, then gives the focus
+   back. A page that unmounts takes its live sync with it (`useLiveSync` detaches it), so
+   nothing is left held there; WS-148's follow-up is the drag's `DndContext` unmounting while
+   the page stays (archiving), which tests 4 and 5 cover.
 2. **A completion made here ends the drag.** Completing the sprint from the board's dialog
    reads the board again, but those reads wait for the drag's hold, so the drag area would
    never go away by itself. `onCompleted` mounts the `DndContext` anew (its `key`), which ends
@@ -80,6 +83,9 @@ timing and the browser's focus handling.
   region already says. `@dnd-kit` announces nothing when its context unmounts.
 - **Focus.** The dragged card's handle may be gone; the focus is not moved, as today when a
   card goes away.
+- **A completion remounts the columns.** Mounting the `DndContext` anew after a completion
+  made here mounts its columns and cards anew, also with no drag on, so a card's open menu
+  closes. The completed sprint's cards leave the board at once anyway.
 
 ## Deviations
 

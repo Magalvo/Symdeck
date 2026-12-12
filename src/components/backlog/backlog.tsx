@@ -216,18 +216,17 @@ export function Backlog({
     hold(false);
   }
 
-  function onDragCancel(event: DragCancelEvent) {
-    setActiveId(null);
-    keepFocus(event);
-    hold(false);
-  }
-
   // The list went away during a drag (it turned read-only or empty, or the backlog failed to
-  // load): the drag ends as a cancel does (WS-238).
+  // load): the drag ends as a cancel does, without giving the focus back (WS-238).
   const endInterrupted = useCallback(() => {
     setActiveId(null);
     hold(false);
   }, [hold]);
+
+  function onDragCancel(event: DragCancelEvent) {
+    keepFocus(event);
+    endInterrupted();
+  }
 
   const announcements: Announcements = {
     onDragStart: ({ active }) => {

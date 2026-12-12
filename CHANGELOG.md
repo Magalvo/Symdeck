@@ -187,6 +187,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- A keyboard drag on the board or the backlog that ends without a drop, because the page
+  failed to load, the sprint was completed, the project was archived or a filter left no
+  task, no longer keeps live updates waiting until Escape: the page shows them at once
+  (WI-238).
 - Saving a project's details or triage settings says "Saved." and no longer, now and then,
   that someone else changed the project; a change someone else makes during the save is
   shown once it answers (WI-235).

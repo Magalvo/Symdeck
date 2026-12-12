@@ -3,7 +3,7 @@
 - Status: Approved (with WT-33)
 - Work-track: [WT-33](../work-tracks/WT-33-failures-say-what-happened.md)
 - Depends on: none
-- Work-spec: WS-238 (during implementation)
+- Work-spec: [WS-238](../work-specs/WS-238-interrupted-keyboard-drag.md)
 
 ## What to build
 
