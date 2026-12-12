@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
 import type { HelpField } from "@/components/field-help/texts";
@@ -28,7 +28,7 @@ import {
   type UpdateSprintRequest,
 } from "@/lib/schemas/sprints";
 
-import { newSprintDefaults } from "./dates";
+import { defaultEndDate, newSprintDefaults } from "./dates";
 
 type Field = "name" | "goal" | "startDate" | "endDate";
 
@@ -60,6 +60,24 @@ function valuesOf(sprint: Sprint): Values {
 }
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * A new sprint's defaults fill only the fields still empty, so what the person typed before
+ * they arrived stays; a typed start date ends 14 days later (WS-237).
+ */
+function withDefaults(
+  current: Values,
+  proposed: Pick<Values, "name" | "startDate" | "endDate">,
+): Values {
+  const typedStart = current.startDate !== "";
+  const proposedEnd = typedStart ? defaultEndDate(current.startDate) : proposed.endDate;
+  return {
+    ...current,
+    name: current.name === "" ? proposed.name : current.name,
+    startDate: typedStart ? current.startDate : proposed.startDate,
+    endDate: current.endDate === "" ? proposedEnd : current.endDate,
+  };
+}
 
 /**
  * The page's sentence for a `400` at a field (WT-22 decision 7), never the wire's
@@ -108,14 +126,15 @@ export function SprintDialog({
   const [defaults, setDefaults] = useState<"loading" | "ready" | "failed">(
     sprint === null ? "loading" : "ready",
   );
+  // Each Retry of a failed read reads again; the notice stays until a read answers.
   const [attempt, setAttempt] = useState(0);
+  const notice = useRef<HTMLDivElement>(null);
   // Keys, not sentences, so an error already shown follows a switch of language.
   const [errors, setErrors] = useState<Partial<Record<Field, MessageKey>>>({});
   const [error, setError] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
 
-  // A new sprint's defaults, from every sprint of the project. They fill only the fields
-  // still empty, so what the person typed first stays (WS-237).
+  // A new sprint's defaults, from every sprint of the project.
   useEffect(() => {
     if (sprint !== null) return;
     let cancelled = false;
@@ -123,13 +142,11 @@ export function SprintDialog({
     everyPage(listSprintsContract, { params: { projectId: projectKey } }).then(
       (sprints) => {
         if (cancelled) return;
-        const proposed = newSprintDefaults(sprints, today);
-        setValues((current) => ({
-          ...current,
-          name: current.name === "" ? proposed.name : current.name,
-          startDate: current.startDate === "" ? proposed.startDate : current.startDate,
-          endDate: current.endDate === "" ? proposed.endDate : current.endDate,
-        }));
+        setValues((current) => withDefaults(current, newSprintDefaults(sprints, today)));
+        // The notice goes away: its Retry hands the focus to the name.
+        if (notice.current?.contains(document.activeElement)) {
+          document.getElementById(`${id}-name`)?.focus();
+        }
         setDefaults("ready");
       },
       () => {
@@ -139,12 +156,7 @@ export function SprintDialog({
     return () => {
       cancelled = true;
     };
-  }, [projectKey, sprint, attempt]);
-
-  function retryDefaults() {
-    setDefaults("loading");
-    setAttempt((count) => count + 1);
-  }
+  }, [projectKey, sprint, attempt, id]);
 
   function set(field: Field, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -280,11 +292,18 @@ export function SprintDialog({
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
           {defaults === "failed" && (
-            <div className="flex items-center gap-2">
+            <div ref={notice} className="flex items-center gap-2">
               <p role="alert" className="text-sm text-destructive">
                 {t("sprints.dialog.defaultsFailed")}
               </p>
-              <Button type="button" variant="outline" size="sm" onClick={retryDefaults}>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAttempt((count) => count + 1);
+                }}
+              >
                 {t("board.retry")}
               </Button>
             </div>

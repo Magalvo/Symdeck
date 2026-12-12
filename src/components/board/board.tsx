@@ -135,7 +135,8 @@ export function Board({
   const noSprint = sprintsOn && sprints.phase === "ready" && sprints.active === null;
   // Sprints that could not be read show their error and Retry, and, as with no active
   // sprint, no filter bar or columns to add tasks to (WS-237).
-  const noColumns = noSprint || (sprintsOn && sprints.phase === "error");
+  const sprintsFailed = sprintsOn && sprints.phase === "error";
+  const noTaskBoard = noSprint || sprintsFailed;
   // Cards that go away during a drag (the board is no longer writable) never end it.
   useEffect(
     () => () => {
@@ -420,7 +421,7 @@ export function Board({
           }
         />
       )}
-      {sprintsOn && sprints.phase === "error" && (
+      {sprintsFailed && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
             {t("board.sprint.loadFailed")}
@@ -433,7 +434,7 @@ export function Board({
       {sprintsOn && sprints.stale && <SprintsStale onRetry={() => void sprints.reload()} />}
       {noSprint && <NoActiveSprint projectKey={projectKey} />}
 
-      {phase === "ready" && !noColumns && (
+      {phase === "ready" && !noTaskBoard && (
         <>
           <TaskFilterBar
             filter={filter}
@@ -472,7 +473,7 @@ export function Board({
         </div>
       )}
 
-      {phase === "ready" && !noColumns && (
+      {phase === "ready" && !noTaskBoard && (
         <div
           role="region"
           aria-label={t("board.region")}
