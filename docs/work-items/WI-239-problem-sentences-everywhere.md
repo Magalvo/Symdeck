@@ -3,7 +3,7 @@
 - Status: Approved (with WT-33)
 - Work-track: [WT-33](../work-tracks/WT-33-failures-say-what-happened.md)
 - Depends on: none
-- Work-spec: WS-239 (during implementation)
+- Work-spec: [WS-239](../work-specs/WS-239-problem-sentences-everywhere.md)
 
 ## What to build
 
