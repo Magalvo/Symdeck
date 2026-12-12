@@ -11,10 +11,13 @@ import { filterParams, isEmpty, type TaskFilter, writeFilter } from "./task-filt
 /** At most one read of the matching tasks a second, after events (WT-08 question 4). */
 export const REFRESH_MS = 1_000;
 
+/** Where a filter applies: the board or the backlog. */
+export type Place = "board" | "backlog";
+
 /** The ids of every task the filtered list returns, every page. */
 async function matchingIds(
   projectKey: string,
-  place: "board" | "backlog",
+  place: Place,
   filter: TaskFilter,
 ): Promise<Set<string>> {
   const input = { params: { projectId: projectKey }, query: filterParams(filter) };
@@ -26,8 +29,16 @@ async function matchingIds(
 
 export type Matching = "all" | "loading" | "failed" | ReadonlySet<string>;
 
-/** What a read is for: the project, the place and the filter (WS-236 section 1). */
-function readKey(projectKey: string, place: "board" | "backlog", filter: TaskFilter): string {
+/**
+ * The tasks a filtered page keeps: none while the filter is read or failed (WS-236), else
+ * the matching ids. Not for "all", which keeps every task.
+ */
+export function keptIds(matching: Exclude<Matching, "all">): ReadonlySet<string> {
+  return typeof matching === "string" ? new Set<string>() : matching;
+}
+
+/** What a read is for: the project, the place and the filter (WS-236 approach, item 1). */
+function readKey(projectKey: string, place: Place, filter: TaskFilter): string {
   return `${projectKey} ${place} ${writeFilter(filter)}`;
 }
 
@@ -44,15 +55,14 @@ export function useTaskFilter({
   filter,
 }: {
   projectKey: string;
-  place: "board" | "backlog";
+  place: Place;
   filter: TaskFilter;
 }): { matching: Matching; retry: () => void } {
-  const query = writeFilter(filter);
   const key = readKey(projectKey, place, filter);
   const empty = isEmpty(filter);
   const [answer, setAnswer] = useState<{
     key: string;
-    ids: ReadonlySet<string> | "failed";
+    result: ReadonlySet<string> | "failed";
   } | null>(null);
   const state = useRef({
     generation: 0,
@@ -73,25 +83,27 @@ export function useTaskFilter({
     const asked = readKey(project, where, current);
     matchingIds(project, where, current).then(
       (ids) => {
-        if (generation === state.current.generation) setAnswer({ key: asked, ids });
+        if (generation === state.current.generation) setAnswer({ key: asked, result: ids });
       },
       () => {
-        if (generation === state.current.generation) setAnswer({ key: asked, ids: "failed" });
+        if (generation === state.current.generation) {
+          setAnswer({ key: asked, result: "failed" });
+        }
       },
     );
   });
 
   /** Reads at once, in place of any read waiting for its turn. */
-  const now = useRef(() => {
+  const readNow = useRef(() => {
     if (state.current.timer !== null) clearTimeout(state.current.timer);
     state.current.timer = null;
     read.current();
   });
 
-  // A new filter is read at once.
+  // A new filter, project or place is read at once.
   useEffect(() => {
-    now.current();
-  }, [query, projectKey, place]);
+    readNow.current();
+  }, [key]);
 
   useEffect(
     () => () => {
@@ -119,10 +131,10 @@ export function useTaskFilter({
   });
 
   const retry = useCallback(() => {
-    now.current();
+    readNow.current();
   }, []);
   if (empty) return { matching: "all", retry };
   // An answer for another filter is never shown under this one (WT-33 decision 1).
   if (answer?.key !== key) return { matching: "loading", retry };
-  return { matching: answer.ids, retry };
+  return { matching: answer.result, retry };
 }

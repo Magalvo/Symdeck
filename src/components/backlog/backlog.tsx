@@ -29,7 +29,7 @@ import { NewTaskDialog } from "@/components/board/new-task-dialog";
 import { FilterFailed } from "@/components/filters/filter-failed";
 import { BACKLOG_KEYS, fullIndex } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
-import { useTaskFilter } from "@/components/filters/use-task-filter";
+import { keptIds, useTaskFilter } from "@/components/filters/use-task-filter";
 import { useUrlTaskFilter } from "@/components/filters/use-url-task-filter";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
@@ -112,7 +112,7 @@ export function Backlog({
   const filtered = matching !== "all";
   const tasks = useMemo(() => {
     if (matching === "all") return allTasks;
-    const keep = typeof matching === "string" ? new Set<string>() : matching;
+    const keep = keptIds(matching);
     return allTasks.filter((task) => keep.has(task.id));
   }, [allTasks, matching]);
   const people = useMemo(() => {

@@ -413,6 +413,21 @@ describe("Backlog: in Português (WS-182)", () => {
     expect(screen.getByText("2 de 3 tarefas correspondem.")).toBeInTheDocument();
   });
 
+  // WS-236 test 6, on the backlog.
+  it("says a filter could not be applied, with Retry, in Portuguese", async () => {
+    navigation.search = new URLSearchParams("type=story&type=bug");
+    on(
+      "GET /api/v1/projects/OPA/backlog?limit=100&type=story&type=bug",
+      problem(500, "internal_error"),
+    );
+    await renderBacklog({ language: "pt-PT" });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível aplicar o filtro.",
+    );
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
+  });
+
   it("says when the backlog is empty", async () => {
     on(BACKLOG, page([]));
     await renderBacklog({ language: "pt-PT" });

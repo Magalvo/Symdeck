@@ -23,7 +23,7 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { FilterFailed } from "@/components/filters/filter-failed";
 import { BOARD_KEYS, fullIndex } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
-import { useTaskFilter } from "@/components/filters/use-task-filter";
+import { keptIds, useTaskFilter } from "@/components/filters/use-task-filter";
 import { useUrlTaskFilter } from "@/components/filters/use-url-task-filter";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
@@ -164,7 +164,7 @@ export function Board({
   const filtered = matching !== "all";
   const visible = useMemo<BoardState>(() => {
     if (matching === "all") return board;
-    const keep = typeof matching === "string" ? new Set<string>() : matching;
+    const keep = keptIds(matching);
     return Object.fromEntries(
       Object.entries(board).map(([columnId, tasks]) => [
         columnId,
