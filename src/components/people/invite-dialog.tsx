@@ -25,6 +25,7 @@ import {
 import { ApiFailure, callApi } from "@/lib/api-client";
 import type { SuccessOf } from "@/lib/contract-client/core";
 import type { MessageKey } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import { inviteAccountContract, inviteRequestSchema } from "@/lib/schemas/accounts";
 
 import { ROLE_KEY, ROLE_OPTIONS } from "./roles";
@@ -100,7 +101,7 @@ export function InviteDialog({ onInvited }: Readonly<{ onInvited: (invited: Invi
         setErrors(next);
         if (Object.keys(next).length === 0) setFormError("people.invite.check");
       } else {
-        setFormError("people.invite.failed");
+        setFormError(problemSentenceKey(error, { fallback: "people.invite.failed" }));
       }
     } finally {
       setPending(false);

@@ -9,6 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import type { MessageKey } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import { getProjectContract, type Project } from "@/lib/schemas/projects";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +54,8 @@ export function ProjectFrame({
   const { t } = useInterfaceLanguage();
   const [project, setLoadedProject] = useState<Project | null>(null);
   const [phase, setPhase] = useState<Phase>("loading");
+  // What the "error" phase says (WS-239): a key, so it follows a switch of language.
+  const [loadFailure, setLoadFailure] = useState<MessageKey>("projects.frame.loadFailed");
 
   /**
    * Shows a project a page read again, unless the frame holds a newer version of it: answers
@@ -67,6 +71,7 @@ export function ProjectFrame({
   }, []);
 
   function failed(failure: unknown) {
+    setLoadFailure(problemSentenceKey(failure, { fallback: "projects.frame.loadFailed" }));
     setPhase(failure instanceof ApiFailure && failure.status === 404 ? "missing" : "error");
   }
 
@@ -149,7 +154,7 @@ export function ProjectFrame({
       {phase === "error" && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
-            {t("projects.frame.loadFailed")}
+            {t(loadFailure)}
           </p>
           <Button variant="outline" size="sm" onClick={retry}>
             {t("projects.retry")}

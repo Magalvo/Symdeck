@@ -17,7 +17,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { useToday } from "@/hooks/use-today";
 import { ApiFailure, callApi, everyPage } from "@/lib/api-client";
-import type { T } from "@/lib/i18n";
+import type { MessageKey, T } from "@/lib/i18n";
+import { problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import { listProjectsContract } from "@/lib/schemas/projects";
 import {
   listAllTasksContract,
@@ -51,23 +52,23 @@ interface ProjectOption {
   id: string;
 }
 
-/** A failed read: the refused fields of a `400`, or `null` for any other failure. */
-type Failure = { fields: string } | null;
+/** A failed read: the refused fields of a `400`, or the sentence of any other failure. */
+type Failure = { fields: string } | { key: MessageKey };
 
 /**
- * What a failed read keeps: the refused fields, named as the API's parameters. The fields,
- * not the sentence, are kept, so the sentence follows a switch of language.
+ * What a failed read keeps: the refused fields, named as the API's parameters, or the key of
+ * its Problem sentence (WS-239). Not the sentence, so it follows a switch of language.
  */
 function failureOf(error: unknown): Failure {
   if (error instanceof ApiFailure && error.status === 400 && error.errors.length > 0) {
     return { fields: [...new Set(error.errors.map((field) => field.path))].join(", ") };
   }
-  return null;
+  return { key: problemSentenceKey(error, { fallback: "taskList.failed" }) };
 }
 
 /** What a failed read says, in the page's language. */
 function failureText(t: T, failure: Failure): string {
-  return failure === null ? t("taskList.failed") : t("taskList.invalid", failure);
+  return "key" in failure ? t(failure.key) : t("taskList.invalid", failure);
 }
 
 function statusText(t: T, count: number, more: boolean): string {
@@ -116,8 +117,9 @@ export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {})
   const list = usePagedList<TaskListItem>();
   const { items, nextCursor, loadingMore, show, invalidate } = list;
   const [phase, setPhase] = useState<Phase>("loading");
-  const [failure, setFailure] = useState<Failure>(null);
-  const [moreFailed, setMoreFailed] = useState(false);
+  // Read only in the "error" phase, which every failure sets together with it.
+  const [failure, setFailure] = useState<Failure>({ key: "taskList.failed" });
+  const [moreFailed, setMoreFailed] = useState<MessageKey | null>(null);
   const [now, setNow] = useState(() => new Date());
   const [projects, setProjects] = useState<ProjectOption[]>([]);
   const today = useToday();
@@ -177,17 +179,17 @@ export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {})
   }, [projectKey]);
 
   async function loadMore() {
-    setMoreFailed(false);
+    setMoreFailed(null);
     try {
       await list.loadMore((cursor) => listTaskItems(sort, filter, cursor));
-    } catch {
-      setMoreFailed(true);
+    } catch (failure) {
+      setMoreFailed(problemSentenceKey(failure, { fallback: "taskList.moreFailed" }));
     }
   }
 
   function retry() {
     setPhase("loading");
-    setMoreFailed(false);
+    setMoreFailed(null);
     read(filter, sort);
   }
 
@@ -202,7 +204,7 @@ export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {})
           variant="outline"
           size="sm"
           onClick={() => {
-            setMoreFailed(false);
+            setMoreFailed(null);
             read(filter, sort);
           }}
         >
@@ -280,9 +282,9 @@ export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {})
               <Button variant="outline" disabled={loadingMore} onClick={() => void loadMore()}>
                 {loadingMore ? t("taskList.loadingMore") : t("taskList.loadMore")}
               </Button>
-              {moreFailed && (
+              {moreFailed !== null && (
                 <p role="alert" className="text-sm text-destructive">
-                  {t("taskList.moreFailed")}
+                  {t(moreFailed)}
                 </p>
               )}
             </div>

@@ -27,7 +27,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ApiFailure, callApi } from "@/lib/api-client";
-import type { T } from "@/lib/i18n";
+import type { MessageKey, T } from "@/lib/i18n";
+import { problemSentence, problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import {
   type Agent,
   type ApiToken,
@@ -77,7 +78,8 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
   const [agent, setAgent] = useState<Agent | null>(null);
   const [tokens, setTokens] = useState<ApiToken[] | null>(null);
   const [projects, setProjects] = useState<ProjectChoice[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  // What a failed read of the agent says, as a key so it follows a switch of language.
+  const [failed, setFailed] = useState<MessageKey | null>(null);
   const [message, setMessage] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
 
@@ -86,8 +88,8 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
       (list) => {
         setTokens(list.items);
       },
-      () => {
-        setMessage(t("agents.detail.tokensFailed"));
+      (failure: unknown) => {
+        setMessage(problemSentence(failure, t, { fallback: "agents.detail.tokensFailed" }));
       },
     );
   }, [agentId, t]);
@@ -98,8 +100,10 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
       (loaded) => {
         if (!cancelled) setAgent(loaded);
       },
-      () => {
-        if (!cancelled) setFailed(true);
+      (failure: unknown) => {
+        if (!cancelled) {
+          setFailed(problemSentenceKey(failure, { fallback: "agents.detail.loadFailed" }));
+        }
       },
     );
     reloadTokens();
@@ -126,8 +130,12 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
           ? t("agents.detail.reenabled", { name: agent.name })
           : t("agents.detail.disabled", { name: agent.name }),
       );
-    } catch {
-      setMessage(active ? t("agents.detail.reenableFailed") : t("agents.detail.disableFailed"));
+    } catch (failure) {
+      setMessage(
+        problemSentence(failure, t, {
+          fallback: active ? "agents.detail.reenableFailed" : "agents.detail.disableFailed",
+        }),
+      );
     }
   }
 
@@ -140,7 +148,7 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
       setMessage(
         error instanceof ApiFailure && error.status === 404
           ? t("agents.tokens.missing")
-          : t("agents.tokens.revokeFailed"),
+          : problemSentence(error, t, { fallback: "agents.tokens.revokeFailed" }),
       );
     }
   }
@@ -153,11 +161,11 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
     if (current?.kind === "revoke") void revoke(current.token);
   }
 
-  if (failed) {
+  if (failed !== null) {
     return (
       <div className="grid max-w-5xl gap-2">
         <p role="alert" className="text-sm text-destructive">
-          {t("agents.detail.loadFailed")}
+          {t(failed)}
         </p>
         <Link href="/agents" className="text-sm underline underline-offset-4">
           {t("agents.detail.backFailed")}

@@ -286,6 +286,15 @@ describe("TaskList: empty and failed (WS-130 test 8)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("The tasks could not be loaded.");
   });
 
+  it("names a refused read in words, with Try again (WS-239)", async () => {
+    on(listUrl(), problem(429, "rate_limited"));
+    render(<TaskList />);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Too many requests. Wait a moment and try again.");
+    expect(within(alert).getByRole("button", { name: "Try again" })).toBeVisible();
+  });
+
   it("says when the link held a parameter it cannot read", async () => {
     navigation.search = new URLSearchParams("sort=status");
     on(listUrl(), page([item(1, todo)]));
@@ -387,6 +396,18 @@ describe("TaskList in Portuguese (WS-183 test 3)", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Não foi possível carregar mais tarefas. Tente novamente.",
+    );
+  });
+
+  it("names a refused next page in words (WS-239)", async () => {
+    on(listUrl(), page([item(1, todo)], "next"));
+    on(listUrl("-updated", "", "next"), problem(403, "forbidden"));
+    const user = renderPortuguese();
+
+    await user.click(await screen.findByRole("button", { name: "Carregar mais" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não tem permissão para fazer isto.",
     );
   });
 
