@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InterfaceLanguageProvider } from "@/components/interface-language";
+import type { ProblemCode } from "@/lib/schemas/problem";
 
 // After signing in the whole page is loaded again, so the server renders with the new cookie.
 const assign = vi.fn();
@@ -21,17 +22,17 @@ const SIGNED_IN = {
 };
 
 /** The code the sign-in contract sends with each status. */
-const CODE_OF: Readonly<Record<number, string>> = {
+const CODE_OF = {
   401: "unauthenticated",
   403: "forbidden",
   429: "rate_limited",
   500: "internal_error",
-};
+} as const satisfies Readonly<Record<number, ProblemCode>>;
 
 function problem(
-  status: number,
+  status: keyof typeof CODE_OF,
   headers: Record<string, string> = {},
-  code = CODE_OF[status],
+  code: ProblemCode = CODE_OF[status],
 ): Response {
   return new Response(
     JSON.stringify({
