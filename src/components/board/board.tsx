@@ -20,9 +20,10 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { FilterFailed } from "@/components/filters/filter-failed";
 import { BOARD_KEYS, fullIndex } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
-import { useTaskFilter } from "@/components/filters/use-task-filter";
+import { keptIds, useTaskFilter } from "@/components/filters/use-task-filter";
 import { useUrlTaskFilter } from "@/components/filters/use-url-task-filter";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
@@ -134,6 +135,10 @@ export function Board({
   const sprintsOn = project.sprintsEnabled;
   const sprint = sprintsOn ? sprints.active : null;
   const noSprint = sprintsOn && sprints.phase === "ready" && sprints.active === null;
+  // Sprints that could not be read show their error and Retry, and, as with no active
+  // sprint, no filter bar or columns to add tasks to (WS-237).
+  const sprintsFailed = sprintsOn && sprints.phase === "error";
+  const noTaskBoard = noSprint || sprintsFailed;
   const boardRegion = useRef<HTMLDivElement>(null);
   const [completing, setCompleting] = useState<{
     sprint: Sprint;
@@ -153,11 +158,11 @@ export function Board({
 
   // The filter (WS-120): the board shows the tasks the filtered list returns, in its order.
   const { filter, ignored, setFilter } = useUrlTaskFilter(BOARD_KEYS);
-  const matching = useTaskFilter({ projectKey, place: "board", filter });
+  const { matching, retry: retryFilter } = useTaskFilter({ projectKey, place: "board", filter });
   const filtered = matching !== "all";
   const visible = useMemo<BoardState>(() => {
     if (matching === "all") return board;
-    const keep = matching === "loading" ? new Set<string>() : matching;
+    const keep = keptIds(matching);
     return Object.fromEntries(
       Object.entries(board).map(([columnId, tasks]) => [
         columnId,
@@ -421,7 +426,7 @@ export function Board({
           }
         />
       )}
-      {sprintsOn && sprints.phase === "error" && (
+      {sprintsFailed && (
         <div className="flex items-center gap-2">
           <p role="alert" className="text-sm text-destructive">
             {t("board.sprint.loadFailed")}
@@ -434,7 +439,7 @@ export function Board({
       {sprintsOn && sprints.stale && <SprintsStale onRetry={() => void sprints.reload()} />}
       {noSprint && <NoActiveSprint projectKey={projectKey} />}
 
-      {phase === "ready" && !noSprint && (
+      {phase === "ready" && !noTaskBoard && (
         <>
           <TaskFilterBar
             filter={filter}
@@ -442,9 +447,14 @@ export function Board({
             people={people}
             projectKey={project.key}
             columns={columns}
-            status={t("board.match", { shown: count(visible), count: count(board) })}
+            status={
+              matching === "failed"
+                ? undefined
+                : t("board.match", { shown: count(visible), count: count(board) })
+            }
             ignored={ignored}
           />
+          {matching === "failed" && <FilterFailed onRetry={retryFilter} />}
           <div className="flex justify-end">
             <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
           </div>
@@ -473,7 +483,7 @@ export function Board({
         </div>
       )}
 
-      {phase === "ready" && !noSprint && (
+      {phase === "ready" && !noTaskBoard && (
         <div
           role="region"
           aria-label={t("board.region")}

@@ -151,3 +151,31 @@ test("opening a task from a filtered backlog and closing it keeps the filter", a
   await expect(a).toHaveURL(new RegExp(`/projects/${key}/backlog\\?type=bug$`));
   await expect(backlog.getByText("A story in the backlog")).toBeHidden();
 });
+
+// WS-236 test 7: a filter whose read fails shows no cards, a notice and Retry.
+test("a board filter whose read fails says so, and Retry shows the matching tasks", async ({
+  browser,
+}) => {
+  const a = await person(browser);
+  const { key } = await project(a);
+  let failing = true;
+  await a.route(/\/api\/v1\/projects\/[^/]+\/tasks\?.*q=login/, async (route) => {
+    if (failing) await route.fulfill({ status: 500, body: "" });
+    else await route.continue();
+  });
+
+  await a.goto(`/projects/${key}?q=login`);
+
+  await expect(
+    a.getByRole("alert").filter({ hasText: "The filter could not be applied." }),
+  ).toBeVisible();
+  await expect.poll(() => titles(a)).toEqual([]);
+
+  failing = false;
+  await a.getByRole("button", { name: "Retry" }).click();
+
+  await expect
+    .poll(async () => (await titles(a)).sort())
+    .toEqual(["Login fails on Safari", "Login page copy"]);
+  await expect(a.getByText("The filter could not be applied.")).toBeHidden();
+});

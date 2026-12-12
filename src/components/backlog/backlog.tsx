@@ -27,9 +27,10 @@ import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react"
 import { DragAreaGone } from "@/components/board/drag-area-gone";
 import { measureDroppable } from "@/components/board/measure";
 import { NewTaskDialog } from "@/components/board/new-task-dialog";
+import { FilterFailed } from "@/components/filters/filter-failed";
 import { BACKLOG_KEYS, fullIndex } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
-import { useTaskFilter } from "@/components/filters/use-task-filter";
+import { keptIds, useTaskFilter } from "@/components/filters/use-task-filter";
 import { useUrlTaskFilter } from "@/components/filters/use-url-task-filter";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
@@ -104,11 +105,15 @@ export function Backlog({
 
   // The filter (WS-120): the backlog shows the tasks the filtered list returns, in its order.
   const { filter, ignored, setFilter } = useUrlTaskFilter(BACKLOG_KEYS);
-  const matching = useTaskFilter({ projectKey, place: "backlog", filter });
+  const { matching, retry: retryFilter } = useTaskFilter({
+    projectKey,
+    place: "backlog",
+    filter,
+  });
   const filtered = matching !== "all";
   const tasks = useMemo(() => {
     if (matching === "all") return allTasks;
-    const keep = matching === "loading" ? new Set<string>() : matching;
+    const keep = keptIds(matching);
     return allTasks.filter((task) => keep.has(task.id));
   }, [allTasks, matching]);
   const people = useMemo(() => {
@@ -316,10 +321,15 @@ export function Backlog({
           people={people}
           projectKey={project.key}
           sprints={project.sprintsEnabled}
-          status={t("board.match", { shown: tasks.length, count: allTasks.length })}
+          status={
+            matching === "failed"
+              ? undefined
+              : t("board.match", { shown: tasks.length, count: allTasks.length })
+          }
           ignored={ignored}
         />
       )}
+      {phase === "ready" && matching === "failed" && <FilterFailed onRetry={retryFilter} />}
 
       {phase === "loading" && (
         <div className="grid gap-2">
