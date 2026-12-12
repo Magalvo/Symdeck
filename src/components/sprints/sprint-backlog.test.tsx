@@ -13,7 +13,7 @@ import {
   PROJECT,
   todo,
 } from "@/components/board/test-data";
-import { bodyOf, calls, installFetch, on, problem } from "@/components/fake-api";
+import { bodyOf, calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { FakeSource } from "@/hooks/fake-event-source";
@@ -909,6 +909,91 @@ describe("Backlog with sprints: a read that fails (WS-148 section 5, test 11)", 
     await user.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("region", { name: "Renamed" })).toBeVisible();
     expect(screen.queryByText("The sprints could not be refreshed.")).not.toBeInTheDocument();
+  });
+});
+
+describe("Backlog with sprints: the new sprint's defaults cannot be read (WS-237)", () => {
+  const notice = "Could not read the project's sprints, so no name or dates are proposed.";
+
+  it("says so with Retry, proposes nothing, and creates what the person typed (test 2)", async () => {
+    on(ALL_SPRINTS, problem(500, "internal_error"));
+    const created = sprint(8, "planned", "2027-02-01", "2027-02-14", { name: "Hardening" });
+    on("POST /api/v1/projects/OPA/sprints", json(created, 201));
+    const user = await renderBacklog();
+
+    await user.click(screen.getByRole("button", { name: "Create sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create a sprint" });
+    expect(await within(dialog).findByText(notice)).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Retry" })).toBeVisible();
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("");
+    expect(within(dialog).getByLabelText("Start date")).toHaveValue("");
+    expect(within(dialog).getByLabelText("End date")).toHaveValue("");
+
+    await user.type(within(dialog).getByLabelText("Name"), "Hardening");
+    fireEvent.change(within(dialog).getByLabelText("Start date"), {
+      target: { value: "2027-02-01" },
+    });
+    fireEvent.change(within(dialog).getByLabelText("End date"), {
+      target: { value: "2027-02-14" },
+    });
+    await user.click(within(dialog).getByRole("button", { name: "Create sprint" }));
+
+    expect(bodyOf(calls("POST")[0]?.[1])).toEqual({
+      name: "Hardening",
+      startDate: "2027-02-01",
+      endDate: "2027-02-14",
+    });
+    expect(await screen.findByRole("region", { name: "Hardening" })).toBeVisible();
+  });
+
+  it("proposes the defaults once Retry reads the sprints (test 3)", async () => {
+    on(ALL_SPRINTS, problem(500, "internal_error"));
+    const user = await renderBacklog();
+    await user.click(screen.getByRole("button", { name: "Create sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create a sprint" });
+    await within(dialog).findByText(notice);
+
+    on(ALL_SPRINTS, page([s3, s4, s5, s6]));
+    await user.click(within(dialog).getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText("Name")).toHaveValue("Sprint 5");
+    });
+    expect(within(dialog).getByLabelText("Start date")).toHaveValue("2027-01-12");
+    expect(within(dialog).getByLabelText("End date")).toHaveValue("2027-01-26");
+    expect(within(dialog).queryByText(notice)).not.toBeInTheDocument();
+  });
+
+  it("keeps a name typed before the defaults arrive, and fills the dates (test 4)", async () => {
+    const answer = hold(ALL_SPRINTS);
+    const user = await renderBacklog();
+    await user.click(screen.getByRole("button", { name: "Create sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create a sprint" });
+    await user.type(within(dialog).getByLabelText("Name"), "Hardening");
+
+    await act(async () => {
+      await answer(page([s3, s4, s5, s6]));
+    });
+
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText("Start date")).toHaveValue("2027-01-12");
+    });
+    expect(within(dialog).getByLabelText("End date")).toHaveValue("2027-01-26");
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("Hardening");
+  });
+
+  it("says so in Portuguese (test 5)", async () => {
+    on(ALL_SPRINTS, problem(500, "internal_error"));
+    const user = await renderBacklog({ language: "pt-PT" });
+    await user.click(screen.getByRole("button", { name: "Criar sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "Criar um sprint" });
+
+    expect(
+      await within(dialog).findByText(
+        "Não foi possível ler os sprints do projeto, por isso não se propõe nome nem datas.",
+      ),
+    ).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Tentar novamente" })).toBeVisible();
   });
 });
 
