@@ -55,6 +55,8 @@ export const sprints = {
     "sprints.dialog.save": "Save",
     "sprints.dialog.conflict":
       "Someone else changed this sprint. Their version is shown; make your change again.",
+    "sprints.dialog.defaultsFailed":
+      "Could not read the project's sprints, so no name or dates are proposed.",
     "sprints.field.name": "Name",
     "sprints.field.goal": "Goal",
     "sprints.field.startDate": "Start date",
@@ -170,6 +172,8 @@ export const sprints = {
     "sprints.dialog.conflict":
       "Outra pessoa alterou este sprint. É mostrada a versão dessa pessoa; faça de novo a sua " +
       "alteração.",
+    "sprints.dialog.defaultsFailed":
+      "Não foi possível ler os sprints do projeto, por isso não se propõe nome nem datas.",
     "sprints.field.name": "Nome",
     "sprints.field.goal": "Objetivo",
     "sprints.field.startDate": "Data de início",

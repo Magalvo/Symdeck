@@ -79,7 +79,8 @@ function fieldErrorKey(field: Field, values: Values): MessageKey {
 /**
  * Creates a sprint, or edits a planned or active one (WS-144 section 6): its name, goal and
  * dates, with each field's `400` under it. A new sprint starts as "Sprint N", the day after
- * the latest sprint ends, for 14 days (question 3). An edit sends what changed with the
+ * the latest sprint ends, for 14 days (question 3); when the sprints cannot be read it says
+ * so with Retry and proposes nothing (WS-237). An edit sends what changed with the
  * version; a conflict shows the other person's version.
  */
 export function SprintDialog({
@@ -103,29 +104,47 @@ export function SprintDialog({
   const [values, setValues] = useState<Values>(
     sprint === null ? { name: "", goal: "", startDate: "", endDate: "" } : valuesOf(sprint),
   );
-  const [ready, setReady] = useState(sprint !== null);
+  // A new sprint's defaults: read, then proposed; or not read, and nothing proposed (WS-237).
+  const [defaults, setDefaults] = useState<"loading" | "ready" | "failed">(
+    sprint === null ? "loading" : "ready",
+  );
+  const [attempt, setAttempt] = useState(0);
   // Keys, not sentences, so an error already shown follows a switch of language.
   const [errors, setErrors] = useState<Partial<Record<Field, MessageKey>>>({});
   const [error, setError] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
 
-  // A new sprint's defaults, from every sprint of the project.
+  // A new sprint's defaults, from every sprint of the project. They fill only the fields
+  // still empty, so what the person typed first stays (WS-237).
   useEffect(() => {
     if (sprint !== null) return;
     let cancelled = false;
     const today = localDate(new Date());
-    void everyPage(listSprintsContract, { params: { projectId: projectKey } })
-      .catch(() => [])
-      .then((sprints) => {
+    everyPage(listSprintsContract, { params: { projectId: projectKey } }).then(
+      (sprints) => {
         if (cancelled) return;
-        const defaults = newSprintDefaults(sprints, today);
-        setValues((current) => (current.name === "" ? { ...current, ...defaults } : current));
-        setReady(true);
-      });
+        const proposed = newSprintDefaults(sprints, today);
+        setValues((current) => ({
+          ...current,
+          name: current.name === "" ? proposed.name : current.name,
+          startDate: current.startDate === "" ? proposed.startDate : current.startDate,
+          endDate: current.endDate === "" ? proposed.endDate : current.endDate,
+        }));
+        setDefaults("ready");
+      },
+      () => {
+        if (!cancelled) setDefaults("failed");
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [projectKey, sprint]);
+  }, [projectKey, sprint, attempt]);
+
+  function retryDefaults() {
+    setDefaults("loading");
+    setAttempt((count) => count + 1);
+  }
 
   function set(field: Field, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -260,6 +279,16 @@ export function SprintDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
+          {defaults === "failed" && (
+            <div className="flex items-center gap-2">
+              <p role="alert" className="text-sm text-destructive">
+                {t("sprints.dialog.defaultsFailed")}
+              </p>
+              <Button type="button" variant="outline" size="sm" onClick={retryDefaults}>
+                {t("board.retry")}
+              </Button>
+            </div>
+          )}
           {field("name")}
           {field("goal")}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -272,7 +301,7 @@ export function SprintDialog({
             </p>
           )}
           <DialogFooter>
-            <Button type="submit" disabled={pending || !ready}>
+            <Button type="submit" disabled={pending || defaults === "loading"}>
               {sprint === null ? t("sprints.create") : t("sprints.dialog.save")}
             </Button>
           </DialogFooter>
