@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { FieldHelp } from "@/components/field-help/field-help";
 import type { HelpField } from "@/components/field-help/texts";
@@ -28,7 +28,7 @@ import {
   type UpdateSprintRequest,
 } from "@/lib/schemas/sprints";
 
-import { newSprintDefaults } from "./dates";
+import { defaultEndDate, newSprintDefaults } from "./dates";
 
 type Field = "name" | "goal" | "startDate" | "endDate";
 
@@ -62,6 +62,24 @@ function valuesOf(sprint: Sprint): Values {
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
+ * A new sprint's defaults fill only the fields still empty, so what the person typed before
+ * they arrived stays; a typed start date ends 14 days later (WS-237).
+ */
+function withDefaults(
+  current: Values,
+  proposed: Pick<Values, "name" | "startDate" | "endDate">,
+): Values {
+  const typedStart = current.startDate !== "";
+  const proposedEnd = typedStart ? defaultEndDate(current.startDate) : proposed.endDate;
+  return {
+    ...current,
+    name: current.name === "" ? proposed.name : current.name,
+    startDate: typedStart ? current.startDate : proposed.startDate,
+    endDate: current.endDate === "" ? proposedEnd : current.endDate,
+  };
+}
+
+/**
  * The page's sentence for a `400` at a field (WT-22 decision 7), never the wire's
  * `message`. An end date is refused either for not being a date or for being before the
  * start date: the values in the form tell which.
@@ -79,7 +97,8 @@ function fieldErrorKey(field: Field, values: Values): MessageKey {
 /**
  * Creates a sprint, or edits a planned or active one (WS-144 section 6): its name, goal and
  * dates, with each field's `400` under it. A new sprint starts as "Sprint N", the day after
- * the latest sprint ends, for 14 days (question 3). An edit sends what changed with the
+ * the latest sprint ends, for 14 days (question 3); when the sprints cannot be read it says
+ * so with Retry and proposes nothing (WS-237). An edit sends what changed with the
  * version; a conflict shows the other person's version.
  */
 export function SprintDialog({
@@ -103,7 +122,13 @@ export function SprintDialog({
   const [values, setValues] = useState<Values>(
     sprint === null ? { name: "", goal: "", startDate: "", endDate: "" } : valuesOf(sprint),
   );
-  const [ready, setReady] = useState(sprint !== null);
+  // A new sprint's defaults: read, then proposed; or not read, and nothing proposed (WS-237).
+  const [defaults, setDefaults] = useState<"loading" | "ready" | "failed">(
+    sprint === null ? "loading" : "ready",
+  );
+  // Each Retry of a failed read reads again; the notice stays until a read answers.
+  const [attempt, setAttempt] = useState(0);
+  const notice = useRef<HTMLDivElement>(null);
   // Keys, not sentences, so an error already shown follows a switch of language.
   const [errors, setErrors] = useState<Partial<Record<Field, MessageKey>>>({});
   const [error, setError] = useState<MessageKey | null>(null);
@@ -114,18 +139,24 @@ export function SprintDialog({
     if (sprint !== null) return;
     let cancelled = false;
     const today = localDate(new Date());
-    void everyPage(listSprintsContract, { params: { projectId: projectKey } })
-      .catch(() => [])
-      .then((sprints) => {
+    everyPage(listSprintsContract, { params: { projectId: projectKey } }).then(
+      (sprints) => {
         if (cancelled) return;
-        const defaults = newSprintDefaults(sprints, today);
-        setValues((current) => (current.name === "" ? { ...current, ...defaults } : current));
-        setReady(true);
-      });
+        setValues((current) => withDefaults(current, newSprintDefaults(sprints, today)));
+        // The notice goes away: its Retry hands the focus to the name.
+        if (notice.current?.contains(document.activeElement)) {
+          document.getElementById(`${id}-name`)?.focus();
+        }
+        setDefaults("ready");
+      },
+      () => {
+        if (!cancelled) setDefaults("failed");
+      },
+    );
     return () => {
       cancelled = true;
     };
-  }, [projectKey, sprint]);
+  }, [projectKey, sprint, attempt, id]);
 
   function set(field: Field, value: string) {
     setValues((current) => ({ ...current, [field]: value }));
@@ -260,6 +291,23 @@ export function SprintDialog({
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(event) => void submit(event)} className="grid gap-4" noValidate>
+          {defaults === "failed" && (
+            <div ref={notice} className="flex items-center gap-2">
+              <p role="alert" className="text-sm text-destructive">
+                {t("sprints.dialog.defaultsFailed")}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setAttempt((count) => count + 1);
+                }}
+              >
+                {t("board.retry")}
+              </Button>
+            </div>
+          )}
           {field("name")}
           {field("goal")}
           <div className="grid gap-4 sm:grid-cols-2">
@@ -272,7 +320,7 @@ export function SprintDialog({
             </p>
           )}
           <DialogFooter>
-            <Button type="submit" disabled={pending || !ready}>
+            <Button type="submit" disabled={pending || defaults === "loading"}>
               {sprint === null ? t("sprints.create") : t("sprints.dialog.save")}
             </Button>
           </DialogFooter>

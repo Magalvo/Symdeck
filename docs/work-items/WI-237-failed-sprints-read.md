@@ -1,9 +1,9 @@
 # WI-237 — A failed sprints read says so and adds nothing
 
-- Status: Approved (with WT-33)
+- Status: Done (with WT-33)
 - Work-track: [WT-33](../work-tracks/WT-33-failures-say-what-happened.md)
 - Depends on: none
-- Work-spec: WS-237 (during implementation)
+- Work-spec: [WS-237](../work-specs/WS-237-failed-sprints-read.md)
 
 ## What to build
 
@@ -14,14 +14,14 @@ first.
 
 ## Acceptance criteria
 
-- [ ] On a board of a project with sprints, a failed sprints read shows the error and Retry,
+- [x] On a board of a project with sprints, a failed sprints read shows the error and Retry,
       and no columns, filter bar or "Add task"; Retry that succeeds shows the board as today.
-- [ ] In the new-sprint dialog, a failed read of the project's sprints shows a notice and
+- [x] In the new-sprint dialog, a failed read of the project's sprints shows a notice and
       Retry and proposes no name or dates; the person can still type them and create the
       sprint.
-- [ ] When the defaults arrive after a name was typed, the typed name stays and the empty
+- [x] When the defaults arrive after a name was typed, the typed name stays and the empty
       dates take their defaults.
-- [ ] The new sentences are in English and Portuguese.
+- [x] The new sentences are in English and Portuguese.
 
 ## Notes
 
