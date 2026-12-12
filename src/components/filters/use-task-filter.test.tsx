@@ -2,7 +2,7 @@ import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { json, opa, page, PROJECT, task, todo } from "@/components/board/test-data";
-import { calls, hold, installFetch, on } from "@/components/fake-api";
+import { calls, hold, installFetch, on, problem } from "@/components/fake-api";
 import { FakeSource } from "@/hooks/fake-event-source";
 
 import type { TaskFilter } from "./task-filter";
@@ -26,7 +26,7 @@ function Probe({ filter }: Readonly<{ filter: TaskFilter }>) {
   const matching = useTaskFilter({ projectKey: "OPA", place: "board", filter });
   return (
     <p data-testid="matching">
-      {matching === "all" ? "all" : matching === "loading" ? "loading" : [...matching].join(",")}
+      {typeof matching === "string" ? matching : [...matching].join(",")}
     </p>
   );
 }
@@ -131,5 +131,57 @@ describe("useTaskFilter (WS-120 test 5)", () => {
     await act(() => release(page([t1])));
 
     expect(screen.getByTestId("matching")).toHaveTextContent(t2.id);
+  });
+});
+
+describe("useTaskFilter: a failed read (WS-236)", () => {
+  // WS-236 test 3.
+  it("is failed, not the previous filter's ids, when a changed filter's read fails", async () => {
+    const probe = renderProbe({ type: ["bug"] });
+    expect(await screen.findByText(t1.id)).toBeInTheDocument();
+
+    on(STORIES, problem(500, "internal_error"));
+    probe.rerender({ type: ["story"] });
+
+    expect(await screen.findByText("failed")).toBeInTheDocument();
+  });
+
+  // WS-236 test 4.
+  it("does not return the previous filter's ids while a changed filter is read", async () => {
+    const probe = renderProbe({ type: ["bug"] });
+    expect(await screen.findByText(t1.id)).toBeInTheDocument();
+
+    const release = hold(STORIES);
+    probe.rerender({ type: ["story"] });
+
+    expect(screen.getByTestId("matching")).toHaveTextContent("loading");
+    await act(() => release(page([t2])));
+    expect(screen.getByTestId("matching")).toHaveTextContent(t2.id);
+  });
+
+  // WS-236 test 5.
+  it("reads again after an event or a reconnect, and a success clears the failure", async () => {
+    on(BUGS, problem(500, "internal_error"));
+    renderProbe({ type: ["bug"] });
+    expect(await screen.findByText("failed")).toBeInTheDocument();
+
+    send("task.updated");
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(reads(BUGS)).toBe(2);
+    expect(screen.getByTestId("matching")).toHaveTextContent("failed");
+
+    on(BUGS, page([t1]));
+    act(() => {
+      FakeSource.latest().drop();
+      FakeSource.latest().open();
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+
+    expect(reads(BUGS)).toBe(3);
+    expect(screen.getByTestId("matching")).toHaveTextContent(t1.id);
   });
 });

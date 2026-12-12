@@ -338,6 +338,25 @@ describe("Backlog: filtered (WS-120 test 7)", () => {
       "2 of 3 tasks match.",
     );
   });
+
+  // WS-236 test 2: a failed filter shows no rows, a notice and Retry.
+  it("shows no rows, a notice and Retry when the filter's read fails, and Retry shows the matches", async () => {
+    navigation.search = new URLSearchParams("type=story&type=bug");
+    on(STORIES, problem(500, "internal_error"));
+    const user = await renderBacklog();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The filter could not be applied.");
+    expect(rows()).toHaveLength(0);
+
+    on(STORIES, page([t2, t3]));
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    await waitFor(() => {
+      expect(rows()).toHaveLength(2);
+    });
+    expect(screen.queryByText("Plan the release")).not.toBeInTheDocument();
+    expect(screen.queryByText("The filter could not be applied.")).not.toBeInTheDocument();
+  });
 });
 
 describe("Backlog: the Sprint filter (WS-143 test 7)", () => {
