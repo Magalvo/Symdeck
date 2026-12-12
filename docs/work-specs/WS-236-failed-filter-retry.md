@@ -41,18 +41,18 @@ the board and the backlog. No schema, API or event change (decision 6).
 
 ## Files
 
-| Path                                             | Change |
-| ------------------------------------------------ | ------ |
-| `src/components/filters/use-task-filter.ts`      | modify |
-| `src/components/filters/use-task-filter.test.tsx`| modify |
-| `src/components/filters/filter-failed.tsx`       | create |
-| `src/components/board/board.tsx`                 | modify |
-| `src/components/board/board.test.tsx`            | modify |
-| `src/components/backlog/backlog.tsx`             | modify |
-| `src/components/backlog/backlog.test.tsx`        | modify |
-| `src/lib/i18n/messages/filters.ts`               | modify |
-| `tests/e2e/filters.spec.ts`                      | modify |
-| `CHANGELOG.md`                                   | modify |
+| Path                                              | Change |
+| ------------------------------------------------- | ------ |
+| `src/components/filters/use-task-filter.ts`       | modify |
+| `src/components/filters/use-task-filter.test.tsx` | modify |
+| `src/components/filters/filter-failed.tsx`        | create |
+| `src/components/board/board.tsx`                  | modify |
+| `src/components/board/board.test.tsx`             | modify |
+| `src/components/backlog/backlog.tsx`              | modify |
+| `src/components/backlog/backlog.test.tsx`         | modify |
+| `src/lib/i18n/messages/filters.ts`                | modify |
+| `tests/e2e/filters.spec.ts`                       | modify |
+| `CHANGELOG.md`                                    | modify |
 
 ## Data model changes
 
@@ -73,15 +73,15 @@ None.
 
 ## Test plan (written first, in this order)
 
-| #   | Level       | Test                                                                                                   | Covers criterion |
-| --- | ----------- | ------------------------------------------------------------------------------------------------------ | ---------------- |
-| 1   | unit (page) | Board: a first filter whose read fails shows no cards, the notice and Retry; Retry shows the matches   | 1                |
-| 2   | unit (page) | Backlog: the same                                                                                      | 1                |
-| 3   | unit (hook) | A filter changed after a successful one, whose read fails, is `failed`, not the previous ids          | 2                |
-| 4   | unit (hook) | While a changed filter is read, the previous filter's ids are not returned (`loading`)                 | 3                |
-| 5   | unit (hook) | After a failure, an event reads again and a success clears it; a reconnect reads again too            | 4                |
-| 6   | unit (page) | Board in Portuguese: the notice and Retry                                                              | 5                |
-| 7   | e2e         | A board filter whose request fails shows the notice and Retry; Retry shows the matching tasks          | 1                |
+| #   | Level       | Test                                                                                                 | Covers criterion |
+| --- | ----------- | ---------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | unit (page) | Board: a first filter whose read fails shows no cards, the notice and Retry; Retry shows the matches | 1                |
+| 2   | unit (page) | Backlog: the same                                                                                    | 1                |
+| 3   | unit (hook) | A filter changed after a successful one, whose read fails, is `failed`, not the previous ids         | 2                |
+| 4   | unit (hook) | While a changed filter is read, the previous filter's ids are not returned (`loading`)               | 3                |
+| 5   | unit (hook) | After a failure, an event reads again and a success clears it; a reconnect reads again too           | 4                |
+| 6   | unit (page) | Board in Portuguese: the notice and Retry                                                            | 5                |
+| 7   | e2e         | A board filter whose request fails shows the notice and Retry; Retry shows the matching tasks        | 1                |
 
 ## Risks and open questions
 

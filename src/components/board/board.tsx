@@ -20,6 +20,7 @@ import {
 import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { FilterFailed } from "@/components/filters/filter-failed";
 import { BOARD_KEYS, fullIndex } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
 import { useTaskFilter } from "@/components/filters/use-task-filter";
@@ -159,11 +160,11 @@ export function Board({
 
   // The filter (WS-120): the board shows the tasks the filtered list returns, in its order.
   const { filter, ignored, setFilter } = useUrlTaskFilter(BOARD_KEYS);
-  const matching = useTaskFilter({ projectKey, place: "board", filter });
+  const { matching, retry: retryFilter } = useTaskFilter({ projectKey, place: "board", filter });
   const filtered = matching !== "all";
   const visible = useMemo<BoardState>(() => {
     if (matching === "all") return board;
-    const keep = matching === "loading" ? new Set<string>() : matching;
+    const keep = typeof matching === "string" ? new Set<string>() : matching;
     return Object.fromEntries(
       Object.entries(board).map(([columnId, tasks]) => [
         columnId,
@@ -438,9 +439,14 @@ export function Board({
             people={people}
             projectKey={project.key}
             columns={columns}
-            status={t("board.match", { shown: count(visible), count: count(board) })}
+            status={
+              matching === "failed"
+                ? undefined
+                : t("board.match", { shown: count(visible), count: count(board) })
+            }
             ignored={ignored}
           />
+          {matching === "failed" && <FilterFailed onRetry={retryFilter} />}
           <div className="flex justify-end">
             <ColumnsMenu columns={columns} hidden={hidden} onChange={setHidden} />
           </div>

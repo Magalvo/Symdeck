@@ -23,7 +23,7 @@ const t1 = task(1, todo.id, { type: "bug" });
 const t2 = task(2, todo.id, { type: "story" });
 
 function Probe({ filter }: Readonly<{ filter: TaskFilter }>) {
-  const matching = useTaskFilter({ projectKey: "OPA", place: "board", filter });
+  const { matching } = useTaskFilter({ projectKey: "OPA", place: "board", filter });
   return (
     <p data-testid="matching">
       {typeof matching === "string" ? matching : [...matching].join(",")}
