@@ -298,6 +298,20 @@ describe("ProjectFrame", () => {
 
     expect(await screen.findByRole("heading", { level: 1, name: "Opanel" })).toBeVisible();
   });
+
+  it("names a refused read in words, with Retry (WS-239)", async () => {
+    on("GET /api/v1/projects/OPA", problem(429, "rate_limited"));
+    render(
+      <ProjectFrame projectKey="OPA" canManageProjects>
+        page
+      </ProjectFrame>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Too many requests. Wait a moment and try again.",
+    );
+    expect(screen.getByRole("button", { name: "Retry" })).toBeVisible();
+  });
 });
 
 describe("ProjectFrame keeps the newest project (WS-123)", () => {
@@ -443,5 +457,13 @@ describe("ProjectFrame in Portuguese", () => {
       "Não foi possível carregar o projeto.",
     );
     expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeVisible();
+  });
+
+  it("names a refused read in Portuguese (WS-239)", async () => {
+    on("GET /api/v1/projects/OPA", problem(403, "forbidden"));
+    renderPt();
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não tem permissão para fazer isto.",
+    );
   });
 });
