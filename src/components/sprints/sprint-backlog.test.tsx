@@ -964,6 +964,48 @@ describe("Backlog with sprints: the new sprint's defaults cannot be read (WS-237
     expect(within(dialog).queryByText(notice)).not.toBeInTheDocument();
   });
 
+  it("keeps the notice and the focus while Retry reads, then focuses the name (test 6)", async () => {
+    on(ALL_SPRINTS, problem(500, "internal_error"));
+    const user = await renderBacklog();
+    await user.click(screen.getByRole("button", { name: "Create sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create a sprint" });
+    await within(dialog).findByText(notice);
+
+    const answer = hold(ALL_SPRINTS);
+    await user.click(within(dialog).getByRole("button", { name: "Retry" }));
+    expect(within(dialog).getByText(notice)).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Retry" })).toHaveFocus();
+
+    await act(async () => {
+      await answer(page([s3, s4, s5, s6]));
+    });
+    await waitFor(() => {
+      expect(within(dialog).queryByText(notice)).not.toBeInTheDocument();
+    });
+    expect(within(dialog).getByLabelText("Name")).toHaveValue("Sprint 5");
+    expect(within(dialog).getByLabelText("Name")).toHaveFocus();
+  });
+
+  it("ends a typed start date's sprint 14 days after it (test 7)", async () => {
+    const answer = hold(ALL_SPRINTS);
+    const user = await renderBacklog();
+    await user.click(screen.getByRole("button", { name: "Create sprint" }));
+    const dialog = await screen.findByRole("dialog", { name: "Create a sprint" });
+    fireEvent.change(within(dialog).getByLabelText("Start date"), {
+      target: { value: "2027-03-01" },
+    });
+
+    await act(async () => {
+      await answer(page([s3, s4, s5, s6]));
+    });
+
+    await waitFor(() => {
+      expect(within(dialog).getByLabelText("Name")).toHaveValue("Sprint 5");
+    });
+    expect(within(dialog).getByLabelText("Start date")).toHaveValue("2027-03-01");
+    expect(within(dialog).getByLabelText("End date")).toHaveValue("2027-03-15");
+  });
+
   it("keeps a name typed before the defaults arrive, and fills the dates (test 4)", async () => {
     const answer = hold(ALL_SPRINTS);
     const user = await renderBacklog();
