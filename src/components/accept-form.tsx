@@ -9,6 +9,7 @@ import { waitSentence } from "@/components/signed-out-wait";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import { acceptLinkContract } from "@/lib/schemas/auth";
 
 type Field = "password" | "confirmation";
@@ -104,7 +105,7 @@ export function AcceptForm() {
       } else if (failure.status >= 500) {
         setFormError(t("signedOut.accept.unconfirmed"));
       } else {
-        setFormError(t("signedOut.failed"));
+        setFormError(problemSentence(failure, t, { fallback: "signedOut.failed" }));
       }
     } finally {
       setPending(false);

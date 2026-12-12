@@ -176,6 +176,13 @@ describe("AcceptForm", () => {
     ).toBeInTheDocument();
   });
 
+  it("names a refusal with a Problem code in words (WS-239)", async () => {
+    fetchMock.mockResolvedValueOnce(problem(403, { code: "forbidden" }));
+    await fillAndSubmit();
+    expect(await screen.findByRole("alert")).toHaveTextContent("You are not allowed to do this.");
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["a server error", () => Promise.resolve(problem(500, { code: "internal_error" }))],
     ["a network error", () => Promise.reject(new TypeError("Failed to fetch"))],
