@@ -313,6 +313,18 @@ describe("PeoplePage: inviting", () => {
     ).toBeInTheDocument();
   });
 
+  it("names a refused invitation in words (WS-239)", async () => {
+    const user = await renderLoaded([ada]);
+    const dialog = await openInvite(user);
+    await user.type(within(dialog).getByLabelText("Name"), "Grace");
+    await user.type(within(dialog).getByLabelText("Email"), "grace@example.com");
+
+    on("POST /api/v1/accounts", () => problem(403, { code: "forbidden" }));
+    await user.click(within(dialog).getByRole("button", { name: "Create invitation" }));
+
+    expect(await within(dialog).findByText("You are not allowed to do this.")).toBeInTheDocument();
+  });
+
   it("copies the link, says so, falls back to a message when copying fails, and forgets the link on close", async () => {
     const user = await renderLoaded([ada]);
     const dialog = await openInvite(user);
@@ -693,6 +705,12 @@ describe("PeoplePage in European Portuguese (WI-189)", () => {
       await within(dialog).findByText("Já existe uma conta com este email."),
     ).toBeInTheDocument();
     expect(dialog).not.toHaveTextContent("A problem.");
+
+    on("POST /api/v1/accounts", () => problem(429, { code: "rate_limited" }));
+    await user.click(within(dialog).getByRole("button", { name: "Criar convite" }));
+    expect(
+      await within(dialog).findByText("Demasiados pedidos. Aguarde um momento e tente novamente."),
+    ).toBeInTheDocument();
 
     on("POST /api/v1/accounts", () =>
       Response.json({ account: grace, link: LINK }, { status: 201 }),

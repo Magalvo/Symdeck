@@ -108,6 +108,16 @@ describe("ProfilePage: name", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
+  it("names a refused save in words (WS-239)", async () => {
+    fetchMock.mockResolvedValue(problem(403, { code: "forbidden" }));
+    const user = renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Save name" }));
+
+    expect(await screen.findByText("You are not allowed to do this.")).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+  });
+
   it("disables its button while the request is in flight", async () => {
     let resolve: (response: Response) => void = () => undefined;
     fetchMock.mockReturnValue(new Promise((r) => (resolve = r)));
@@ -192,6 +202,15 @@ describe("ProfilePage: password", () => {
 
     expect(await screen.findByText("Something went wrong. Please try again.")).toBeInTheDocument();
   });
+
+  it("names a refused change in words (WS-239)", async () => {
+    fetchMock.mockResolvedValue(problem(403, { code: "forbidden" }));
+    const user = renderPage();
+
+    await changePassword(user);
+
+    expect(await screen.findByText("You are not allowed to do this.")).toBeInTheDocument();
+  });
 });
 
 describe("ProfilePage: interface language (WS-179)", () => {
@@ -253,6 +272,23 @@ describe("ProfilePage: interface language (WS-179)", () => {
     expect(screen.getByRole("radio", { name: "English" })).toBeChecked();
     expect(document.documentElement.lang).toBe("en");
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("names a refused save in words, in the language it went back to (WS-239)", async () => {
+    fetchMock.mockResolvedValue(problem(429, { code: "rate_limited" }));
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <ProfilePage name="Ada Lovelace" email="ada@example.com" />
+      </InterfaceLanguageProvider>,
+    );
+    const user = userEvent.setup();
+
+    await user.click(screen.getByRole("radio", { name: "English" }));
+
+    expect(
+      await screen.findByText("Demasiados pedidos. Aguarde um momento e tente novamente."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Português" })).toBeChecked();
   });
 
   it("writes its own sentences in Portuguese, the field errors and the wait included", async () => {

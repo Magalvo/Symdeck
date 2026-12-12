@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { InterfaceLanguageProvider } from "@/components/interface-language";
+import type { ProblemCode } from "@/lib/schemas/problem";
 
 // After signing in the whole page is loaded again, so the server renders with the new cookie.
 const assign = vi.fn();
@@ -20,13 +21,25 @@ const SIGNED_IN = {
   role: "member",
 };
 
-function problem(status: number, headers: Record<string, string> = {}): Response {
+/** The code the sign-in contract sends with each status. */
+const CODE_OF = {
+  401: "unauthenticated",
+  403: "forbidden",
+  429: "rate_limited",
+  500: "internal_error",
+} as const satisfies Readonly<Record<number, ProblemCode>>;
+
+function problem(
+  status: keyof typeof CODE_OF,
+  headers: Record<string, string> = {},
+  code: ProblemCode = CODE_OF[status],
+): Response {
   return new Response(
     JSON.stringify({
       type: "about:blank",
       title: "Problem",
       status,
-      code: "unauthenticated",
+      code,
       detail: "A problem.",
       requestId: "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f",
     }),
@@ -92,6 +105,22 @@ describe("SignInForm", () => {
     await submit();
 
     expect(await screen.findByText("Something went wrong. Please try again.")).toBeInTheDocument();
+  });
+
+  it("names a refusal with a Problem code in words (WS-239)", async () => {
+    fetchMock.mockResolvedValue(problem(403));
+
+    await submit();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("You are not allowed to do this.");
+  });
+
+  it("says the same for every 401, whatever its code, so no email is revealed (WS-239)", async () => {
+    fetchMock.mockResolvedValue(problem(401, {}, "account_inactive"));
+
+    await submit();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password.");
   });
 
   it("disables the button while sending", async () => {
