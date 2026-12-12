@@ -1,6 +1,6 @@
 # WI-239 — Seven more screens say the problem in words
 
-- Status: Approved (with WT-33)
+- Status: Done (with WT-33; done on 2026-12-12)
 - Work-track: [WT-33](../work-tracks/WT-33-failures-say-what-happened.md)
 - Depends on: none
 - Work-spec: [WS-239](../work-specs/WS-239-problem-sentences-everywhere.md)
