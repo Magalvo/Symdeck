@@ -187,6 +187,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- A board whose sprints cannot be read shows the error and Retry, with no columns, filter
+  bar or "Add task". The new-sprint dialog says when it could not read the project's
+  sprints, offers Retry and proposes no name or dates; a name or start date typed before
+  the defaults arrive stays, and the empty dates are filled (WI-237).
 - Saving a project's details or triage settings says "Saved." and no longer, now and then,
   that someone else changed the project; a change someone else makes during the save is
   shown once it answers (WI-235).

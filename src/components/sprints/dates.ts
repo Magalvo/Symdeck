@@ -59,3 +59,8 @@ export function newSprintDefaults(
     endDate: dateOf(start + SPRINT_DAYS),
   };
 }
+
+/** The default end of a sprint that starts on `startDate`, 14 days later (WS-237). */
+export function defaultEndDate(startDate: string): string {
+  return dateOf(dayNumber(startDate) + SPRINT_DAYS);
+}

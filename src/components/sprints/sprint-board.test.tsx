@@ -74,16 +74,19 @@ async function renderBoard({
   canWriteTasks = true,
   canManageSprints = true,
   open = [s4, s5, s6],
+  openRead = page(open),
   language = "en",
 }: {
   project?: Project;
   canWriteTasks?: boolean;
   canManageSprints?: boolean;
   open?: Sprint[];
+  /** The answer to the read of the open sprints; `open` by default. */
+  openRead?: () => Response;
   language?: InterfaceLanguage;
 } = {}) {
   on(PROJECT, json(project));
-  on(OPEN_SPRINTS, page(open));
+  on(OPEN_SPRINTS, openRead);
   const user = userEvent.setup();
   const tree = (manage: boolean) => (
     <InterfaceLanguageProvider language={language}>
@@ -196,6 +199,30 @@ describe("Board with sprints: no active sprint (WS-144 section 7, test 9)", () =
     expect(screen.queryByRole("region", { name: /^To do/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add task" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: /^Active sprint/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("Board with sprints: the sprints cannot be read (WS-237 test 1)", () => {
+  it("shows the error and Retry with no columns, filter bar or Add task, and the board after Retry", async () => {
+    const user = await renderBoard({ openRead: problem(500, "internal_error") });
+
+    expect(await screen.findByText("Could not load the sprint.")).toBeVisible();
+    // The board's own read answered: its columns would be drawn by now.
+    await waitFor(() => {
+      expect(screen.queryByText("Loading the board…")).not.toBeInTheDocument();
+    });
+    expect(screen.queryByRole("region", { name: /^To do/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("search", { name: "Filter tasks" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add task" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: /^Active sprint/ })).not.toBeInTheDocument();
+
+    on(OPEN_SPRINTS, page([s4, s5, s6]));
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await screen.findByRole("region", { name: "Active sprint: Sprint 4" })).toBeVisible();
+    expect(screen.queryByText("Could not load the sprint.")).not.toBeInTheDocument();
+    expect(column("To do")).toBeVisible();
+    expect(screen.getByRole("search", { name: "Filter tasks" })).toBeVisible();
   });
 });
 
