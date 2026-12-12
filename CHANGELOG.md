@@ -187,6 +187,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- A board or backlog filter whose tasks could not be read shows no cards, says the filter
+  could not be applied, and offers Retry; it no longer keeps the previous filter's cards or
+  stays loading. Cards are shown only for the filter that found them (WI-236).
 - Saving a project's details or triage settings says "Saved." and no longer, now and then,
   that someone else changed the project; a change someone else makes during the save is
   shown once it answers (WI-235).

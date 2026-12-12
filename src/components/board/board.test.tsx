@@ -677,6 +677,29 @@ describe("Board: filtered (WS-120 test 6)", () => {
       version: t4.version,
     });
   });
+
+  // WS-236 test 1: a failed filter shows no cards, a notice and Retry.
+  it("shows no cards, a notice and Retry when the filter's read fails, and Retry shows the matches", async () => {
+    navigation.search = new URLSearchParams("type=bug");
+    on(BUGS, problem(500, "internal_error"));
+    const user = await renderBoard();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("The filter could not be applied.");
+    const board = screen.getByRole("region", { name: "Board" });
+    expect(within(board).queryByText("Write the board")).not.toBeInTheDocument();
+    expect(within(board).queryByText("Fix the login")).not.toBeInTheDocument();
+    expect(within(board).queryByText("A story")).not.toBeInTheDocument();
+
+    on(BUGS, page([t2]));
+    await user.click(screen.getByRole("button", { name: "Retry" }));
+
+    expect(await within(columnRegion("To do")).findByText("Fix the login")).toBeVisible();
+    expect(within(board).queryByText("Write the board")).not.toBeInTheDocument();
+    expect(screen.queryByText("The filter could not be applied.")).not.toBeInTheDocument();
+    expect(screen.getByRole("status", { name: "Filter results" })).toHaveTextContent(
+      "1 of 3 tasks match.",
+    );
+  });
 });
 
 describe("Board: hidden columns (WS-227)", () => {
@@ -872,6 +895,18 @@ describe("Board: in Português (WS-182)", () => {
       within(columnRegion("In progress")).getByText("Nenhuma tarefa corresponde"),
     ).toBeVisible();
     expect(screen.getByText("1 de 3 tarefas correspondem.")).toBeInTheDocument();
+  });
+
+  // WS-236 test 6.
+  it("says a filter could not be applied, with Retry, in Portuguese", async () => {
+    navigation.search = new URLSearchParams("type=bug");
+    on("GET /api/v1/projects/OPA/tasks?limit=100&type=bug", problem(500, "internal_error"));
+    await renderBoard({ language: "pt-PT" });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não foi possível aplicar o filtro.",
+    );
+    expect(screen.getByRole("button", { name: "Tentar novamente" })).toBeInTheDocument();
   });
 
   it("says it is loading, and why it could not load, in Portuguese", async () => {

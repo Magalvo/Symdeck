@@ -164,8 +164,11 @@ export function TaskFilterBar({
   people: readonly Person[];
   /** The project's columns, so a link's column filter names the stored column (WS-183). */
   columns?: readonly { id: string; name: string }[];
-  /** Shown with the active filters, such as "12 of 140 tasks match.". */
-  status?: string;
+  /**
+   * Shown with the active filters, such as "12 of 140 tasks match."; none while the filter
+   * could not be applied (WS-236).
+   */
+  status?: string | undefined;
   ignored: readonly string[];
 }>) {
   const { language, t } = useInterfaceLanguage();
