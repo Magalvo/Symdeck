@@ -1,6 +1,6 @@
 # WS-236 — A failed filter shows nothing, with Retry
 
-- Status: Approved (within WT-33)
+- Status: Done (approved within WT-33 on 2026-12-12; done on 2026-12-12)
 - Work-item: WI-236
 - Canonical docs: [0002 live sync](../canonical/0002-realtime-sync.md),
   [0003 task management](../canonical/0003-task-management.md),
@@ -45,6 +45,7 @@ the board and the backlog. No schema, API or event change (decision 6).
 | ------------------------------------------------- | ------ |
 | `src/components/filters/use-task-filter.ts`       | modify |
 | `src/components/filters/use-task-filter.test.tsx` | modify |
+| `src/components/filters/task-filter-bar.tsx`      | modify |
 | `src/components/filters/filter-failed.tsx`        | create |
 | `src/components/board/board.tsx`                  | modify |
 | `src/components/board/board.test.tsx`             | modify |
@@ -95,6 +96,42 @@ None.
 
 ## Deviations
 
+- `task-filter-bar.tsx` was not in the Files table: its `status` prop is now
+  `string | undefined`, so the pages can leave the count out while the filter failed
+  (approach item 3; the project uses `exactOptionalPropertyTypes`). No behaviour change.
+- The hook module also exports `Place` and `keptIds` (the "a filter being read or failed
+  keeps no task" rule both pages use), after the code review.
+
 ## Implementation record
 
+- **Reproduced first:** on `main`, a first filter whose read fails shows no cards and stays
+  "loading" with no notice, and a filter changed after a successful one shows the previous
+  filter's ids while it is read; both are tests 1 to 5 below, failing before the fix.
+- **Red:** `fe67ebf` adds tests 1 to 6; on the code before the fix 6 failed for the right
+  reason (no `alert` on the board, the board in Portuguese and the backlog; the hook never
+  `failed`, and the previous filter's ids returned while a changed filter is read). Test 7
+  (e2e) was written with the fix.
+- **Built** (`995b2bf`, review fixes in `f5559f3`): the hook stores each answer with the
+  project, place and filter it was read for, stores a failure as an answer, and returns
+  `{ matching, retry }`; `FilterFailed` shows the notice and Retry on both pages.
+- **Existing tests changed:** `use-task-filter.test.tsx`'s probe reads `matching` from the
+  new return shape and prints any string state as it is. No assertion changed.
+- **Code review** (both axes): fixed the missing `CHANGELOG.md` line, the repeated
+  "keep nothing" rule (now `keptIds`), the `"board" | "backlog"` repeated (now `Place`), the
+  names `ids` (now `result`, as it may hold a failure) and `now` (now `readNow`), the read
+  effect's dependencies (now the read key alone), a comment reference, and added the backlog
+  in Portuguese (test 6). Answered, not changed: going A to B and back to A before B answers
+  shows A's last answer at once while A is read again, which is A's own answer (criterion 3
+  holds); while Retry's read runs, the notice stays (see Follow-ups).
+- **Quality gate** on `995b2bf`: `pnpm check` passed; `pnpm test` 4552 passed of 4552;
+  `pnpm test:e2e` 195 passed and 1 failed, `activity-language.spec.ts` (the task page's
+  activity heading not found in 5 s, a page this change does not touch); WS-236 test 7
+  passed. Later runs are in the pull request.
+
 ## Follow-ups
+
+- **Columns say "No matching tasks" under a failed filter** (`board-column.tsx`, and the
+  backlog's empty sentence): with the notice above them it reads oddly, as the matches are
+  not known. Read only, not changed.
+- **Retry gives no sign that it is reading** (`filter-failed.tsx`): the notice stays until
+  the answer. A pending state on the button would say so. Read only.
