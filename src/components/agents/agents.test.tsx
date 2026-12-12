@@ -416,6 +416,53 @@ describe("AgentDetail (WS-077 test 5)", () => {
     expect(await screen.findByText("Revoked")).toBeInTheDocument();
     expect(calls.some((call) => call.method === "DELETE")).toBe(true);
   });
+
+  it("names a refused read of the agent in words, in Portuguese too (WS-239)", async () => {
+    on(`GET /api/v1/agents/${AGENT_ID}/tokens`, () =>
+      Response.json({ items: [], nextCursor: null }),
+    );
+    on(`GET /api/v1/agents/${AGENT_ID}`, () => problem(403, "forbidden"));
+    render(
+      <InterfaceLanguageProvider language="pt-PT">
+        <AgentDetail agentId={AGENT_ID} />
+      </InterfaceLanguageProvider>,
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Não tem permissão para fazer isto.",
+    );
+    expect(screen.getByRole("link", { name: /agentes/i })).toBeInTheDocument();
+  });
+
+  it("names a refused read of the tokens in words (WS-239)", async () => {
+    on(`GET /api/v1/agents/${AGENT_ID}`, () => Response.json(agent()));
+    on(`GET /api/v1/agents/${AGENT_ID}/tokens`, () => problem(429, "rate_limited"));
+    render(<AgentDetail agentId={AGENT_ID} />);
+
+    expect(
+      await screen.findByText("Too many requests. Wait a moment and try again."),
+    ).toBeInTheDocument();
+  });
+
+  it("names a refused disable and a refused revoke in words (WS-239)", async () => {
+    on(`PATCH /api/v1/agents/${AGENT_ID}`, () => problem(403, "forbidden"));
+    on(`DELETE /api/v1/agents/${AGENT_ID}/tokens/${ONE}`, () => problem(429, "rate_limited"));
+    detail(agent(), [token({ id: ONE, name: "CI" })]);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Disable agent" }));
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Disable" }),
+    );
+    expect(await screen.findByText("You are not allowed to do this.")).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Revoke CI" }));
+    await userEvent.click(
+      within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Revoke" }),
+    );
+    expect(
+      await screen.findByText("Too many requests. Wait a moment and try again."),
+    ).toBeInTheDocument();
+  });
 });
 
 describe("the token dialog (WS-077 test 6)", () => {

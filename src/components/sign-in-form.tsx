@@ -7,6 +7,7 @@ import { waitSentence } from "@/components/signed-out-wait";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
+import { problemSentence } from "@/lib/i18n/problem-sentence";
 import { signInContract } from "@/lib/schemas/auth";
 
 /** Sign-in form (WS-017). Uses the same public API as everyone else. */
@@ -33,7 +34,9 @@ export function SignInForm({ next }: Readonly<{ next: string }>) {
       } else if (failure instanceof ApiFailure && failure.status === 429) {
         setMessage(waitSentence(t, failure.retryAfter));
       } else {
-        setMessage(t("signedOut.failed"));
+        // Every 401 above reads the same, so the sentence never says whether the email
+        // exists; what reaches here does not depend on the email (WS-239).
+        setMessage(problemSentence(failure, t, { fallback: "signedOut.failed" }));
       }
     } finally {
       setPending(false);

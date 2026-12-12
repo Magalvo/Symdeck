@@ -11,8 +11,10 @@ import {
   INTERFACE_LANGUAGE_NAMES,
   INTERFACE_LANGUAGES,
   type InterfaceLanguage,
+  type MessageKey,
   type T,
 } from "@/lib/i18n";
+import { problemSentence, problemSentenceKey } from "@/lib/i18n/problem-sentence";
 import { changePasswordContract, updateMeContract } from "@/lib/schemas/auth";
 
 function waitMessage(t: T, retryAfter: string | null): string {
@@ -114,7 +116,7 @@ function NameForm({ name: initialName, email }: Readonly<{ name: string; email: 
           setStatus(t("profile.name.check"));
         }
       } else {
-        setStatus(t("profile.failed"));
+        setStatus(problemSentence(failure, t, { fallback: "profile.failed" }));
       }
     } finally {
       setPending(false);
@@ -187,11 +189,9 @@ function PasswordForm() {
       setValues({ currentPassword: "", newPassword: "", confirmation: "" });
       setStatus(t("profile.password.changed"));
     } catch (failure) {
-      if (!(failure instanceof ApiFailure)) {
-        setStatus(t("profile.failed"));
-      } else if (failure.status === 429) {
+      if (failure instanceof ApiFailure && failure.status === 429) {
         setStatus(waitMessage(t, failure.retryAfter));
-      } else if (failure.status === 400) {
+      } else if (failure instanceof ApiFailure && failure.status === 400) {
         const failed = failedFields(failure);
         const known: Partial<Record<PasswordField, string>> = {
           ...(failed.has("currentPassword")
@@ -209,7 +209,8 @@ function PasswordForm() {
           setStatus(t("profile.password.check"));
         }
       } else {
-        setStatus(t("profile.failed"));
+        // No response, too, reads the fallback.
+        setStatus(problemSentence(failure, t, { fallback: "profile.failed" }));
       }
     } finally {
       setPending(false);
@@ -258,22 +259,23 @@ function PasswordForm() {
 function LanguageForm({ labelledBy }: Readonly<{ labelledBy: string }>) {
   const router = useRouter();
   const { language, setLanguage, t } = useInterfaceLanguage();
-  const [failed, setFailed] = useState(false);
+  // A key, not a sentence: it is said in the language the page went back to.
+  const [failed, setFailed] = useState<MessageKey | null>(null);
   const [pending, setPending] = useState(false);
 
   async function choose(next: InterfaceLanguage) {
     if (next === language) return;
     const previous = language;
-    setFailed(false);
+    setFailed(null);
     setPending(true);
     setLanguage(next);
     try {
       await callApi(updateMeContract, { body: { interfaceLanguage: next } });
       // The server components and the title follow the stored language.
       router.refresh();
-    } catch {
+    } catch (failure) {
       setLanguage(previous);
-      setFailed(true);
+      setFailed(problemSentenceKey(failure, { fallback: "profile.language.failed" }));
     } finally {
       setPending(false);
     }
@@ -298,9 +300,9 @@ function LanguageForm({ labelledBy }: Readonly<{ labelledBy: string }>) {
           </label>
         ))}
       </div>
-      {failed && (
+      {failed !== null && (
         <p role="status" className="text-sm text-destructive">
-          {t("profile.language.failed")}
+          {t(failed)}
         </p>
       )}
     </div>

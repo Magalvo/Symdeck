@@ -110,6 +110,11 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Changed
 
+- Sign-in, setting a password from a link, inviting a person, the profile, an agent's page,
+  the task list and a project's pages name a refusal in words, in English or Portuguese, such
+  as "You are not allowed to do this." or "Too many requests. Wait a moment and try again.",
+  instead of one fixed sentence; the sentences they already had for a specific failure stay,
+  and sign-in still never says whether an email exists (WI-239).
 - An MCP server that cannot start (its address, its token or its agent) still connects, but
   offers only `symdeck_whoami`, whose answer names the cause and its fix, so the assistant
   shows it without starting the server by hand. A rejected token's message names a disabled
