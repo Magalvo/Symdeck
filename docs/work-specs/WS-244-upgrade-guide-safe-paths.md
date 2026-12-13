@@ -127,7 +127,7 @@ rehearsal fails at the first forgotten run for the right reason.
   against a 5 s limit while the machine was loaded, and passed alone in 1.2 s.
   With `main` taken in (`f66e2a2`, WI-246's migration 0035 included): `pnpm check` passed
   once WS-244 itself was formatted; `pnpm test` 4624 of 4624; `pnpm test:e2e` 195 of 196,
-  the failure "a Member fills and ... moves a task to the board and back" (backlog), which
+  the failure "a Member fills and ranks the backlog, moves a task to the board and back" (backlog), which
   passed alone (5 of 5). An earlier full e2e run, at `deff175`, had one other failure, "a card
   moved in one browser moves in the other", which passed alone (10 of 10). Neither spec
   touches what this change does.
