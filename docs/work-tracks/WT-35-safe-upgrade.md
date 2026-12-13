@@ -1,6 +1,6 @@
 # WT-35 — A safe upgrade
 
-- Status: Approved (approved by the owner on 2026-12-13)
+- Status: Done (2026-12-13, WI-244 to WI-246; approved by the owner on 2026-12-13)
 - Canonical docs: [0006](../canonical/0006-operations.md), [0007](../canonical/0007-releases-and-versioning.md)
 - Source: the follow-up triage of 2026-12-12 (operations hardening: B13, `run --rm
 --no-deps`, the upgrade guide's missing case, and the health probe of "Activity and
@@ -100,6 +100,6 @@ behind; and a migration revokes `CREATE` on `public` explicitly.
 
 ## Exit criteria
 
-- [ ] The upgrade rehearsal passes with a scheduled maintenance run during the upgrade and
+- [x] The upgrade rehearsal passes with a scheduled maintenance run during the upgrade and
       with a new version that never starts, and the health and privilege tests that failed on
       `main` pass.

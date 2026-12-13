@@ -43,13 +43,17 @@ an index commit when a work-track is approved or done, or when what comes next c
   focus, reduced motion and "Set parent"'s target size; the known flaky tests (`live-board`'s 2 s
   polls, `search-flow`'s sort, `settle()`, the epics loading test, bug reports in one
   millisecond, `write-tools`' order, the cleanup's deadlock); operations hardening (B10, B12,
-  B13, `run --rm --no-deps`, the upgrade guide's missing case, the Docker scripts'
-  `--env-file`); then a scale track. Owner decisions listed there: B08, `/retro`'s
+  the Docker scripts' `--env-file`; B13, `run --rm --no-deps`, the upgrade guide's missing
+  case and the health probe became WT-35, done, which the owner took first for the release
+  after `1.0.0-rc.1`); then a scale track. Owner decisions listed there: B08, `/retro`'s
   invocation, the remaining `opanel` identifiers, and the older ones.
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WT-34 (newer reads win, WI-241 to WI-243, 2026-12-13, from the follow-up
+- **Done:** WT-35 (a safe upgrade, WI-244 to WI-246, 2026-12-13, from the operations
+  follow-ups of the 2026-12-12 triage: B13, `run --rm --no-deps`, the upgrade guide's
+  missing case and the health probe; the owner chose it as what the next release over
+  `1.0.0-rc.1` needs first). WT-34 (newer reads win, WI-241 to WI-243, 2026-12-13, from the follow-up
   triage of 2026-12-12: A1, N8, A10, the activity, WS-163 and WS-235; the owner accepted
   that WS-235's settings-form race was already closed by the frame's version rule, so its
   tests passed on `main`). WI-240 (sprints of thousands of tasks, 2026-12-13, from the follow-up triage of
@@ -795,8 +799,8 @@ chooses. B01 to B05 are WI-079 to WI-083.
   ones (`playwright.config.ts`).
 - B12: `eslint.config.mjs` does not ignore `playwright-report/`, `test-results/` and
   `blob-report/`.
-- B13: migration `0014_runtime_role.sql` relies on PostgreSQL 15 or later not granting
-  `CREATE` on `public` to `PUBLIC`. Revoke it explicitly, or name 15 as the minimum.
+- B13: answered by WI-246 (2026-12-13): migration `0035` revokes `CREATE` on `public` from
+  `PUBLIC`. Migration `0014_runtime_role.sql` relied on PostgreSQL 15 or later not granting it.
 - B14: answered by WI-083 (2026-11-19): `docs/agents.md` lists `409 account_inactive` and
   `429 too_many_streams`, and doc 0004 sections 4 to 6 are corrected.
 - B15: the version check is answered by WI-123 (2026-11-25): the frame keeps the newest
@@ -870,13 +874,13 @@ py-1.5`. WS-135's check never opened that dialog. Needs a small work-item: the s
     the cause, not caught in that run;
   - `scripts/docs-index.test.ts` timed out at its 5 s on a busy machine (WI-146).
 
-- **A `run --rm app` command migrates first** (found in WI-146, 2026-11-30, by running it).
+- **Answered by WI-244 (2026-12-13): a `run --rm app` command migrates first** (found in WI-146, 2026-11-30, by running it).
   `maintenance` and `recover-admin` depend on `migrate`, so after a new image is built one
   scheduled `maintenance` run migrates the database, with the old app still running. WI-146
   has the operator pause them during an upgrade. Candidate: `--no-deps` in both commands of
   `docs/operations.md`, and what installs with the old crontab line should do.
 
-- **The upgrade guide does not name a new version that never starts** (found reviewing
+- **Answered by WI-244 (2026-12-13): the upgrade guide does not name a new version that never starts** (found reviewing
   WI-146, 2026-11-30; read, not run). "Going back" in `docs/operations.md` covers a failed
   `migrate` and a new version that "has started". When `migrate` succeeded and the app then
   does not start, the database is migrated, so going back is the second case, the restore.
@@ -926,8 +930,8 @@ G unless marked:
 - **Activity and health.** An older activity read can replace a newer one or a comment
   just added, every event reads all loaded pages, and the comments-only empty state shows
   before older pages are read (answered by WI-241, 2026-12-13). A health probe's database
-  query outlives its deadline, so probes pile up during a slow database (still open, with
-  operations hardening).
+  query outlives its deadline, so probes pile up during a slow database (answered by WI-245,
+  2026-12-13).
 - **Answered by WI-150 (2026-12-02): the MCP and agents' texts.** `opanel_submit_bug_report`,
   `opanel_create_task` and `docs/agents.md` say where a new task or bug goes with sprints
   and without.
@@ -1569,3 +1573,32 @@ WS-243):
   source was opened", green on rerun; also timed out in WI-240's gate),
   `scripts/agent-skills.test.ts` timed out, `activity.integration.test.ts`'s ordering test
   and `accessibility.spec.ts`'s dark-mode links journey failed once each. Run.
+
+From WT-35 (a safe upgrade, WI-244 to WI-246, 2026-12-13; the "Follow-ups" of WS-244 to
+WS-246):
+
+- **For the next release:** the image workflow's upgrade rehearsal starts from `4da0784`,
+  not `v1.0.0-rc.1`, because its choice of the old revision skips release candidates
+  (WS-195); only the release workflow's matrix (`OPANEL_UPGRADE_FROM`) rehearses an upgrade
+  from the candidate. Let the choice take the newest tag, candidates included, or add
+  `v1.0.0-rc.1` to its run (WS-244). Run.
+- Two upgrade rehearsals on one host can start together and recreate each other's
+  containers, leaving `opanel-app:local` on another image (seen, repaired by hand). A lock
+  before anything is created (WS-244). Run.
+- The machine lock of the gate (WS-097, WI-199) covers Vitest only: end-to-end specs time out
+  when several sessions run their gates at once, and pass with one worker. Playwright could
+  take the same lock (WS-245, WS-246). Run.
+- A database that never answers still holds the probe's query until the connection gives up:
+  `statement_timeout` cannot end it, and Drizzle reaches neither the driver's `query_timeout`
+  nor `.signal()` per query (WS-245). Read, not run.
+- On PostgreSQL before 15 the migrating role must own schema `public` (or be a superuser),
+  else `0035` only warns and the runtime role keeps `CREATE` there; the operations guide
+  could say so (WS-246 Risks). Read, not run.
+- A `scratchDatabaseUrl(suffix)` in `src/server/db/testing.ts` for the tests that build a
+  second database (WS-246, `auth/testing.integration.test.ts`). Read.
+- Retro (WS-245): revert an experiment with an edit after committing, not `git checkout`,
+  which would drop uncommitted work. Not run.
+- Flaky under parallel gates, each green alone: `scripts/docs-index.test.ts` "lists every
+  doc once" (6.8 s against 5 s), the e2e "a card moved in one browser moves in the other",
+  live-sync specs, `accessibility.spec.ts` (also once in three runs on `main`), and
+  `project-frame.test.tsx` again (WS-244 to WS-246). Run.
