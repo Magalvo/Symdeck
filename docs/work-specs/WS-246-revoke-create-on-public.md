@@ -120,8 +120,12 @@ until the file exists.
     gates running on the machine). Those four specs rerun with 4 workers: 3 other live-sync
     and ordering waits failed; rerun with one worker: 20 passed. On PostgreSQL 18 the
     migration changes nothing (test 3), so it cannot reach these specs.
-  - The last commit, with the review fixes and these lines (only a test file and docs
-    changed since `b54b57d`; `main` unchanged at `5231ffd`): see the pull request.
+  - `89a341d`, with the review fixes (only a test file and docs changed since `b54b57d`;
+    `main` unchanged at `5231ffd`): `pnpm check` passed; `pnpm test` 4620 passed, 1 failed
+    (`project-frame.test.tsx`, "removes the open project view when Live sync ends and
+    access is denied": no event source opened in time, under load); that file then passed
+    3 runs out of 3 alone. The branch changes no UI code. This line is the only change
+    after that run.
 - **Review (`/code-review`):** no hard finding on either axis. Fixed: the test now uses
   `ensureTestDatabase` and `dropTestDatabase` from `testing.ts` instead of its own database
   lifecycle; test 2 asserts each statement; test 3 checks its precondition before acting;
