@@ -70,10 +70,13 @@ None.
 | 4   | component | Open, a `sprint.changed` reads it again and shows the sprint completed meanwhile   | 3                |
 | 5   | component | Open, a reconnect reads it again                                                   | 3                |
 | 6   | component | Open, a failed read after an event keeps the list shown, with no alert             | 3                |
+| 6b  | component | Open on the error, a read after an event that succeeds shows the list (review)     | 3                |
 | 7   | component | Closed (never opened, or opened then closed), a `sprint.changed` reads nothing     | 4                |
+| 7b  | component | A `sprint.changed` in the same batch as the close reads nothing (review)           | 4                |
 
 Tests 1 to 5 fail on `main`. Tests 6 and 7 pass on `main`, which reads nothing on an event;
-they guard the code of section 2 against reading when closed, or loudly.
+they guard the code of section 2 against reading when closed, or loudly. Tests 6b and 7b came
+from the review: 7b failed on the first green commit (`1c1b4882`), 6b passed there.
 
 ## Risks and open questions
 
@@ -87,6 +90,11 @@ reconnect follow WS-241 and doc 0002 section 4.
    one, now the newest, fails. Keeping what is shown would leave the loading sentence there
    for good, since the loud read is stale. The panel shows the error with Retry instead, as if
    the opening read had failed. Test 3b, seen failing on `main`.
+2. **The handlers read whether the panel is open from a ref** (review). The event listener
+   calls the handlers of the last committed render, so an event in the same batch as a close
+   saw the panel still open and started a read (its answer was already stale, but the request
+   broke "a closed panel reads nothing"). Opening and closing set a ref the handlers read.
+   Test 7b.
 
 ## Implementation record
 
@@ -95,6 +103,15 @@ reconnect follow WS-241 and doc 0002 section 4.
   added with deviation 1, failed on `main` too (no alert; the older list shown).
 - **Red:** `44164892`, 5 failed and 3 passed (tests 6 and 7, as planned).
 - **Existing tests changed:** none.
+- **Review (`/code-review` against `origin/main`):** Standards found no hard violation. Its
+  judgement calls: the flag argument `load(loud)` became `readLoudly()` and `readQuietly()`
+  over one `read(failed)`, and the reconnect became a test helper. Kept as they are: the local
+  `settle()` helper (one line, as other test files have), and test 3b landing in the green
+  commit (it was seen failing on `main`, above). Spec found no missing criterion. Its edges:
+  the stale `open` in the handlers (deviation 2, test 7b), and error, event, list with no test
+  (test 6b). Answered: every `sprint.changed` reads again with no version check, since the
+  panel keeps no version of its own and the event does not say a sprint completed (doc 0002
+  section 4 compares versions for what a screen holds; section 2 above).
 - **Quality gate:** see below.
 
 ## Follow-ups

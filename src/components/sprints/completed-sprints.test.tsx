@@ -1,6 +1,6 @@
 // The completed-sprints panel follows the person (WS-242): a closed panel stays closed, the
 // newest read wins, and an open panel reads again on a sprint change or a reconnect.
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -52,6 +52,14 @@ function reads(): number {
 /** Lets the page handle whatever answers are already there. */
 async function settle() {
   await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+}
+
+/** The stream drops and opens again: events may have been missed. */
+function reconnect() {
+  act(() => {
+    FakeSource.latest().drop();
+    FakeSource.latest().open();
+  });
 }
 
 function sendSprintChanged(sprintId: string, version: number | null) {
@@ -150,10 +158,7 @@ describe("Completed sprints: an open panel follows the sprints (WS-242 tests 4 t
     await within(panel()).findByRole("link", { name: "Sprint 3" });
 
     on(COMPLETED_SPRINTS, page([s4, s3]));
-    act(() => {
-      FakeSource.latest().drop();
-      FakeSource.latest().open();
-    });
+    reconnect();
 
     expect(await within(panel()).findByRole("link", { name: "Sprint 4" })).toBeVisible();
   });
@@ -169,6 +174,19 @@ describe("Completed sprints: an open panel follows the sprints (WS-242 tests 4 t
     await settle();
 
     expect(within(panel()).getByRole("link", { name: "Sprint 3" })).toBeVisible();
+    expect(within(panel()).queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("replaces the error with the list when a read after an event succeeds", async () => {
+    on(COMPLETED_SPRINTS, problem(500, "internal"));
+    const user = await renderPanel();
+    await user.click(disclosure());
+    expect(await within(panel()).findByRole("alert")).toBeVisible();
+
+    on(COMPLETED_SPRINTS, page([s3]));
+    sendSprintChanged(s4.id, 5);
+
+    expect(await within(panel()).findByRole("link", { name: "Sprint 3" })).toBeVisible();
     expect(within(panel()).queryByRole("alert")).not.toBeInTheDocument();
   });
 });
@@ -192,13 +210,26 @@ describe("Completed sprints: a closed panel reads nothing (WS-242 test 7)", () =
     await user.click(disclosure());
 
     sendSprintChanged(s4.id, 5);
-    act(() => {
-      FakeSource.latest().drop();
-      FakeSource.latest().open();
-    });
+    reconnect();
     await settle();
 
     expect(reads()).toBe(1);
     expect(disclosure()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("reads nothing on a sprint change that arrives before the close is shown", async () => {
+    on(COMPLETED_SPRINTS, page([s3]));
+    const user = await renderPanel();
+    await user.click(disclosure());
+    await within(panel()).findByRole("link", { name: "Sprint 3" });
+
+    // One batch: the event lands before React renders the closed panel.
+    act(() => {
+      fireEvent.click(disclosure());
+      FakeSource.latest().send("sprint.changed", sprintChanged(s4.id, 5));
+    });
+    await settle();
+
+    expect(reads()).toBe(1);
   });
 });

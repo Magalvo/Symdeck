@@ -2,7 +2,7 @@
 
 import { ChevronRightIcon } from "lucide-react";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { useProjectEventListener } from "@/components/projects/project-events";
@@ -30,15 +30,16 @@ export function CompletedSprints({ projectKey }: Readonly<{ projectKey: string }
   const [sprints, setSprints] = useState<Sprint[]>([]);
   const open = state !== "closed";
   const reads = useNewestRead();
+  // Whether the panel is open now, for the event handlers: the latest render's `open` may
+  // not be committed yet when an event arrives right after a close.
+  const isOpen = useRef(false);
 
   /**
    * Reads every page of the completed sprints, showing only the newest read's answer (WS-242
-   * section 1). A loud read (opening, Retry) shows the loading sentence and its failure; a
-   * quiet one (after an event or a reconnect) keeps what is shown until its answer.
+   * section 1). `failed` says what its failure shows.
    */
-  async function load(loud: boolean) {
+  async function read(failed: (current: State) => State) {
     const isNewest = reads.start();
-    if (loud) setState("loading");
     try {
       const loaded = await everyPage(listSprintsContract, {
         params: { projectId: projectKey },
@@ -48,12 +49,27 @@ export function CompletedSprints({ projectKey }: Readonly<{ projectKey: string }
       setSprints(loaded);
       setState("ready");
     } catch {
-      // A quiet read that failed leaves what is shown, unless nothing is yet.
-      if (isNewest()) setState((current) => (loud || current === "loading" ? "error" : current));
+      if (isNewest()) setState(failed);
     }
   }
 
+  /** Opening or Retry: the loading sentence, then the list or the error. */
+  function readLoudly() {
+    isOpen.current = true;
+    setState("loading");
+    void read(() => "error");
+  }
+
+  /**
+   * After an event or a reconnect: what is shown stays until the answer, and a failure
+   * leaves it, unless only the loading sentence is shown (WS-242 deviation 1).
+   */
+  function readQuietly() {
+    void read((current) => (current === "loading" ? "error" : current));
+  }
+
   function close() {
+    isOpen.current = false;
     reads.invalidate();
     setState("closed");
   }
@@ -62,10 +78,10 @@ export function CompletedSprints({ projectKey }: Readonly<{ projectKey: string }
   // (WT-34 decision 5, doc 0002 section 4); a closed panel reads nothing.
   useProjectEventListener({
     onEvent: (event) => {
-      if (open && event.type === "sprint.changed") void load(false);
+      if (isOpen.current && event.type === "sprint.changed") readQuietly();
     },
     onReconnect: () => {
-      if (open) void load(false);
+      if (isOpen.current) readQuietly();
     },
   });
 
@@ -81,7 +97,7 @@ export function CompletedSprints({ projectKey }: Readonly<{ projectKey: string }
           aria-controls={`${id}-panel`}
           onClick={() => {
             if (open) close();
-            else void load(true);
+            else readLoudly();
           }}
           className="inline-flex items-center gap-1 rounded-md px-1 outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
         >
@@ -101,7 +117,7 @@ export function CompletedSprints({ projectKey }: Readonly<{ projectKey: string }
             <p role="alert" className="text-sm text-destructive">
               {t("sprints.completed.loadFailed")}
             </p>
-            <Button variant="outline" size="sm" onClick={() => void load(true)}>
+            <Button variant="outline" size="sm" onClick={readLoudly}>
               {t("board.retry")}
             </Button>
           </div>
