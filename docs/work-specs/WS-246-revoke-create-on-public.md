@@ -1,0 +1,104 @@
+# WS-246 — The runtime role cannot create in `public`
+
+- Status: Approved (within WT-35, the track approved by the owner on 2026-12-13)
+- Work-item: [WI-246](../work-items/WI-246-revoke-create-on-public.md)
+- Canonical docs: [0006](../canonical/0006-operations.md) (section 5: roles and threat
+  model); [WS-063](WS-063-database-roles.md) (the runtime role); `AGENTS.md` hard rule 5
+
+## Approach
+
+Track decision 4, as written. Read on `main` (`5231ffd`):
+
+- `0014_runtime_role.sql` creates `opanel_app` and grants it `USAGE` on schema `public`,
+  table and sequence rights and default privileges. It revokes nothing on the schema, so
+  `CREATE` on `public` reaches the runtime role whenever `PUBLIC` holds it: the default
+  before PostgreSQL 15. On 15 and later, `public` belongs to `pg_database_owner` and
+  `PUBLIC` holds only `USAGE`.
+- The migrating role owns the schema (doc 0006 section 5); in the example install and in
+  the tests it is the database owner, so on PostgreSQL 18 it owns `public` through
+  `pg_database_owner`.
+
+A new custom migration, `0035_revoke_create_on_public.sql`, generated with
+`pnpm db:generate --custom --name=revoke_create_on_public` (drizzle-kit 0.31.11's
+`--custom`: "Prepare empty migration file for custom SQL", read in the installed
+`bin.cjs`), holds one statement:
+
+```sql
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+```
+
+Why this is enough:
+
+- **The runtime role.** `opanel_app` and its login members get `CREATE` only through
+  `PUBLIC`; 0014 grants none. Once `PUBLIC` loses it, they have none.
+- **The migrating role.** The schema owner's rights come from ownership, not from `PUBLIC`,
+  so it keeps creating and altering, and every later migration runs.
+- **Idempotent.** Revoking a privilege that is not granted changes nothing and raises no
+  error; on PostgreSQL 15 and later the statement is a no-op.
+
+No other statement: `USAGE` stays with `PUBLIC` (the default, and the runtime role has its
+own grant from 0014). Applied migrations are not edited.
+
+## Files
+
+| Path                                                        | Change                                      |
+| ----------------------------------------------------------- | ------------------------------------------- |
+| `src/server/db/migrations/0035_revoke_create_on_public.sql` | create (custom migration)                   |
+| `src/server/db/migrations/meta/_journal.json`               | modify (drizzle-kit)                        |
+| `src/server/db/migrations/meta/0035_snapshot.json`          | create (drizzle-kit)                        |
+| `src/server/db/public-schema.integration.test.ts`           | create                                      |
+| `docs/canonical/0006-operations.md`                         | modify (section 5: no `CREATE` on `public`) |
+| `CHANGELOG.md`                                              | modify                                      |
+
+## Data model changes
+
+Migration `0035_revoke_create_on_public`: a privilege change only, no table, column or
+index. The schema snapshot is unchanged apart from its ids.
+
+## API contract
+
+None.
+
+## Seams
+
+**The migrations, run against a scratch database of the real PostgreSQL**, as `migrate`
+runs them (`runMigrations`), then checked through two connections: the migrating role and
+the runtime test role (`opanel_app_test`, a login member of `opanel_app`, WS-063).
+
+- The scratch database is created per test file from the worker's URL
+  (`<worker>_public_test`), dropped before and after. Before migrating, the test grants
+  `CREATE` on `public` to `PUBLIC`, as PostgreSQL before 15 does.
+- Catches: a runtime role that can create in `public` after migrating, a migration that
+  takes the owner's rights, a migration that fails on a re-run or changes the schema's
+  rights where `CREATE` was not granted.
+- Misses: a real PostgreSQL before 15 (CI and the example install run 18; the grant stands
+  in for the old default), and a migrating role that does not own the schema (Risks).
+
+## Test plan (written first, in this order)
+
+| #   | Level       | Test                                                                                                                         | Covers criterion |
+| --- | ----------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | integration | With `CREATE` on `public` granted to `PUBLIC` before migrating, the runtime role's `create table` answers `42501` afterwards | 1                |
+| 2   | integration | After that migration, the migrating role creates and alters a table in `public`                                              | 2                |
+| 3   | integration | Running the migration's SQL again, on a database where `CREATE` is not granted, leaves the schema's ACL unchanged            | 3                |
+
+Test 1 is seen failing on `main` (the runtime role creates the table); tests 2 and 3 pass
+on `main` and guard the change.
+
+## Risks and open questions
+
+- **A migrating role that does not own `public`.** Before PostgreSQL 15, `public` belongs
+  to the bootstrap superuser. A migrating role that owns neither the schema nor the
+  database, and that creates only through `PUBLIC`, cannot revoke (PostgreSQL warns and
+  changes nothing), so 0035 then neither breaks later migrations nor closes B13. Doc 0006
+  section 5 says the migrating role owns the schema; such an install is outside it. No
+  question for the owner: the track decided the statement, and the setup is the
+  documented one.
+- `TEMP` on the database stays with `PUBLIC` (PostgreSQL's default): the runtime role may
+  create temporary tables in its own session. Outside B13 and the track.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
