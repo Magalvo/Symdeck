@@ -1,6 +1,6 @@
 # WI-241 — The task page shows its newest reads
 
-- Status: Proposed
+- Status: Approved (with WT-34)
 - Work-track: [WT-34](../work-tracks/WT-34-newer-reads-win.md)
 - Depends on: none
 - Work-spec: WS-241 (during implementation)
