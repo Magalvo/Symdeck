@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 import { AccountName } from "@/components/account-name";
 import { useInterfaceLanguage } from "@/components/interface-language";
@@ -9,6 +9,7 @@ import { MarkdownEditor } from "@/components/markdown-editor";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import { useNewestRead } from "@/hooks/use-newest-read";
 import { usePagedList } from "@/hooks/use-paged-list";
 import { callApi } from "@/lib/api-client";
 import { formatTimestamp, type MessageKey } from "@/lib/i18n";
@@ -79,25 +80,60 @@ export function ActivitySection({
   const [commentsOnly, setCommentsOnly] = useState(false);
   const now = new Date();
 
+  // Only the newest read's answer is shown, and one's own comment is newer than any read that
+  // began before it (WS-241 section 2, WT-34 decision 1).
+  const reads = useNewestRead();
+  // The cursor that read the last page shown, `undefined` for the first: the activity is
+  // oldest first and a cursor is a position, so reading from it brings that page and what is
+  // newer (WS-241 section 2).
+  const lastPage = useRef<string | undefined>(undefined);
+  // The read running, started again when one's own comment makes it stale.
+  const running = useRef<"newest" | "shown" | null>(null);
+
+  /** Reads the last page shown again, with anything newer, and merges it into what is shown. */
+  async function readNewest() {
+    const isNewest = reads.start();
+    running.current = "newest";
+    try {
+      const page = await listActivity(taskKey, lastPage.current);
+      if (!isNewest()) return;
+      list.merge(toShown(page));
+      setLoadError(false);
+    } catch {
+      if (isNewest()) setLoadError(true);
+    } finally {
+      if (isNewest()) running.current = null;
+    }
+  }
+
   /** Reads the activity again from the start, until `count` items or the end (WS-049). */
   async function reloadShown(count: number) {
+    const isNewest = reads.start();
+    running.current = "shown";
     const read: Shown[] = [];
     let next: string | null = null;
+    let last: string | undefined;
     try {
       do {
-        const page = await listActivity(taskKey, next ?? undefined);
+        last = next ?? undefined;
+        const page = await listActivity(taskKey, last);
         read.push(...page.items.map(shown));
         next = page.nextCursor;
       } while (next !== null && read.length < count);
+      if (!isNewest()) return;
       list.show({ items: read, nextCursor: next });
+      lastPage.current = last;
       setLoadError(false);
     } catch {
-      setLoadError(true);
+      if (isNewest()) setLoadError(true);
+    } finally {
+      if (isNewest()) running.current = null;
     }
   }
 
   // New activity appears once every page is shown; until then it comes with "Load more".
-  // One's own comment is already shown, so its event reads nothing again.
+  // One's own comment is already shown, so its event reads nothing again. An event reads
+  // the last page only (WT-34 decision 2); a reconnect reads what is shown again.
   useProjectEventListener({
     onEvent: (event) => {
       if (!TASK_EVENTS.has(event.type)) return;
@@ -110,14 +146,18 @@ export function ActivitySection({
       ) {
         return;
       }
-      void reloadShown(Number.POSITIVE_INFINITY);
+      void readNewest();
     },
     onReconnect: () => void reloadShown(items.length),
   });
 
   async function loadMore() {
     try {
-      await list.loadMore(async (next) => toShown(await listActivity(taskKey, next)));
+      await list.loadMore(async (next) => {
+        const page = await listActivity(taskKey, next);
+        lastPage.current = next;
+        return toShown(page);
+      });
       setLoadError(false);
     } catch {
       setLoadError(true);
@@ -138,9 +178,16 @@ export function ActivitySection({
         params: { taskId: taskKey },
         body: { body: parsed.data },
       });
+      // A read that began before the comment existed would remove it: it is dropped, and
+      // started again so the change it was reading still shows (WS-241 section 2).
+      const stale = running.current;
+      reads.invalidate();
+      running.current = null;
       // Its event may have brought it in already (WS-049). If "Load more" returns it later,
       // it moves to its place there, once (WS-080).
       list.add(shown({ kind: "comment", comment: added }));
+      if (stale === "newest") void readNewest();
+      else if (stale === "shown") void reloadShown(items.length + 1);
       setBody("");
       onAdded();
     } catch (failure) {
@@ -167,10 +214,13 @@ export function ActivitySection({
           {t("activity.commentsOnly")}
         </label>
       </div>
+      {/* Nothing to say until every page is read: one left may hold comments (WT-34 decision 3). */}
       {visible.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          {t(commentsOnly ? "activity.noComments" : "activity.empty")}
-        </p>
+        cursor === null && (
+          <p className="text-sm text-muted-foreground">
+            {t(commentsOnly ? "activity.noComments" : "activity.empty")}
+          </p>
+        )
       ) : (
         <ol className="grid gap-3">
           {visible.map(({ id: key, item }) => (

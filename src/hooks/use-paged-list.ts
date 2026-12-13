@@ -8,6 +8,11 @@ export interface PagedList<T extends { id: string }> {
   loadingMore: boolean;
   /** Replaces the list with a first page. A page still loading for the old list is dropped. */
   show: (page: Page<T>) => void;
+  /**
+   * Merges a page the screen read again into what is shown, each id once where the page puts
+   * it, and takes its cursor (WS-241 section 2). A page still loading is dropped.
+   */
+  merge: (page: Page<T>) => void;
   /** The filter or view changed: a page still loading for the old one is dropped. */
   invalidate: () => void;
   /**
@@ -59,6 +64,16 @@ export function usePagedList<T extends { id: string }>(initial?: Page<T>): Paged
     [setCursor, startGeneration],
   );
 
+  const merge = useCallback(
+    (page: Page<T>) => {
+      startGeneration();
+      shownRef.current = true;
+      setItems((current) => mergePage(current, page.items));
+      setCursor(page.nextCursor);
+    },
+    [setCursor, startGeneration],
+  );
+
   const loadMore = useCallback(
     async (read: (cursor: string) => Promise<Page<T>>) => {
       const cursor = cursorRef.current;
@@ -100,6 +115,7 @@ export function usePagedList<T extends { id: string }>(initial?: Page<T>): Paged
     nextCursor,
     loadingMore,
     show,
+    merge,
     invalidate: startGeneration,
     loadMore,
     isFullyLoaded,
