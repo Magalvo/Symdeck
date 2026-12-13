@@ -1,6 +1,7 @@
 # WS-246 — The runtime role cannot create in `public`
 
-- Status: Approved (within WT-35, the track approved by the owner on 2026-12-13)
+- Status: Done (approved within WT-35, the track approved by the owner on 2026-12-13; done
+  on 2026-12-13)
 - Work-item: [WI-246](../work-items/WI-246-revoke-create-on-public.md)
 - Canonical docs: [0006](../canonical/0006-operations.md) (section 5: roles and threat
   model); [WS-063](WS-063-database-roles.md) (the runtime role); `AGENTS.md` hard rule 5
@@ -116,7 +117,11 @@ until the file exists.
   - `b54b57d`: `pnpm check` passed; `pnpm test` passed (322 files, 4621 tests);
     `pnpm test:e2e` 192 passed, 4 failed in specs this item does not touch (`backlog`,
     `board`, `bugs`, `links-flow`: an `ECONNRESET` and 5-second waits, with other sessions'
-    gates running on the machine), rerun alone below.
+    gates running on the machine). Those four specs rerun with 4 workers: 3 other live-sync
+    and ordering waits failed; rerun with one worker: 20 passed. On PostgreSQL 18 the
+    migration changes nothing (test 3), so it cannot reach these specs.
+  - The last commit, with the review fixes and these lines (only a test file and docs
+    changed since `b54b57d`; `main` unchanged at `5231ffd`): see the pull request.
 - **Review (`/code-review`):** no hard finding on either axis. Fixed: the test now uses
   `ensureTestDatabase` and `dropTestDatabase` from `testing.ts` instead of its own database
   lifecycle; test 2 asserts each statement; test 3 checks its precondition before acting;
@@ -132,3 +137,13 @@ until the file exists.
 - The operations guide could say that on PostgreSQL before 15 the migrating role must own
   schema `public` (or be a superuser), else 0035 only warns and the runtime role keeps
   `CREATE` there (Risks). Only read, not run: CI and the example install run 18.
+
+From `/retro`, followed by hand (it is user-invoked); proposals for the coordinator, none
+run:
+
+1. **A scratch database helper.** This test and `auth/testing.integration.test.ts` each
+   build a second `_test` database from the worker's URL; a `scratchDatabaseUrl(suffix)` in
+   `db/testing.ts` would keep the naming in one place, with `codeOf` beside it.
+2. **The end-to-end gate under parallel sessions.** Four, then three, different live-sync
+   specs timed out while other sessions ran their gates, and all passed with one worker.
+   The machine lock (WS-097) covers Vitest only; Playwright could take the same lock.
