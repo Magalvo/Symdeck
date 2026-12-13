@@ -516,10 +516,13 @@ forgotten_maintenance "after the image is named, before migrate"
 run upgrade-migrate
 [[ "$(migrations)" -gt "$OLD_MIGRATIONS" ]] || fail "the new version's migrate applied nothing"
 run upgrade-start
-# Its app exits at once: wait for Compose's restart policy to show it, then the check fails.
-sleep 5
-[[ "$(app_state)" == restarting || "$(app_state)" == exited ]] ||
-  fail "the version that never starts is $(app_state)"
+# Its app exits at once and its restart policy starts it again: wait until Docker shows it.
+for _ in $(seq 1 30); do
+  state="$(app_state)"
+  [[ "$state" == restarting || "$state" == exited ]] && break
+  sleep 1
+done
+[[ "$state" == restarting || "$state" == exited ]] || fail "the version that never starts is ${state}"
 if guide_block upgrade-check; then fail "the version that never starts answered its check"; fi
 pause
 run back-stop

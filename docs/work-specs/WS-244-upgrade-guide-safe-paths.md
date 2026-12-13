@@ -122,6 +122,58 @@ rehearsal fails at the first forgotten run for the right reason.
   run after the image is named migrates under the old app", asserted the old behaviour; it
   now asserts the reverse (case 6). `maintenance_due` runs the guide's crontab line instead
   of its own copy.
-- **Quality gate:** `pnpm check` passed at `efc0ff3`.
+- **Quality gate:** `pnpm check` passed at `efc0ff3`. `pnpm test` at `deff175`: 4620 of
+  4621; the one failure, `scripts/docs-index.test.ts` "lists every doc once", took 6.8 s
+  against a 5 s limit while the machine was loaded, and passed alone in 1.2 s. GATE_PENDING
+- **Upgrade rehearsal:** red at `ce274ac` (above). Green at `deff175`: passed, clean. One
+  run in between failed at the install because two runs collided on the same Compose
+  project (a run started detached that the shell had not ended); the host's
+  `opanel-app:local` was given back by hand to the image it had. REHEARSAL_PENDING
+
+### Code review
+
+`/code-review` against `origin/main` at `4745fb6`. Fixed in `394d844`:
+
+- The guide's "The guide's commands never migrate" was false for `migrate` and `up -d`: now
+  "its maintenance and recovery commands".
+- "Never started (step 7 or 8 failed)": step 8 can fail after the app served a sign-in;
+  now "step 7 failed, or step 8's health check never answered".
+- "So it is safe during an upgrade" overclaimed (deviation 1): now "it never runs
+  `migrate`, even during an upgrade".
+- The never-started case accepted any failure of `upgrade-start`: it now requires the
+  block to succeed and the app to be restarting or exited before the check fails.
+- `maintenance_due` overwrote `${WORK}/out` between a block and its reader: it now puts
+  the earlier output back.
+- The test's `run --rm` pattern missed flags such as `-e KEY=val`: it now takes any flag.
+- `never` renamed `never_starts`.
+
+Answered:
+
+- *Duplicated code between the failed-migrate, never-started and going-back cases.* Each
+  case reads as the guide's steps in order, as WS-146's do; a helper would hide which
+  blocks a case runs. Left as is.
+- *`forgotten_maintenance` requires "Deleted " while `recover-admin` may refuse.* The
+  crontab line is the one that runs unattended during an upgrade: if a release's
+  maintenance cannot run on the schema before it, the rehearsal should say so, and the
+  guide's pause covers it. `recover-admin` is run by hand, after step 8.
+- *PAUSED is not restored when `forgotten_maintenance` fails.* `fail` exits the script.
 
 ## Follow-ups
+
+From the retro, each read or run here:
+
+- **The image workflow's rehearsal upgrades from `4da0784`, not `v1.0.0-rc.1`** (run:
+  "a clone at 4da0784"). WS-195 skips release candidates, so the install the next release
+  upgrades (WT-35's goal) is rehearsed only by the release workflow's matrix
+  (`OPANEL_UPGRADE_FROM`). Proposal: let the image workflow's choice take the newest tag,
+  candidates included, or add `v1.0.0-rc.1` to its run.
+- **Two rehearsals on one host can start together** (run, 2026-12-13): the leftovers check
+  at the start passed for both, the second's `up` recreated the first's containers, and
+  the host's `opanel-app:local` was left on another image until it was given back by hand.
+  Proposal: a lock (for example a Docker volume created first, whose creation fails when it
+  exists) before anything is created.
+- **`scripts/docs-index.test.ts` "lists every doc once" times out under load** (run: 6.8 s
+  against 5 s in the full gate, 1.2 s alone), like the e2e "a card moved in one browser
+  moves in the other" (failed in the full run, 10 of 10 alone), with the rehearsal and
+  review agents running beside them. Read only: no change proposed beyond running the gate
+  alone.
