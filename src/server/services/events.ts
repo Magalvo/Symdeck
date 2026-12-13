@@ -49,7 +49,8 @@ export async function publishEvent(
 
 /**
  * Publishes many events in one statement, in order (WS-107: deleting a label used by a
- * thousand tasks sends a `task.updated` for each).
+ * thousand tasks sends a `task.updated` for each). The payloads travel as one JSON array
+ * parameter (WS-240), so any number of events fits the driver's limit of bound parameters.
  */
 export async function publishEvents(
   tx: Pick<Database, "execute">,
@@ -57,14 +58,13 @@ export async function publishEvents(
 ): Promise<void> {
   if (inputs.length === 0) return;
   const at = new Date().toISOString();
-  const payloads = inputs.map((input) =>
-    JSON.stringify(projectEventSchema.parse({ ...input, id: crypto.randomUUID(), at })),
+  const payloads = JSON.stringify(
+    inputs.map((input) =>
+      JSON.stringify(projectEventSchema.parse({ ...input, id: crypto.randomUUID(), at })),
+    ),
   );
   await tx.execute(sql`
-    select pg_notify(${EVENTS_CHANNEL}, payload)
-    from unnest(array[${sql.join(
-      payloads.map((payload) => sql`${payload}`),
-      sql`, `,
-    )}]::text[]) with ordinality as p(payload, n)
-    order by n`);
+    select pg_notify(${EVENTS_CHANNEL}, p.payload)
+    from jsonb_array_elements_text(${payloads}::jsonb) with ordinality as p(payload, n)
+    order by p.n`);
 }

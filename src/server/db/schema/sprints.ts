@@ -32,8 +32,8 @@ export const sprints = pgTable(
     state: text("state").notNull().default("planned"),
     startedAt: timestamp("started_at", { withTimezone: true }),
     completedAt: timestamp("completed_at", { withTimezone: true }),
-    totalPoints: numeric("total_points", { precision: 7, scale: 1 }),
-    completedPoints: numeric("completed_points", { precision: 7, scale: 1 }),
+    totalPoints: numeric("total_points", { precision: 12, scale: 1 }),
+    completedPoints: numeric("completed_points", { precision: 12, scale: 1 }),
     // The rest of the progress frozen at completion (WS-142 section 2).
     totalTasks: integer("total_tasks"),
     completedTasks: integer("completed_tasks"),

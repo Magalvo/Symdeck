@@ -1,3 +1,5 @@
+import { sql } from "drizzle-orm";
+
 import type { TaskHistoryField } from "@/lib/schemas/task-fields";
 import type { Actor } from "@/server/auth/actor";
 import type { Database } from "@/server/db/client";
@@ -29,28 +31,39 @@ export interface TaskEvent {
  * Records events of tasks' history in one insert (canonical doc 0003 section 9, WS-030):
  * the one writer of the history (WS-167). Call it with the transaction that makes the
  * change, so the change and its events commit or roll back together. The table is
- * append-only; the events are recorded in the order given.
+ * append-only; the events are recorded in the order given, their ids following it.
+ *
+ * The rows travel as one JSON parameter (WS-240), so any number of events fits the
+ * driver's limit of 65 534 bound parameters.
  */
 export async function recordTaskEvents(
-  executor: Pick<Database, "insert">,
+  executor: Pick<Database, "execute">,
   events: readonly TaskEvent[],
 ): Promise<void> {
   if (events.length === 0) return;
-  await executor.insert(taskEvents).values(
+  const rows = JSON.stringify(
     events.map((event) => ({
-      taskId: event.taskId,
-      actorAccountId: event.actor?.accountId ?? null,
+      task_id: event.taskId,
+      actor_account_id: event.actor?.accountId ?? null,
       type: event.type,
       field: event.field ?? null,
-      oldValue: event.oldValue ?? null,
-      newValue: event.newValue ?? null,
+      old_value: event.oldValue ?? null,
+      new_value: event.newValue ?? null,
     })),
   );
+  await executor.execute(sql`
+    insert into ${taskEvents} (task_id, actor_account_id, type, field, old_value, new_value)
+    select v.task_id, v.actor_account_id, v.type, v.field, v.old_value, v.new_value
+    from rows from (
+      jsonb_to_recordset(${rows}::jsonb) as (task_id uuid, actor_account_id uuid, type text,
+        field text, old_value jsonb, new_value jsonb)
+    ) with ordinality as v(task_id, actor_account_id, type, field, old_value, new_value, n)
+    order by v.n`);
 }
 
 /** Records one event of a task's history, as `recordTaskEvents`. */
 export async function recordTaskEvent(
-  executor: Pick<Database, "insert">,
+  executor: Pick<Database, "execute">,
   event: TaskEvent,
 ): Promise<void> {
   await recordTaskEvents(executor, [event]);
