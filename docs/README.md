@@ -37,10 +37,10 @@ an index commit when a work-track is approved or done, or when what comes next c
   the screens shown in the tour.
 - **Also for the owner to choose:** the follow-ups triaged on 2026-12-12 (`/triage`, all of
   [Follow-ups](#follow-ups)), proposed as work-items in this order (the first, failures
-  that show nothing, became WT-33, and the second, sprints of thousands of tasks, became
-  WI-240; both are done): dialogs'
-  focus, reduced motion and "Set parent"'s target size; older reads that replace newer ones
-  (A1, N8, A10, the activity, WS-163, WS-235); the known flaky tests (`live-board`'s 2 s
+  that show nothing, became WT-33, the second, sprints of thousands of tasks, became
+  WI-240, and older reads that replace newer ones (A1, N8, A10, the activity, WS-163,
+  WS-235), taken next by the owner, became WT-34; all three are done): dialogs'
+  focus, reduced motion and "Set parent"'s target size; the known flaky tests (`live-board`'s 2 s
   polls, `search-flow`'s sort, `settle()`, the epics loading test, bug reports in one
   millisecond, `write-tools`' order, the cleanup's deadlock); operations hardening (B10, B12,
   B13, `run --rm --no-deps`, the upgrade guide's missing case, the Docker scripts'
@@ -49,7 +49,10 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WI-240 (sprints of thousands of tasks, 2026-12-13, from the follow-up triage of
+- **Done:** WT-34 (newer reads win, WI-241 to WI-243, 2026-12-13, from the follow-up
+  triage of 2026-12-12: A1, N8, A10, the activity, WS-163 and WS-235; the owner accepted
+  that WS-235's settings-form race was already closed by the frame's version rule, so its
+  tests passed on `main`). WI-240 (sprints of thousands of tasks, 2026-12-13, from the follow-up triage of
   2026-12-12; the owner accepted that a start writes one history entry per task, so its
   test starts 11 000 tasks). WT-33 (failures say what happened, WI-236 to WI-239, 2026-12-13, from the
   follow-up triage of 2026-12-12: A6, N4, N5, N7, N9 and WI-204's pages; the owner chose
@@ -911,15 +914,16 @@ G unless marked:
   CI accepts an edit to an applied migration's SQL when the journal and snapshot do not
   change. A flaky pass uploads no report. The PostHog add-on job installs a browser it does
   not use. The image workflow's paths omit `postcss.config.mjs`, and the audit workflow's omit itself, its script and the MCP manifest.
-- **Small, read-only screens** (A1, N8, A10, and the 2026-11-28 audit's viewer name). The
+- **Answered by WT-34 (2026-12-13): small, read-only screens** (A1, N8, A10, and the 2026-11-28 audit's viewer name). The
   completed-sprints panel reopens after being closed when a late answer arrives, and does
   not follow a new completion. An open task's sprint options have no guard against an older
   answer and are not read again on reconnect. A Viewer's open task keeps the old sprint name
   after a rename.
 - **Activity and health.** An older activity read can replace a newer one or a comment
   just added, every event reads all loaded pages, and the comments-only empty state shows
-  before older pages are read. A health probe's database query outlives its deadline, so
-  probes pile up during a slow database.
+  before older pages are read (answered by WI-241, 2026-12-13). A health probe's database
+  query outlives its deadline, so probes pile up during a slow database (still open, with
+  operations hardening).
 - **Answered by WI-150 (2026-12-02): the MCP and agents' texts.** `opanel_submit_bug_report`,
   `opanel_create_task` and `docs/agents.md` say where a new task or bug goes with sprints
   and without.
@@ -1535,3 +1539,29 @@ From WI-240 (sprints of thousands of tasks, 2026-12-13; the "Follow-ups" of WS-2
   it while drafting. Not run.
 - Flaky under load: `project-frame.test.tsx` "removes the open project view…" hit its
   timeout once during WI-240's full local gate (green alone and in CI). Run.
+
+From WT-34 (newer reads win, WI-241 to WI-243, 2026-12-13; the "Follow-ups" of WS-241 to
+WS-243):
+
+- Two worktrees running `pnpm test` at once against the local PostgreSQL fail each other's
+  integration tests (WS-241, WS-243). A lock taken by the gate scripts, or a database per
+  worktree from `bootstrap`, would make it a check. Seen, not fixed.
+- The fake API's `hold` (`src/components/fake-api.ts`) is keyed by URL: two held reads of
+  one URL work only in one order. A queue of holds per key, or a sentence in its comment
+  (WS-241, confirmed by WS-242). Read, not run.
+- `listActivity` (`src/components/task/api.ts`) could say that a read from a page's cursor
+  brings that page and everything newer; only the service's SQL says so today (WS-241).
+  Read.
+- `useProjectEventListener`'s comment says "the latest ones are called", but handlers see
+  the last committed render: state a close must stop belongs in a ref (WS-242 deviation 2).
+  Read.
+- Retro (WS-243): a follow-up marked "read, not run" should name the test that would
+  confirm it, and triage could run it before a work-item is reserved; WS-235's race was
+  already closed. Not run.
+- Retro (WS-243): run Prettier on the changed docs before `pnpm check`, in the `implement`
+  skill; a gate spent four minutes to fail on a work-spec's formatting. Not run.
+- Flaky in this track's gates, each green alone: `project-frame.test.tsx` "removes the open
+  project view when Live sync ends and access is denied" failed in #297's CI ("no event
+  source was opened", green on rerun; also timed out in WI-240's gate),
+  `scripts/agent-skills.test.ts` timed out, `activity.integration.test.ts`'s ordering test
+  and `accessibility.spec.ts`'s dark-mode links journey failed once each. Run.
