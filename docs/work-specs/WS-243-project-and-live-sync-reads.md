@@ -126,4 +126,14 @@ reload()`; a third would be the time to extract it. Test helper names and the re
 
 ## Follow-ups
 
-None: the review's questions are answered in "Review", and nothing else was found.
+None in the code: the review's questions are answered in "Review".
+
+From `/retro`, followed by hand (it is user-invoked); proposals for the coordinator, most
+useful first, none run:
+
+1. **A follow-up marked "read, not run" names the test that would confirm it.** WS-235's
+   follow-up named a race that WS-123's frame rule already closed; a track was split around
+   it before a test ran. Triage could run that one test before a work-item is reserved.
+2. **Prettier before the long checks.** The first gate run spent four minutes on lint to fail
+   on the work-spec's formatting. A line in the `implement` skill: run
+   `pnpm exec prettier --check` on the changed docs before `pnpm check`.
