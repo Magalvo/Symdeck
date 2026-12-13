@@ -194,7 +194,10 @@ export function createBoardSync({ port, ...page }: { port: BoardPort } & BoardPa
         staleColumns.clear();
         if (whole) return;
         for (const [columnId, triggers] of columns) {
-          void readColumn(columnId, triggers).catch(() => live.reload());
+          // A gone view starts no load (WS-243).
+          void readColumn(columnId, triggers).catch(() => {
+            if (live.isAttached()) void live.reload();
+          });
         }
       },
     }),

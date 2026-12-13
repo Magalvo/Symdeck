@@ -1009,6 +1009,40 @@ describe("boardSync: orderings untested before WT-18 (decision 7)", () => {
   });
 });
 
+describe("boardSync: a gone view starts nothing (WS-243)", () => {
+  it("starts no load when a placement read fails after the view is detached (test 3)", async () => {
+    const { fake, sync } = await ready();
+    const moved = { ...t1, columnId: doing.id, version: 2 };
+    sync.taskChanged(full(moved));
+    expect(fake.pending()).toEqual([`columnTasks ${doing.id}`]);
+
+    sync.detach();
+    await fake.fail(["columnTasks", doing.id], failure(500, "internal_error"));
+    await settle();
+
+    expect(fake.count("columns")).toBe(1);
+    expect(fake.pending()).toEqual([]);
+  });
+
+  it("starts no load when a flushed stale column read fails after the view is detached (test 4)", async () => {
+    const { fake, sync } = await ready();
+    const moved = { ...t1, version: 2 };
+    sync.event(event("task.moved", t1.id, 2));
+    await fake.answer(["task", t1.id], full(moved));
+    sync.hold(true);
+    await fake.answer(["columnTasks", todo.id], [t2, moved]);
+    sync.hold(false);
+    expect(fake.pending()).toEqual([`columnTasks ${todo.id}`]);
+
+    sync.detach();
+    await fake.fail(["columnTasks", todo.id], failure(500, "internal_error"));
+    await settle();
+
+    expect(fake.count("columns")).toBe(1);
+    expect(fake.pending()).toEqual([]);
+  });
+});
+
 describe("boardSync: its snapshots", () => {
   it("publishes a new snapshot for a change and the same one otherwise", async () => {
     const { sync } = await ready();

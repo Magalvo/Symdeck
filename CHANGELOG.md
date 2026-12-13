@@ -197,6 +197,8 @@ line to "Unreleased"; a release moves that section under its version.
   and "Comments only" says there are no comments only once every page is read. Its sprint
   options keep the newest answer, and a Viewer's task shows a sprint's new name after a
   rename (WI-241).
+- A board left while a live update was being placed no longer reloads in the background
+  when that update fails to read (WI-243).
 - Starting or completing a sprint of thousands of tasks no longer fails and changes nothing,
   and a sprint whose story points reach 1 000 000 can be completed. The upgrade widens the
   sprints' frozen point totals, rewriting the `sprints` table once (WI-240).
