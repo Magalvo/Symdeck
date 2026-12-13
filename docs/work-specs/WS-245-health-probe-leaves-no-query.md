@@ -1,6 +1,6 @@
 # WS-245 — A health probe leaves no query behind
 
-- Status: Approved (within WT-35, the track approved by the owner on 2026-12-13)
+- Status: Done (approved within WT-35, the track approved by the owner on 2026-12-13; done on 2026-12-13)
 - Work-item: [WI-245](../work-items/WI-245-health-probe-leaves-no-query.md)
 - Canonical docs: [0006](../canonical/0006-operations.md) (section 9)
 
@@ -76,6 +76,7 @@ None. `GET /api/v1/health` keeps its body, its `200`/`503` and `no-store`.
 | 2   | unit        | `health.test.ts`, "single flight (WS-245)": "two probes during one held query send one query and get the same answer"                                            | AC 2             |
 | 3   | unit        | same describe: "a probe after an answer sends a new query"                                                                                                       | AC 3             |
 | 4   | unit        | same describe: "two probes sharing a failed check each log the unchanged line"                                                                                   | AC 4             |
+| 5   | integration | `health.integration.test.ts`: "leaves no statement timeout on the pooled connection after a probe (WS-245)" (added after review, deviation 1)                    | AC 1             |
 
 Criterion 4 is also held by the existing tests, kept: `route.test.ts` (status codes, body,
 `no-store`) and the WS-042 log tests in both health test files.
@@ -83,10 +84,11 @@ Criterion 4 is also held by the existing tests, kept: `route.test.ts` (status co
 ## Risks and open questions
 
 - **A database that does not answer at all** (a silent network) gets no `statement_timeout`:
-  the query waits until TCP gives up, as on `main`. Single flight still bounds it to one
-  probe's transaction at a time, plus one per deadline once each pending check has answered.
-  The driver's `query_timeout` would cover it but applies to the whole pool; left out, as the
-  track decided the database-side limit (a follow-up, not proposed here).
+  the query waits until TCP gives up, as on `main`. Probes that overlap share one query, but
+  each probe that starts after an answer sends a new one, so a silent database still keeps
+  one query per answered probe, as on `main`. The driver's `query_timeout` would cover it but
+  applies to the whole pool; left out, as the track decided the database-side limit (follow-up
+  1).
 - **The server's clock starts when the query reaches it**, after the probe's timer, so the
   query can outlive the answer by the time it took to get a connection and send it. A probe
   in that gap starts a second query, each still ended by the server. Accepted: the track sets
@@ -96,6 +98,66 @@ Criterion 4 is also held by the existing tests, kept: `route.test.ts` (status co
 
 ## Deviations
 
+1. **Test 5 added after review**: `health.integration.test.ts`, "leaves no statement timeout on
+   the pooled connection after a probe (WS-245)". It covers the approach's claim that the
+   timeout holds for the probe's transaction only, which no planned test checked. It runs on a
+   one-connection pool so the query after the probe uses the probe's connection. No
+   behaviour or scope change.
+2. **A joining probe shares the first probe's deadline**: the approach left open what a
+   joiner's own `timeoutMs` means. It is ignored while it waits on another probe's check, and
+   `checkHealth`'s comment says so. The route always uses the default, so nothing changes for
+   it.
+
+## Review
+
+`/code-review` against `origin/main` (`5231ffd`), both axes:
+
+- Standards: no hard violations. `pending` was a vague name: **fixed**, `inFlight`. The
+  fakes' top-level `execute` (`heldDatabase` and the integration test's `holding`), which
+  the interface no longer calls: **answered**, kept on purpose. They count, or hold, a query
+  sent outside a transaction, which is how tests 1 and 2 fail on `main`. Counting
+  transactions couples test 2 to the probe's build: **answered**, that is the single-flight
+  seam this spec agreed.
+- Spec: `db.transaction(...)` was called outside the `try`, so a synchronous throw would have
+  broken "never throws": **fixed**, moved inside. The transaction-local timeout had no test:
+  **fixed**, test 5 (deviation 1). A joiner ignores its own `timeoutMs`: **answered**,
+  deviation 2. `timeoutMs: 0` would set no server limit: **answered**, left as it is. The
+  option exists for tests; the route never passes it. The gap between the answer and the
+  server's limit: already under "Risks". The statuses: set to `Done` in this pull request.
+
 ## Implementation record
 
+- **Reproduced first:** on the old code (`5231ffd`) the held query stays active in
+  `pg_stat_activity` after the probe answers (test 1, `expected 1 to be +0` after 3 s), and
+  two concurrent probes send two queries (test 2, `expected 2 to be 1`).
+- **Red:** `0c331f53`, tests 1 to 4. Tests 1 and 2 failed (2). Tests 3 and 4 passed, as
+  planned (guards).
+- **Green:** `0c8baa3f`. Review fixes and test 5: `d7f38c54`. Test 5 was shown able to fail
+  by making the setting session-wide (`set_config(..., false)`, not committed):
+  `expected '1234ms' to be '0'`.
+- **Existing tests changed:** the three fakes in `health.test.ts` ("reports degraded when
+  the query outlasts the timeout", "reports degraded when the query rejects", "reports ok
+  when the query answers") and the WS-042 fake in `health.integration.test.ts` ("logs a
+  failed check without the query or the error's message"). Each now offers `transaction`
+  instead of `execute`, because `HealthProbeTarget` changed. Their assertions are unchanged.
+- **Quality gate:** on `0c8baa3f`: `check` passed. `test` had 8 failures, all 5 s timeouts in
+  3 files this item does not touch (`all-tasks`, bug reports, project access). Those files
+  passed alone afterwards (214 tests). `test:e2e` had 6 failures, in live-board, sub-tasks
+  and task-detail, which do not use the health check. The machine was under load from other
+  sessions' gates.
+
 ## Follow-ups
+
+1. **A client-side limit for a silent database.** `statement_timeout` cannot end a query the
+   server never answers. The driver's `query_timeout` or `.signal()` (installed `postgres`
+   4.1.1) could, but Drizzle reaches neither per query. Read, not run.
+
+From `/retro`, done by hand (it is user-invoked). Proposals for the coordinator, most useful
+first, none run:
+
+1. **Gate runs need the lock (WI-199).** This item's first gate run had 14 unrelated failures
+   while other sessions ran their gates. The rerun of the failed files alone passed. Each
+   parallel item pays for a second full run.
+2. **Undo an experiment with an edit, not `git checkout`.** A check that a test can fail was
+   first written to revert with `git checkout <file>`, which would also have dropped the
+   uncommitted review fixes. Commit first, then revert the experiment with a second edit.

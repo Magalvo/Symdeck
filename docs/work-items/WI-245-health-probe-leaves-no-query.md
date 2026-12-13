@@ -1,6 +1,6 @@
 # WI-245 — A health probe leaves no query behind
 
-- Status: Approved (with WT-35)
+- Status: Done
 - Work-track: [WT-35](../work-tracks/WT-35-safe-upgrade.md)
 - Depends on: none
 - Work-spec: [WS-245](../work-specs/WS-245-health-probe-leaves-no-query.md)
