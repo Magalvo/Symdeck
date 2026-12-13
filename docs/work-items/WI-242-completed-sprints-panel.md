@@ -1,9 +1,9 @@
 # WI-242 — The completed-sprints panel follows the person
 
-- Status: Approved (with WT-34)
+- Status: Done (with WT-34, approved by the owner on 2026-12-13; done on 2026-12-13)
 - Work-track: [WT-34](../work-tracks/WT-34-newer-reads-win.md)
 - Depends on: WI-241 (the shared guard for one-off reads)
-- Work-spec: WS-242 (during implementation)
+- Work-spec: [WS-242](../work-specs/WS-242-completed-sprints-panel.md)
 
 ## What to build
 
@@ -12,10 +12,10 @@ later, and while it is open shows a sprint completed meanwhile.
 
 ## Acceptance criteria
 
-- [ ] Closing the panel before its read answers leaves it closed when the answer arrives.
-- [ ] Two reads answered in reverse order leave the newer list shown.
-- [ ] While the panel is open, a sprint completed by anyone appears in it without reopening.
-- [ ] A closed panel reads nothing on a sprint completion.
+- [x] Closing the panel before its read answers leaves it closed when the answer arrives.
+- [x] Two reads answered in reverse order leave the newer list shown.
+- [x] While the panel is open, a sprint completed by anyone appears in it without reopening.
+- [x] A closed panel reads nothing on a sprint completion.
 
 ## Notes
 
