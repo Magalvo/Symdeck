@@ -1016,6 +1016,143 @@ describe("TaskDetail: live (WS-049 section 3)", () => {
   });
 });
 
+// Newer reads win on the task page (WS-241 tests 3 to 6, WT-34).
+describe("TaskDetail: the newest activity (WS-241)", () => {
+  const FIRST_PAGE = "/api/v1/tasks/OPA-1/activity?limit=50";
+  const SECOND_PAGE = `${FIRST_PAGE}&cursor=c1`;
+
+  /** An event of this task that reads the activity again and not the task (version held). */
+  function moved() {
+    act(() => {
+      FakeSource.latest().send("task.moved", {
+        id: crypto.randomUUID(),
+        type: "task.moved",
+        projectId: opa.id,
+        entity: "task",
+        entityId: base.id,
+        version: base.version,
+        actorAccountId: ada.id,
+        at: "2026-11-18T10:00:00.000Z",
+      });
+    });
+  }
+
+  async function renderLive(options: Options = {}) {
+    const user = await renderTask(options);
+    act(() => {
+      FakeSource.latest().open();
+    });
+    return user;
+  }
+
+  function reads(url: string): number {
+    return calls("GET").filter(([called]) => called === url).length;
+  }
+
+  const toLow = change(30, { field: "priority", oldValue: "none", newValue: "low" });
+  const toHigh = change(31, { field: "priority", oldValue: "low", newValue: "high" });
+
+  it("keeps the newer of two reads answered in reverse order (test 3)", async () => {
+    await renderLive();
+    const older = hold(ACTIVITY);
+    moved();
+    const newer = hold(ACTIVITY);
+    moved();
+
+    await act(async () => {
+      await newer(activity([comment(1, "First *comment*"), comment(2, "Second"), toLow, toHigh]));
+    });
+    await act(async () => {
+      await older(activity([comment(1, "First *comment*"), comment(2, "Second"), toLow]));
+    });
+
+    expect(within(comments()).getByText(/changed the priority from Low to High/)).toBeVisible();
+  });
+
+  it("keeps one's own comment when a read begun before it answers later, and reads again (test 4)", async () => {
+    on("POST /api/v1/tasks/OPA-1/comments", json(comment(3, "Mine"), 201));
+    const user = await renderLive();
+    const section = comments();
+    const before = hold(ACTIVITY);
+    moved();
+    const after = hold(ACTIVITY);
+
+    await user.type(within(section).getByLabelText("New comment"), "Mine");
+    await user.click(within(section).getByRole("button", { name: "Add comment" }));
+    expect(await within(section).findByText("Mine")).toBeVisible();
+    await act(async () => {
+      await before(activity([comment(1, "First *comment*"), comment(2, "Second"), toLow]));
+    });
+    await act(async () => {
+      await after(
+        activity([comment(1, "First *comment*"), comment(2, "Second"), toLow, comment(3, "Mine")]),
+      );
+    });
+
+    expect(within(section).getAllByText("Mine")).toHaveLength(1);
+    expect(within(section).getByText(/changed the priority from None to Low/)).toBeVisible();
+    const lines = within(section).getAllByRole("listitem");
+    expect(lines.at(-1)).toHaveTextContent("Mine");
+  });
+
+  it("reads only the last page after an event, with no item twice; a reconnect reads from the start (test 5)", async () => {
+    on(ACTIVITY, activity([comment(1, "First *comment*")], "c1"));
+    on(`GET ${SECOND_PAGE}`, activity([comment(2, "Second")]));
+    const user = await renderLive();
+    const section = comments();
+    await user.click(within(section).getByRole("button", { name: "Load more" }));
+    await within(section).findByText("Second");
+    on(`GET ${SECOND_PAGE}`, activity([comment(2, "Second"), toLow]));
+    const firstReads = reads(FIRST_PAGE);
+    const lastReads = reads(SECOND_PAGE);
+
+    moved();
+
+    expect(await within(section).findByText(/changed the priority from None to Low/)).toBeVisible();
+    expect(reads(FIRST_PAGE)).toBe(firstReads);
+    expect(reads(SECOND_PAGE)).toBe(lastReads + 1);
+    expect(within(section).getAllByText("Second")).toHaveLength(1);
+    expect(within(section).getAllByRole("listitem")).toHaveLength(3);
+
+    act(() => {
+      FakeSource.latest().drop();
+      FakeSource.latest().open();
+    });
+
+    await waitFor(() => {
+      expect(reads(FIRST_PAGE)).toBe(firstReads + 1);
+    });
+    expect(within(section).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("says there are no comments only once no page is left to read (test 6)", async () => {
+    on(ACTIVITY, activity([toLow], "c1"));
+    on(`GET ${SECOND_PAGE}`, activity([comment(2, "Second")]));
+    const user = await renderTask();
+    const section = comments();
+
+    await user.click(within(section).getByRole("switch", { name: "Comments only" }));
+
+    expect(within(section).queryByText("No comments yet.")).not.toBeInTheDocument();
+    await user.click(within(section).getByRole("button", { name: "Load more" }));
+    expect(await within(section).findByText("Second")).toBeVisible();
+    expect(within(section).queryByText("No comments yet.")).not.toBeInTheDocument();
+  });
+
+  it("says there are no comments once the last page holds none (test 6)", async () => {
+    on(ACTIVITY, activity([toLow], "c1"));
+    on(`GET ${SECOND_PAGE}`, activity([toHigh]));
+    const user = await renderTask();
+    const section = comments();
+    await user.click(within(section).getByRole("switch", { name: "Comments only" }));
+
+    await user.click(within(section).getByRole("button", { name: "Load more" }));
+
+    expect(await within(section).findByText("No comments yet.")).toBeVisible();
+    expect(within(section).queryByRole("button", { name: "Load more" })).toBeNull();
+  });
+});
+
 describe("TaskDetail: the timeline (WS-119)", () => {
   it("shows comments and changes in order, each change as a sentence with its time", async () => {
     on(
@@ -2533,6 +2670,62 @@ describe("TaskDetail: the sprint (WS-143)", () => {
       expect(
         await within(details()).findByRole("option", { name: "Sprint 6 (planned)" }),
       ).toBeInTheDocument();
+    });
+
+    function sprintChanged(changed: Sprint) {
+      act(() => {
+        FakeSource.latest().send("sprint.changed", {
+          id: crypto.randomUUID(),
+          type: "sprint.changed",
+          projectId: opa.id,
+          entity: "sprint",
+          entityId: changed.id,
+          version: 2,
+          actorAccountId: ada.id,
+          at: "2026-11-28T10:00:00.000Z",
+        });
+      });
+    }
+
+    it("keeps the newer of two reads of the sprints answered in reverse order (WS-241 test 7)", async () => {
+      await renderTask({ project: withSprints, current: inBacklog });
+      act(() => {
+        FakeSource.latest().open();
+      });
+      const older = hold(SPRINTS);
+      sprintChanged(s5);
+      const newer = hold(SPRINTS);
+      sprintChanged(s5);
+
+      await act(async () => {
+        await newer(page([s4, s5, sprint(6, "Sprint 6", "planned")]));
+      });
+      await act(async () => {
+        await older(page([s4, s5]));
+      });
+
+      expect(
+        within(details()).getByRole("option", { name: "Sprint 6 (planned)" }),
+      ).toBeInTheDocument();
+    });
+
+    it("shows a Viewer a sprint's new name after a rename, reading no sprints (WS-241 test 8)", async () => {
+      await renderTask({
+        project: withSprints,
+        current: { ...base, sprint: refOf(s4) },
+        canWriteTasks: false,
+      });
+      act(() => {
+        FakeSource.latest().open();
+      });
+      on(TASK, json({ ...base, sprint: { ...refOf(s4), name: "Sprint Four" } }));
+
+      sprintChanged(s4);
+
+      await waitFor(() => {
+        expect(value("Sprint")).toHaveTextContent("Sprint Four");
+      });
+      expect(calls("GET").some(([url]) => url.includes("/sprints"))).toBe(false);
     });
   });
 

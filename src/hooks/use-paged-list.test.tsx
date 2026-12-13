@@ -186,4 +186,38 @@ describe("usePagedList (WS-080 section 2)", () => {
 
     expect(result.current.items).toEqual([item("b")]);
   });
+
+  describe("merge (WS-241 test 2)", () => {
+    it("merges a page read again, each id once where the page puts it, and takes its cursor", () => {
+      const { result } = render({ items: [item("a"), item("b"), item("mine")], nextCursor: null });
+
+      act(() => {
+        result.current.merge({ items: [item("b"), item("mine"), item("c")], nextCursor: "c2" });
+      });
+
+      expect(result.current.items).toEqual([item("a"), item("b"), item("mine"), item("c")]);
+      expect(result.current.nextCursor).toBe("c2");
+      expect(result.current.isFullyLoaded()).toBe(false);
+    });
+
+    it("drops a page of the old list still loading", async () => {
+      const { result } = render({ items: [item("a")], nextCursor: "c1" });
+      const page = held();
+
+      let loading: Promise<void> = Promise.resolve();
+      act(() => {
+        loading = result.current.loadMore(page.read);
+      });
+      act(() => {
+        result.current.merge({ items: [item("b")], nextCursor: null });
+      });
+      await act(async () => {
+        page.resolve({ items: [item("stale")], nextCursor: "c9" });
+        await loading;
+      });
+
+      expect(result.current.items).toEqual([item("a"), item("b")]);
+      expect(result.current.nextCursor).toBeNull();
+    });
+  });
 });
