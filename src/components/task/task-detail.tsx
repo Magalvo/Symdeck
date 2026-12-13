@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useNewestRead } from "@/hooks/use-newest-read";
 import { ApiFailure, callApi, conflictCurrent, everyPage } from "@/lib/api-client";
 import type { MessageKey, MessageValues } from "@/lib/i18n";
 import { problemSentence } from "@/lib/i18n/problem-sentence";
@@ -112,6 +113,10 @@ export function TaskDetail({
     live.current.dirty = dirty;
     if (data !== null) live.current.version = Math.max(live.current.version, data.task.version);
   });
+
+  // The sprint options, and the task's own sprint, read again on a sprint change (WS-241).
+  const sprintReads = useNewestRead();
+  const sprintOfTaskReads = useNewestRead();
 
   const archived = project.archivedAt !== null;
   const editable = canWriteTasks && !archived && !deleted;
@@ -316,6 +321,38 @@ export function TaskDetail({
   }
 
   /**
+   * A sprint changed: the task is read again and only its sprint taken, since a rename does
+   * not change the task's version (WS-241 section 4). A newer task shown meanwhile, read for
+   * a change of the task, already holds its sprint and is kept.
+   */
+  function refreshSprintOfTask() {
+    const isNewest = sprintOfTaskReads.start();
+    callApi(getTaskContract, { params: { taskId: taskKey } }).then(
+      (current) => {
+        if (!isNewest()) return;
+        setData((held) =>
+          held?.task.id === current.id && current.version >= held.task.version
+            ? { ...held, task: { ...held.task, sprint: current.sprint } }
+            : held,
+        );
+      },
+      () => undefined,
+    );
+  }
+
+  /** The open sprints the select offers, read again: only the newest answer is shown. */
+  function refreshSprints() {
+    const isNewest = sprintReads.start();
+    listOpenSprints(project.key).then(
+      (sprints) => {
+        if (!isNewest()) return;
+        setData((current) => (current === null ? current : { ...current, sprints }));
+      },
+      () => undefined,
+    );
+  }
+
+  /**
    * The task's sub-tasks changed: its own `task.updated` with the version held (WS-133
    * section 7), or an event of one of its sub-tasks. Only `subtasks` and `subtaskList` are
    * taken, so the form and its unsaved edits are untouched (WS-135 section 5).
@@ -435,13 +472,10 @@ export function TaskDetail({
           );
           return;
         case "sprint.changed":
-          if (!readsSprints) return;
-          listOpenSprints(project.key).then(
-            (sprints) => {
-              setData((current) => (current === null ? current : { ...current, sprints }));
-            },
-            () => undefined,
-          );
+          // The task's own sprint for every person, the options only for someone who edits
+          // (WT-34 decision 4); each read keeps only its newest answer (WS-241 section 4).
+          if (!deleted) refreshSprintOfTask();
+          if (readsSprints) refreshSprints();
           return;
         default:
           return;

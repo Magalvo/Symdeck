@@ -192,6 +192,11 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- A task page shows its newest activity: a late answer to an older read no longer replaces a
+  newer one or removes the comment just added, a change reads only the last page of activity,
+  and "Comments only" says there are no comments only once every page is read. Its sprint
+  options keep the newest answer, and a Viewer's task shows a sprint's new name after a
+  rename (WI-241).
 - A board left while a live update was being placed no longer reloads in the background
   when that update fails to read (WI-243).
 - Starting or completing a sprint of thousands of tasks no longer fails and changes nothing,

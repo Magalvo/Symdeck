@@ -1,9 +1,9 @@
 # WI-241 — The task page shows its newest reads
 
-- Status: Approved (with WT-34)
+- Status: Done (with WT-34, approved by the owner on 2026-12-13; done on 2026-12-13)
 - Work-track: [WT-34](../work-tracks/WT-34-newer-reads-win.md)
 - Depends on: none
-- Work-spec: WS-241 (during implementation)
+- Work-spec: [WS-241](../work-specs/WS-241-task-page-newest-reads.md)
 
 ## What to build
 
@@ -14,13 +14,13 @@ newest answer, and a Viewer's open task follows a sprint rename.
 
 ## Acceptance criteria
 
-- [ ] Two activity reads answered in reverse order leave the newer one shown.
-- [ ] A comment the person added stays shown when a read that began before it answers later.
-- [ ] After an event, the task page reads the newest activity page only, merged into what is
+- [x] Two activity reads answered in reverse order leave the newer one shown.
+- [x] A comment the person added stays shown when a read that began before it answers later.
+- [x] After an event, the task page reads the newest activity page only, merged into what is
       shown, with no item twice; a reconnect reads what is shown again, as today.
-- [ ] "Comments only" shows its empty sentence only when no older page is left to read.
-- [ ] Two sprint-option reads answered in reverse order leave the newer options.
-- [ ] A Viewer's open task shows a sprint's new name after it is renamed.
+- [x] "Comments only" shows its empty sentence only when no older page is left to read.
+- [x] Two sprint-option reads answered in reverse order leave the newer options.
+- [x] A Viewer's open task shows a sprint's new name after it is renamed.
 
 ## Notes
 
