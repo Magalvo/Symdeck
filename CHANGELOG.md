@@ -197,6 +197,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- A health check no longer leaves its database query running after it answers "degraded":
+  the database ends the query at the check's deadline, and checks that arrive while one is
+  waiting share its answer, so probing a slow database does not fill the connection pool.
+  The health response, its status codes and its log line are unchanged (WI-245).
 - A task page shows its newest activity: a late answer to an older read no longer replaces a
   newer one or removes the comment just added, a change reads only the last page of activity,
   and "Comments only" says there are no comments only once every page is read. Its sprint
