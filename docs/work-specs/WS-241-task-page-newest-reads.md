@@ -59,7 +59,8 @@ and every page is read (`nextCursor === null`). Otherwise only "Load more" shows
 On `sprint.changed`, the task page:
 
 - reads the task again for every person (unless the task is deleted), through its own guard,
-  and takes only its `sprint` (a rename changes no version: like the labels' rename, WS-108);
+  and takes only its `sprint` (a rename changes no version: like the labels' rename, WS-108),
+  unless the task shown meanwhile has a higher version, which holds its own sprint;
 - reads the open sprints again only for someone who edits in a sprint project, through a second
   guard, so only the newest answer becomes the options.
 
@@ -108,7 +109,10 @@ None (decision 8).
 | 7   | comp. | Two sprint-option reads answered in reverse order leave the newer options                                                            | 5                |
 | 8   | comp. | A Viewer's open task shows a sprint's new name after `sprint.changed`, and reads no sprint list                                      | 6                |
 
-Tests 3, 4, 5, 6, 7 and 8 are seen failing on `main` first.
+| 9 | comp. | A sprint read begun before a newer task was shown answers later: the newer task's sprint stays | 6 |
+
+Tests 3 to 9 are seen failing on `main` first (test 9 on the first fix, which lacked the
+version check).
 
 ## Risks and open questions
 
@@ -118,6 +122,39 @@ Tests 3, 4, 5, 6, 7 and 8 are seen failing on `main` first.
   before the comment would wait for the next event.
 
 ## Deviations
+
+- Section 4 gained the version check on the task's sprint read, from the review (below): it
+  narrows what the read writes, and changes no behaviour the item or track describe.
+
+## Review (`/code-review` against `main`)
+
+Fixed:
+
+- **A sprint read could overwrite a newer task's sprint** (spec axis): a `task.updated` read
+  answered first, then the older sprint read wrote its `sprint`. Fixed with the version check
+  (section 4), test 9 first.
+- **`lastPage` named a page, not a cursor** (standards, judgement): renamed `lastPageCursor`.
+
+Answered, not changed:
+
+- **"Load more" records its cursor before the paged list decides to keep its page** (both
+  axes): after a reconnect answered first, a dropped page's cursor can be recorded. It is
+  harmless: the activity is append-only (comments cannot be edited or deleted), the reconnect
+  read at least as far, so the cursor is at or before the end of what is shown, and a read
+  from it merges each id once in the server's order. No outcome differs, so no test can see
+  it; tracking it would add a second counter beside the guard.
+- **An event during a reconnect drops the reconnect's read** (spec): the event's read starts
+  from a cursor at or before what is shown and merges everything after it, so what the
+  reconnect would have brought, appended since, still arrives (or comes with "Load more").
+- **The two activity reads, and the two sprint reads, repeat one guard shape** (standards,
+  judgement): each differs in what it reads and applies; a helper around three lines would
+  hide the check the guard's interface is meant to keep visible to WI-242.
+- **`running` is a tag, not the restart function** (standards, judgement): the tag says which
+  kind of read was dropped; a closure would capture a render's `items`, which the tag avoids.
+- **`items.length + 1` from the submitting render** (standards, minor): the `+ 1` is the
+  comment just added; a reconnect reading a few items more or fewer only moves "Load more".
+- **Approval and CHANGELOG** (both): the branch takes in `main` with the approvals (PR #296);
+  the CHANGELOG line is in the pull request.
 
 ## Implementation record
 

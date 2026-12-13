@@ -322,7 +322,8 @@ export function TaskDetail({
 
   /**
    * A sprint changed: the task is read again and only its sprint taken, since a rename does
-   * not change the task's version (WS-241 section 4).
+   * not change the task's version (WS-241 section 4). A newer task shown meanwhile, read for
+   * a change of the task, already holds its sprint and is kept.
    */
   function refreshSprintOfTask() {
     const isNewest = sprintOfTaskReads.start();
@@ -330,7 +331,7 @@ export function TaskDetail({
       (current) => {
         if (!isNewest()) return;
         setData((held) =>
-          held?.task.id === current.id
+          held?.task.id === current.id && current.version >= held.task.version
             ? { ...held, task: { ...held.task, sprint: current.sprint } }
             : held,
         );

@@ -86,7 +86,7 @@ export function ActivitySection({
   // The cursor that read the last page shown, `undefined` for the first: the activity is
   // oldest first and a cursor is a position, so reading from it brings that page and what is
   // newer (WS-241 section 2).
-  const lastPage = useRef<string | undefined>(undefined);
+  const lastPageCursor = useRef<string | undefined>(undefined);
   // The read running, started again when one's own comment makes it stale.
   const running = useRef<"newest" | "shown" | null>(null);
 
@@ -95,7 +95,7 @@ export function ActivitySection({
     const isNewest = reads.start();
     running.current = "newest";
     try {
-      const page = await listActivity(taskKey, lastPage.current);
+      const page = await listActivity(taskKey, lastPageCursor.current);
       if (!isNewest()) return;
       list.merge(toShown(page));
       setLoadError(false);
@@ -122,7 +122,7 @@ export function ActivitySection({
       } while (next !== null && read.length < count);
       if (!isNewest()) return;
       list.show({ items: read, nextCursor: next });
-      lastPage.current = last;
+      lastPageCursor.current = last;
       setLoadError(false);
     } catch {
       if (isNewest()) setLoadError(true);
@@ -155,7 +155,7 @@ export function ActivitySection({
     try {
       await list.loadMore(async (next) => {
         const page = await listActivity(taskKey, next);
-        lastPage.current = next;
+        lastPageCursor.current = next;
         return toShown(page);
       });
       setLoadError(false);

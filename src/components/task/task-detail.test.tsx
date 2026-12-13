@@ -2727,6 +2727,41 @@ describe("TaskDetail: the sprint (WS-143)", () => {
       });
       expect(calls("GET").some(([url]) => url.includes("/sprints"))).toBe(false);
     });
+
+    it("keeps a newer task's sprint when a sprint read begun before it answers later (WS-241 test 9)", async () => {
+      await renderTask({
+        project: withSprints,
+        current: { ...base, sprint: refOf(s4) },
+        canWriteTasks: false,
+      });
+      act(() => {
+        FakeSource.latest().open();
+      });
+      const sprintRead = hold(TASK);
+      sprintChanged(s4);
+      const taskRead = hold(TASK);
+      act(() => {
+        FakeSource.latest().send("task.updated", {
+          id: crypto.randomUUID(),
+          type: "task.updated",
+          projectId: opa.id,
+          entity: "task",
+          entityId: base.id,
+          version: 4,
+          actorAccountId: ada.id,
+          at: "2026-11-28T10:00:00.000Z",
+        });
+      });
+
+      await act(async () => {
+        await taskRead(json({ ...base, sprint: refOf(s5), version: 4 }));
+      });
+      await act(async () => {
+        await sprintRead(json({ ...base, sprint: { ...refOf(s4), name: "Sprint Four" } }));
+      });
+
+      expect(value("Sprint")).toHaveTextContent("Sprint 5");
+    });
   });
 
   describe("when it cannot change (test 3)", () => {
