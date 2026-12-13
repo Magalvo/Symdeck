@@ -150,7 +150,8 @@ with ordinality ... order by n` (the `rows from` form is needed: a column defini
   `project-frame.test.tsx` "removes the open project view…" timed out ("no event source was
   opened"). Fixed in `429e241` (the table named literally). Then `pnpm check` passed, and the
   guard, the project frame, the new tests and the sprint and label suites passed (55/55).
-  The final full run is recorded in the pull request.
+  Final run at `c9169a9` (`main` at `264bb31`, nothing to take in): `pnpm check` passed;
+  `pnpm test` 4589/4589; `pnpm test:e2e` 196/196.
 
 ## Follow-ups
 
