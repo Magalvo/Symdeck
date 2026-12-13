@@ -269,8 +269,11 @@ sign_in() {
 PAUSED=""
 maintenance_due() {
   [[ -n "$PAUSED" ]] && return 0
+  # The output of the block before it stays in ${WORK}/out, for whoever reads it next.
+  cp "${WORK}/out" "${WORK}/before-maintenance" 2>/dev/null || : >"${WORK}/before-maintenance"
   guide_block maintenance-cron || fail "maintenance failed: $(tail -3 "${WORK}/out")"
   grep -q "Deleted " "${WORK}/out" || fail "maintenance deleted nothing"
+  mv "${WORK}/before-maintenance" "${WORK}/out"
 }
 # The crontab line run although the guide paused it: the operator forgot (WS-244). The
 # guide's line starts the app alone, so it must not migrate.
@@ -503,17 +506,20 @@ git -C "$CLONE" checkout -q --detach "$NEW_COMMIT"
 printf 'FROM %s\nCMD ["node", "-e", "process.exit(1)"]\n' "$NEW_IMAGE" >"${CLONE}/Dockerfile"
 git -C "$CLONE" -c user.name=rehearsal -c user.email=rehearsal@example.com \
   commit -qam "a version whose app never starts"
-never="$(git -C "$CLONE" rev-parse HEAD)"
+never_starts="$(git -C "$CLONE" rev-parse HEAD)"
 git -C "$CLONE" checkout -q --detach "$OLD"
-build_and_stop "$never" "Edited before the version that never starts"
+build_and_stop "$never_starts" "Edited before the version that never starts"
 back_up
 old_schema "after the backup"
 run upgrade-name
 forgotten_maintenance "after the image is named, before migrate"
 run upgrade-migrate
 [[ "$(migrations)" -gt "$OLD_MIGRATIONS" ]] || fail "the new version's migrate applied nothing"
-guide_block upgrade-start || true
+run upgrade-start
+# Its app exits at once: wait for Compose's restart policy to show it, then the check fails.
 sleep 5
+[[ "$(app_state)" == restarting || "$(app_state)" == exited ]] ||
+  fail "the version that never starts is $(app_state)"
 if guide_block upgrade-check; then fail "the version that never starts answered its check"; fi
 pause
 run back-stop

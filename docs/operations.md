@@ -217,7 +217,7 @@ An install whose crontab line has `run --rm -T app`, the guide's line before WI-
 it first to the line in [Maintenance](#maintenance), which adds `--no-deps`. Without it,
 Compose runs `migrate` before the app, from the image `.env.production` names: from step 5
 on, that is the new version's, and a scheduled run would migrate the database outside step 6,
-where a failure is reported. The guide's commands never migrate.
+where a failure is reported. The guide's maintenance and recovery commands never migrate.
 
 1. **Pause scheduled maintenance** (comment its line out of the crontab), and do not run
    `recover-admin` either until step 8: a second guard, should a line or a command elsewhere
@@ -360,7 +360,7 @@ docker compose -f compose.production.yaml up -d
 
 **If `migrate` succeeded**, the database has the new schema, and the old version refuses to
 start on it: going back is the restore, whether or not the new version has started. If it
-never started (step 7 or 8 failed), nothing was written after the app stopped in step 3, so
+never started (step 7 failed, or step 8's health check never answered), nothing was written after the app stopped in step 3, so
 the restore loses nothing. If it has started, everything written since will be missing from
 the database that serves, so decide early; when the fault is not in the data, try starting
 the new version again first. To go back, restore the backup of step 4 into a second database
@@ -595,8 +595,8 @@ docker compose -f compose.production.yaml run --rm --no-deps app node dist/maint
 
 It deletes expired sessions, links used or expired more than 30 days ago, and ended
 rate-limit counters, prints how many of each, and never touches the audit log or the task
-history (WS-066). Like `recover-admin`, it never runs `migrate` (`--no-deps`), so it is
-safe during an upgrade. For example, as a cron line (use the checkout's absolute path):
+history (WS-066). Like `recover-admin`, it never runs `migrate` (`--no-deps`), even
+during an upgrade. For example, as a cron line (use the checkout's absolute path):
 
 <!-- rehearsed: maintenance-cron -->
 

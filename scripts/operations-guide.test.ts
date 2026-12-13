@@ -279,7 +279,7 @@ describe("the upgrade in docs/operations.md (WS-146)", () => {
   // (WS-244).
   it("starts the app alone for maintenance and recovery, in rehearsed blocks", () => {
     const runs = guideBlocks(guide).flatMap(
-      (found) => found.body.match(/run --rm(?: [-\w]+)* app\b.*/g) ?? [],
+      (found) => found.body.match(/run --rm(?: \S+)* app\b.*/g) ?? [],
     );
 
     expect(runs.length).toBeGreaterThanOrEqual(3);
