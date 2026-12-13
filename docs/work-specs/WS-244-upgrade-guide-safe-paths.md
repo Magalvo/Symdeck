@@ -66,7 +66,7 @@ None.
 ## Seams
 
 - **The upgrade rehearsal** (track testing decisions), in CI's "Upgrade rehearsal" job and
-  locally with Docker: runs the guide's blocks on a real install, from `v1.0.0-rc.1` to
+  locally with Docker: runs the guide's blocks on a real install, from the newest release that is not a candidate, else commit `4da0784` (today), to
   `HEAD`. Catches a guide command that migrates, and a way back that does not restore the
   old schema. Misses an operator's own crontab, which only the guide's text reaches.
 - **`scripts/operations-guide.test.ts`** (Vitest, no Docker): the guide's text. Catches a
@@ -91,14 +91,37 @@ rehearsal fails at the first forgotten run for the right reason.
 ## Risks and open questions
 
 - The new version's `recover-admin` and `maintenance` run against the old schema in cases
-  4 to 6. They touch sessions, links, rate limits, verifications and the audit log, which
-  `v1.0.0-rc.1` already has; a future migration that changes them could make such a run
-  fail. The rehearsal then fails loudly, which is the right signal for that release.
+  4 to 6. They touch sessions, links, rate limits, verifications and the audit log; a
+  migration that changes them could make such a run fail. See deviation 1.
 - The rehearsal grows by one build (a one-line `FROM`), one backup and one restore: about a
   minute.
 
 ## Deviations
 
+1. **The recovery command may refuse on the old schema.** In case 6, the new version's
+   `recover-admin` against the old revision's schema (`4da0784`, 26 migrations) refused with
+   "The link was not issued: DrizzleQueryError code=42703" (a column the old schema lacks).
+   The guide already says not to run it until step 8, and the guarantee of decision 1 is
+   that it does not migrate: the rehearsal accepts a link or that refusal, and checks the
+   schema either way. `maintenance` succeeded on the old schema. No behaviour, scope or
+   existing test changed.
+2. **The rehearsal upgrades from `4da0784`, not `v1.0.0-rc.1`.** Its choice of old revision
+   (WS-195) skips release candidates; unchanged here.
+
 ## Implementation record
+
+- **Reproduced first:** the rehearsal at `ce274ac` (the guide's three commands marked as
+  rehearsed blocks, still without `--no-deps`, as on `main`) failed at case 4: "after the
+  image is named, before migrate: a maintenance run left 35 migrations, not 26: it
+  migrated", and cleaned up after itself.
+- **Red:** `ce274ac`; the three new tests of `scripts/operations-guide.test.ts` failed (3 of
+  26), and the rehearsal failed as above.
+- **Green:** `efc0ff3` (the guide, canonical doc 0006, the smoke script, the changelog);
+  `deff175` (deviation 1, after the first green rehearsal failed at case 6 on it).
+- **Existing tests changed:** the rehearsal's last case, "without the pause, one maintenance
+  run after the image is named migrates under the old app", asserted the old behaviour; it
+  now asserts the reverse (case 6). `maintenance_due` runs the guide's crontab line instead
+  of its own copy.
+- **Quality gate:** `pnpm check` passed at `efc0ff3`.
 
 ## Follow-ups
