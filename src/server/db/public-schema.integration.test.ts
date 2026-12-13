@@ -10,7 +10,7 @@ import { getEnv } from "@/server/env";
 import { getDb } from "./client";
 import { MIGRATIONS_FOLDER, runMigrations } from "./migrate";
 import * as schema from "./schema";
-import { assertTestDatabaseUrl, runtimeTestUrl } from "./testing";
+import { dropTestDatabase, ensureTestDatabase, runtimeTestUrl } from "./testing";
 
 /**
  * `CREATE` on schema `public` (WS-246, B13): whatever PostgreSQL granted `PUBLIC` before the
@@ -20,17 +20,13 @@ import { assertTestDatabaseUrl, runtimeTestUrl } from "./testing";
  */
 const REVOKE_MIGRATION = path.join(MIGRATIONS_FOLDER, "0035_revoke_create_on_public.sql");
 
-function withDatabase(url: string, name: string): string {
-  const parsed = new URL(url);
-  parsed.pathname = `/${name}`;
+/** This worker's database, renamed `<worker>_public_test`. */
+const scratchUrl = (() => {
+  const parsed = new URL(getEnv().DATABASE_URL);
+  parsed.pathname = parsed.pathname.replace(/_test$/, "_public_test");
   return parsed.toString();
-}
+})();
 
-const workerUrl = getEnv().DATABASE_URL;
-const scratchName = `${new URL(workerUrl).pathname.slice(1, -"_test".length)}_public_test`;
-const scratchUrl = withDatabase(workerUrl, scratchName);
-
-let server: postgres.Sql;
 let owner: postgres.Sql;
 let app: postgres.Sql;
 
@@ -50,10 +46,8 @@ async function publicAcl(sql: postgres.Sql): Promise<string | null> {
 }
 
 beforeAll(async () => {
-  assertTestDatabaseUrl(scratchUrl);
-  server = postgres(withDatabase(workerUrl, "postgres"), { onnotice: () => undefined, max: 1 });
-  await server`drop database if exists ${server(scratchName)}`;
-  await server`create database ${server(scratchName)}`;
+  await dropTestDatabase(scratchUrl);
+  await ensureTestDatabase(scratchUrl);
 
   owner = postgres(scratchUrl, { onnotice: () => undefined, max: 1 });
   // PostgreSQL before 15: every role may create in `public`.
@@ -66,8 +60,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await app.end();
   await owner.end();
-  await server`drop database if exists ${server(scratchName)}`;
-  await server.end();
+  await dropTestDatabase(scratchUrl);
 });
 
 describe("CREATE on public after migrating, where PUBLIC held it before (WS-246)", () => {
@@ -76,8 +69,8 @@ describe("CREATE on public after migrating, where PUBLIC held it before (WS-246)
   });
 
   it("stays with the migrating role, which creates and alters a table", async () => {
-    await owner`create table owner_made (id integer)`;
-    await owner`alter table owner_made add column name text`;
+    expect(await codeOf(owner`create table owner_made (id integer)`)).toBeUndefined();
+    expect(await codeOf(owner`alter table owner_made add column name text`)).toBeUndefined();
     await owner`drop table owner_made`;
   });
 });
@@ -86,10 +79,10 @@ describe("the revoking migration run again (WS-246)", () => {
   it("changes nothing where CREATE is not granted", async () => {
     const statement = readFileSync(REVOKE_MIGRATION, "utf8");
     const before = await publicAcl(getDb().$client);
+    expect(before).not.toMatch(/(^|[{,])=[A-Za-z]*C/);
 
     await getDb().$client.unsafe(statement);
 
     expect(await publicAcl(getDb().$client)).toBe(before);
-    expect(before).not.toMatch(/(^|[{,])=[A-Za-z]*C/);
   });
 });

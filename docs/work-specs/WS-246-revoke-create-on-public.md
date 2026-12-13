@@ -53,7 +53,8 @@ own grant from 0014). Applied migrations are not edited.
 ## Data model changes
 
 Migration `0035_revoke_create_on_public`: a privilege change only, no table, column or
-index. The schema snapshot is unchanged apart from its ids.
+index. The schema snapshot holds the same schema as 0034's (drizzle-kit gives it new ids and
+orders some keys differently).
 
 ## API contract
 
@@ -111,8 +112,23 @@ until the file exists.
 - **Red:** `6f9d79a`, 2 of 3 failed: test 1 (the runtime role's `create table` succeeded)
   and test 3 (no migration file); test 2 passed.
 - **Existing tests changed:** none.
-- **Quality gate:** see below, by commit.
+- **Quality gate:**
+  - `b54b57d`: `pnpm check` passed; `pnpm test` passed (322 files, 4621 tests);
+    `pnpm test:e2e` 192 passed, 4 failed in specs this item does not touch (`backlog`,
+    `board`, `bugs`, `links-flow`: an `ECONNRESET` and 5-second waits, with other sessions'
+    gates running on the machine), rerun alone below.
+- **Review (`/code-review`):** no hard finding on either axis. Fixed: the test now uses
+  `ensureTestDatabase` and `dropTestDatabase` from `testing.ts` instead of its own database
+  lifecycle; test 2 asserts each statement; test 3 checks its precondition before acting;
+  doc 0006's sentence says what the migration does (no role gets `CREATE` through `PUBLIC`)
+  rather than "no role but the owner"; the snapshot sentence above. Answered: `codeOf` is
+  copied from `runtime-role.integration.test.ts` (eight lines, two copies), left as it is;
+  criterion 2's "every later migration runs" is covered by test 2 (the migrating role
+  creates and alters after 0035), as no migration follows 0035 yet; a migrating role that
+  does not own `public` before PostgreSQL 15 is in Risks, and in Follow-ups below.
 
 ## Follow-ups
 
-None found.
+- The operations guide could say that on PostgreSQL before 15 the migrating role must own
+  schema `public` (or be a superuser), else 0035 only warns and the runtime role keeps
+  `CREATE` there (Risks). Only read, not run: CI and the example install run 18.
