@@ -461,7 +461,12 @@ export function createLiveSync<State extends object, Loaded>({
         return;
       case "changed":
         // On the event path (WT-18 decision 5): the version rule, then placed as a read is.
-        if (view.shows(item.task)) void place(summaryOf(item.task), false).catch(() => reload());
+        // A gone view starts no load (WS-243).
+        if (view.shows(item.task)) {
+          void place(summaryOf(item.task), false).catch(() => {
+            if (isAttached()) void reload();
+          });
+        }
         return;
       case "deleted":
         view.remove(item.taskId);
