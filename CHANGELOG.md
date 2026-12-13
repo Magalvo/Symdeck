@@ -192,6 +192,8 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- A board left while a live update was being placed no longer reloads in the background
+  when that update fails to read (WI-243).
 - Starting or completing a sprint of thousands of tasks no longer fails and changes nothing,
   and a sprint whose story points reach 1 000 000 can be completed. The upgrade widens the
   sprints' frozen point totals, rewriting the `sprints` table once (WI-240).

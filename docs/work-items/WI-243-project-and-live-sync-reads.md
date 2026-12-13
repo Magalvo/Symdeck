@@ -1,9 +1,9 @@
 # WI-243 — Project settings and live sync apply only newer states
 
-- Status: Approved (with WT-34)
+- Status: Done (with WT-34, approved by the owner on 2026-12-13; done on 2026-12-13)
 - Work-track: [WT-34](../work-tracks/WT-34-newer-reads-win.md)
 - Depends on: none
-- Work-spec: WS-243 (during implementation)
+- Work-spec: [WS-243](../work-specs/WS-243-project-and-live-sync-reads.md)
 
 ## What to build
 
@@ -13,10 +13,10 @@ gone.
 
 ## Acceptance criteria
 
-- [ ] After a settings save, a read of the project that answers with an older version than the
+- [x] After a settings save, a read of the project that answers with an older version than the
       frame holds leaves the newer project shown.
-- [ ] A failed placement read after the view is detached starts no load.
-- [ ] A flush of stale columns after the view is detached starts no load.
+- [x] A failed placement read after the view is detached starts no load.
+- [x] A flush of stale columns after the view is detached starts no load.
 
 ## Notes
 

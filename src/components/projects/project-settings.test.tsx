@@ -1966,4 +1966,79 @@ describe("ProjectSettings: a save is not someone else's change (WS-235)", () => 
     });
     expect(bodyOf(calls("PATCH")[1]?.[1])).toMatchObject({ version: 3 });
   });
+
+  describe("a project read again after a save keeps the frame's newer version (WS-243)", () => {
+    const newest = { ...opa, name: "Newest name", version: 6 };
+
+    function projectReads() {
+      return calls("GET").filter(([url]) => url === "/api/v1/projects/OPA").length;
+    }
+
+    function header() {
+      return screen.getByRole("heading", { level: 1 });
+    }
+
+    /**
+     * The form's read after its save is held; a newer change makes the frame read too, and
+     * that read answers first. Then the form's read answers with the older version.
+     */
+    async function answerOutOfOrder(formRead: (response: () => Response) => Promise<void>) {
+      const frameRead = hold(PROJECT);
+      act(() => {
+        projectChanged(6);
+      });
+      await act(async () => {
+        await frameRead(json(newest));
+      });
+      await waitFor(() => {
+        expect(header()).toHaveTextContent("Newest name");
+      });
+      await act(async () => {
+        await formRead(json({ ...opa, name: "Their name", version: 5 }));
+        await settle();
+      });
+    }
+
+    it("details: the read after the save answers last with an older version (test 1)", async () => {
+      const user = await renderLive();
+      const answer = hold(PATCH_PROJECT);
+      await user.type(description(), " Mine.");
+      await user.click(saveButton());
+      on(PROJECT, json({ ...opa, name: "Their name", version: 5 }));
+      await act(async () => {
+        projectChanged(5);
+        await settle();
+      });
+      const formRead = hold(PROJECT);
+      const before = projectReads();
+      await act(async () => {
+        await answer(json({ ...opa, description: "The *tracker*. Mine.", version: 4 }));
+        await settle();
+      });
+      expect(projectReads()).toBe(before + 1);
+
+      await answerOutOfOrder(formRead);
+
+      expect(header()).toHaveTextContent("Newest name");
+      expect(within(section("Details")).getByLabelText("Name")).toHaveValue("Newest name");
+    });
+
+    it("triage: the read after the save answers last with an older version (test 2)", async () => {
+      const user = await renderLive();
+      const answer = hold(PATCH_TRIAGE);
+      await user.selectOptions(triageSelect("Triage team"), "QA");
+      await user.click(saveButton());
+      const formRead = hold(PROJECT);
+      await act(async () => {
+        await answer(json({ ...noTriage, triageTeamId: qa.id, version: 5 }));
+        await settle();
+      });
+      on(TRIAGE, json({ ...noTriage, triageTeamId: qa.id, version: 6 }));
+
+      await answerOutOfOrder(formRead);
+
+      expect(header()).toHaveTextContent("Newest name");
+      expect(within(section("Details")).getByLabelText("Name")).toHaveValue("Newest name");
+    });
+  });
 });
