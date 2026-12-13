@@ -82,14 +82,16 @@ the runtime test role (`opanel_app_test`, a login member of `opanel_app`, WS-063
 | 2   | integration | After that migration, the migrating role creates and alters a table in `public`                                              | 2                |
 | 3   | integration | Running the migration's SQL again, on a database where `CREATE` is not granted, leaves the schema's ACL unchanged            | 3                |
 
-Test 1 is seen failing on `main` (the runtime role creates the table); tests 2 and 3 pass
-on `main` and guard the change.
+Test 1 is seen failing on `main` (the runtime role creates the table); test 2 passes on
+`main` and guards the change; test 3 reads the migration's file, so it fails on `main`
+until the file exists.
 
 ## Risks and open questions
 
 - **A migrating role that does not own `public`.** Before PostgreSQL 15, `public` belongs
-  to the bootstrap superuser. A migrating role that owns neither the schema nor the
-  database, and that creates only through `PUBLIC`, cannot revoke (PostgreSQL warns and
+  to the bootstrap superuser, even in a database another role owns. A migrating role that
+  is neither that owner nor a superuser, and that creates only through `PUBLIC`, cannot
+  revoke (PostgreSQL warns and
   changes nothing), so 0035 then neither breaks later migrations nor closes B13. Doc 0006
   section 5 says the migrating role owns the schema; such an install is outside it. No
   question for the owner: the track decided the statement, and the setup is the
@@ -99,6 +101,18 @@ on `main` and guard the change.
 
 ## Deviations
 
+- The test plan first said test 3 passes on `main`; it reads the migration's file, so it
+  failed there for the missing file. The text above is corrected; the test is unchanged.
+
 ## Implementation record
 
+- **Reproduced first:** on `main` (`5231ffd`), in a scratch database with `CREATE` on
+  `public` granted to `PUBLIC` before migrating, `opanel_app_test` created a table.
+- **Red:** `6f9d79a`, 2 of 3 failed: test 1 (the runtime role's `create table` succeeded)
+  and test 3 (no migration file); test 2 passed.
+- **Existing tests changed:** none.
+- **Quality gate:** see below, by commit.
+
 ## Follow-ups
+
+None found.

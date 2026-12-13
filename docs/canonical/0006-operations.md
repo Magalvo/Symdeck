@@ -87,7 +87,9 @@ WI-041).
   privileges give the runtime role these rights on every table and sequence a migration
   creates; a migration that creates an append-only table revokes `UPDATE` and `DELETE` on
   it; a test checks both (amended by WS-063, 2026-11-18). `opanel_app` is a group role:
-  the app connects as any login role that is a member of it.
+  the app connects as any login role that is a member of it. No role but the owner may
+  create in schema `public`: a migration revokes `CREATE` there from `PUBLIC`, which
+  PostgreSQL before 15 grants it (amended by WS-246, 2026-12-13).
 - Threat model: the operator and the owner role are trusted; the append-only triggers
   protect the audit log from the application (a bug or a compromised app process), not
   from the database owner. A compromised app process can read and change application data

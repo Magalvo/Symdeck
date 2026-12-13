@@ -3,7 +3,7 @@
 - Status: Approved (with WT-35)
 - Work-track: [WT-35](../work-tracks/WT-35-safe-upgrade.md)
 - Depends on: none
-- Work-spec: WS-246 (during implementation)
+- Work-spec: [WS-246](../work-specs/WS-246-revoke-create-on-public.md)
 
 ## What to build
 
