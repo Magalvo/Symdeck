@@ -3,7 +3,6 @@ import { sql } from "drizzle-orm";
 import type { TaskHistoryField } from "@/lib/schemas/task-fields";
 import type { Actor } from "@/server/auth/actor";
 import type { Database } from "@/server/db/client";
-import { taskEvents } from "@/server/db/schema";
 
 export type TaskEventType =
   | "created"
@@ -52,7 +51,7 @@ export async function recordTaskEvents(
     })),
   );
   await executor.execute(sql`
-    insert into ${taskEvents} (task_id, actor_account_id, type, field, old_value, new_value)
+    insert into task_events (task_id, actor_account_id, type, field, old_value, new_value)
     select v.task_id, v.actor_account_id, v.type, v.field, v.old_value, v.new_value
     from rows from (
       jsonb_to_recordset(${rows}::jsonb) as (task_id uuid, actor_account_id uuid, type text,

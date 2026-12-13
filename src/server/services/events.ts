@@ -58,13 +58,13 @@ export async function publishEvents(
 ): Promise<void> {
   if (inputs.length === 0) return;
   const at = new Date().toISOString();
-  const payloads = JSON.stringify(
+  const payloadsJson = JSON.stringify(
     inputs.map((input) =>
       JSON.stringify(projectEventSchema.parse({ ...input, id: crypto.randomUUID(), at })),
     ),
   );
   await tx.execute(sql`
     select pg_notify(${EVENTS_CHANNEL}, p.payload)
-    from jsonb_array_elements_text(${payloads}::jsonb) with ordinality as p(payload, n)
+    from jsonb_array_elements_text(${payloadsJson}::jsonb) with ordinality as p(payload, n)
     order by p.n`);
 }

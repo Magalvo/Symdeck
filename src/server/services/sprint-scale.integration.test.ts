@@ -1,6 +1,6 @@
 // Sprints of thousands of tasks (WS-240 tests 1 to 5): starting and completing them, their
 // history in order, their live events in order, and frozen totals of a million points.
-import { asc, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 
 import { positionsBetween } from "@/lib/position";
@@ -17,7 +17,7 @@ import { recordTaskEvents } from "./task-events";
 import { createTask } from "./tasks";
 
 const DATES = { startDate: "2026-12-01", endDate: "2026-12-14" };
-/** The driver binds at most 65 534 parameters in one statement. */
+/** The driver refuses a statement of 65 534 bound parameters or more. */
 const DRIVER_LIMIT = 65_534;
 /** A completion writes 2 entries of 6 parameters per task: past the limit. */
 const MANY = 6_000;
@@ -234,7 +234,9 @@ describe("recordTaskEvents (WS-240 test 5)", () => {
       taskId: task.id,
       actor: n % 3 === 0 ? null : s.manager,
       type: n % 2 === 0 ? ("field_changed" as const) : ("moved" as const),
-      ...(n % 2 === 0 ? { field: "title" as const, oldValue: `t${n - 1}`, newValue: `t${n}` } : {}),
+      ...(n % 2 === 0
+        ? { field: "title" as const, oldValue: `t${String(n - 1)}`, newValue: `t${String(n)}` }
+        : {}),
       ...(n % 2 === 1 ? { oldValue: { columnId: null }, newValue: { columnId: s.todo.id } } : {}),
     }));
 
@@ -242,12 +244,13 @@ describe("recordTaskEvents (WS-240 test 5)", () => {
       await recordTaskEvents(tx, given);
     });
 
-    const rows = await getDb()
+    const recorded = await getDb()
       .select()
       .from(taskEvents)
-      .where(inArray(taskEvents.type, ["field_changed", "moved"]))
+      .where(
+        and(eq(taskEvents.taskId, task.id), inArray(taskEvents.type, ["field_changed", "moved"])),
+      )
       .orderBy(asc(taskEvents.id));
-    const recorded = rows.filter((row) => row.taskId === task.id);
     expect(
       recorded.map((e) => [e.actorAccountId, e.type, e.field, e.oldValue, e.newValue]),
     ).toEqual(
