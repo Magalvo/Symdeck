@@ -1,6 +1,6 @@
 # WS-240 — Sprints of thousands of tasks
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-13)
 - Work-item: WI-240
 - Canonical docs: [0002 live sync](../canonical/0002-realtime-sync.md),
   [0003 task management](../canonical/0003-task-management.md)

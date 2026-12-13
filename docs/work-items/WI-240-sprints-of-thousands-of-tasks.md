@@ -1,6 +1,6 @@
 # WI-240 — Sprints of thousands of tasks
 
-- Status: Proposed
+- Status: Approved (with WS-240, approved by the owner on 2026-12-13)
 - Work-track: none (a small change, from the follow-up triage of 2026-12-12)
 - Depends on: none
 - Work-spec: [WS-240](../work-specs/WS-240-sprints-of-thousands-of-tasks.md)
