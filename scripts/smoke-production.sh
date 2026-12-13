@@ -193,11 +193,11 @@ body+="\"password\":\"a smoke admin password, long enough\",\"setupToken\":\"${S
 code="$(curl -s -o /dev/null -w '%{http_code}' -X POST "${URL}/api/v1/setup" \
   -H "Content-Type: application/json" -H "Origin: ${URL}" --data "$body")"
 [[ "$code" == 2* ]] || fail "setup with the token answered ${code}"
-output="$(compose run --rm -T app node dist/recover-admin.mjs --email smoke.admin@example.com 2>&1)" ||
+output="$(compose run --rm -T --no-deps app node dist/recover-admin.mjs --email smoke.admin@example.com 2>&1)" ||
   fail "recover-admin failed: ${output}"
 [[ "$output" == *"${URL}/accept#"* ]] || fail "recover-admin printed no link: ${output}"
 set +e
-output="$(compose run --rm -T app node dist/recover-admin.mjs --email nobody@example.com 2>&1)"
+output="$(compose run --rm -T --no-deps app node dist/recover-admin.mjs --email nobody@example.com 2>&1)"
 status=$?
 set -e
 [[ $status -eq 1 && "$output" == *"No human account"* ]] || fail "recover-admin for nobody: ${status} ${output}"
@@ -232,7 +232,7 @@ rm -f "$COOKIES"
 [[ "$code" == "200" ]] || fail "with its rights back, GET /api/v1/me answered ${code}"
 
 echo "== maintenance runs in the image and says what it deleted (WS-066)"
-output="$(compose run --rm -T app node dist/maintenance.mjs 2>&1)" || fail "maintenance failed: ${output}"
+output="$(compose run --rm -T --no-deps app node dist/maintenance.mjs 2>&1)" || fail "maintenance failed: ${output}"
 [[ "$output" == *"Deleted "*" expired sessions, "*" verifications."* ]] ||
   fail "maintenance printed: ${output}"
 

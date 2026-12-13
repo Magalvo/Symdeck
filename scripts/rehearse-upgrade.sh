@@ -159,9 +159,10 @@ assert_project() {
 }
 
 # Runs one block of the guide as an operator would, in the clone, with the placeholders
-# filled in: VERSION, OLD, OLD_REF, NEW_REF and BACKUP. SHIM is Bash put before it, AFTER
-# what follows it on the same line. Leaves the output in ${WORK}/out and answers the block's
-# exit code.
+# filled in: VERSION, OLD, OLD_REF, NEW_REF, BACKUP and the Admin's email. A crontab line
+# loses its schedule and its `cd`: cron runs it in the checkout. SHIM is Bash put before it,
+# AFTER what follows it on the same line. Leaves the output in ${WORK}/out and answers the
+# block's exit code.
 VERSION="" BACKUP="" SHIM="" AFTER=""
 guide_block() {
   local text status=0
@@ -171,6 +172,11 @@ guide_block() {
   text="${text//<old image>/$OLD_REF}"
   text="${text//<new image>/$NEW_REF}"
   text="${text//<backup>/$BACKUP}"
+  text="${text//<admin email>/upgrade.admin@example.com}"
+  if [[ "$1" == *-cron ]]; then
+    text="$(sed -E 's|^([^ ]+ ){5}cd [^ ]+ && ||' <<<"$text")"
+    [[ "$text" == docker\ * ]] || fail "the crontab line '$1' is not a schedule, a cd and a command"
+  fi
   text="${text//127.0.0.1:3000/127.0.0.1:$PORT}"
   [[ "$text" =~ \<[a-z\ ]+\> ]] && fail "the block '$1' has an unknown placeholder"
   assert_project
@@ -258,15 +264,26 @@ sign_in() {
   [[ "$code" == 2* ]] || fail "signing in answered ${code}"
 }
 
-# The operator's crontab: `docs/operations.md`, "Maintenance". Paused and resumed where the
-# guide says so; due after every step, it runs unless it is paused.
+# The operator's crontab: the guide's line, "Maintenance". Paused and resumed where the guide
+# says so; due after every step, it runs unless it is paused.
 PAUSED=""
-MAINTENANCE=(run --rm -T app node dist/maintenance.mjs)
 maintenance_due() {
   [[ -n "$PAUSED" ]] && return 0
-  compose "${MAINTENANCE[@]}" >"${WORK}/maintenance" 2>&1 ||
-    fail "maintenance failed: $(tail -3 "${WORK}/maintenance")"
-  grep -q "Deleted " "${WORK}/maintenance" || fail "maintenance deleted nothing"
+  # The output of the block before it stays in ${WORK}/out, for whoever reads it next.
+  cp "${WORK}/out" "${WORK}/before-maintenance" 2>/dev/null || : >"${WORK}/before-maintenance"
+  guide_block maintenance-cron || fail "maintenance failed: $(tail -3 "${WORK}/out")"
+  grep -q "Deleted " "${WORK}/out" || fail "maintenance deleted nothing"
+  mv "${WORK}/before-maintenance" "${WORK}/out"
+}
+# The crontab line run although the guide paused it: the operator forgot (WS-244). The
+# guide's line starts the app alone, so it must not migrate.
+forgotten_maintenance() {
+  local paused="$PAUSED"
+  PAUSED=""
+  maintenance_due
+  PAUSED="$paused"
+  [[ "$(migrations)" == "$OLD_MIGRATIONS" ]] ||
+    fail "$1: a maintenance run left $(migrations) migrations, not ${OLD_MIGRATIONS}: it migrated"
 }
 # Steps that must leave the old schema, whatever the crontab did.
 old_schema() {
@@ -484,6 +501,43 @@ resume
 old_schema "after going back from the failed migrate"
 [[ "$(title)" == "Edited before the failed migrate" ]] || fail "the edit is lost: $(title)"
 
+echo "== a new version that migrated and never started goes back by the restore (WS-244)"
+git -C "$CLONE" checkout -q --detach "$NEW_COMMIT"
+printf 'FROM %s\nCMD ["node", "-e", "process.exit(1)"]\n' "$NEW_IMAGE" >"${CLONE}/Dockerfile"
+git -C "$CLONE" -c user.name=rehearsal -c user.email=rehearsal@example.com \
+  commit -qam "a version whose app never starts"
+never_starts="$(git -C "$CLONE" rev-parse HEAD)"
+git -C "$CLONE" checkout -q --detach "$OLD"
+build_and_stop "$never_starts" "Edited before the version that never starts"
+back_up
+old_schema "after the backup"
+run upgrade-name
+forgotten_maintenance "after the image is named, before migrate"
+run upgrade-migrate
+[[ "$(migrations)" -gt "$OLD_MIGRATIONS" ]] || fail "the new version's migrate applied nothing"
+run upgrade-start
+# Its app exits at once and its restart policy starts it again: wait until Docker shows it.
+for _ in $(seq 1 30); do
+  state="$(app_state)"
+  [[ "$state" == restarting || "$state" == exited ]] && break
+  sleep 1
+done
+[[ "$state" == restarting || "$state" == exited ]] || fail "the version that never starts is ${state}"
+if guide_block upgrade-check; then fail "the version that never starts answered its check"; fi
+pause
+run back-stop
+run back-restore
+run back-swap
+forgotten_maintenance "after the swap, while the env file names the new image"
+run old-version
+on_old_version "after going back from a version that never started"
+[[ "$(databases)" == "opanel opanel_replaced" ]] || fail "the databases are $(databases)"
+resume
+old_schema "after going back from a version that never started"
+[[ "$(title)" == "Edited before the version that never starts" ]] || fail "the edit is lost: $(title)"
+run back-drop
+[[ "$(databases)" == opanel ]] || fail "the kept database is still there: $(databases)"
+
 VERSION="$NEW_COMMIT"
 if [[ -n "$PULL_IMAGE" ]]; then
   echo "== upgrade, pulling ${PULL_IMAGE}"
@@ -597,19 +651,28 @@ code="$(send POST /projects/UPG/tasks '{"title":"After going back"}' -o "${WORK}
 run back-drop
 [[ "$(databases)" == opanel ]] || fail "the kept database is still there: $(databases)"
 
-# Last, because it leaves the old app on a migrated database: why the guide pauses
-# maintenance until the check. Fetching the new image changes nothing that runs (WS-195);
-# from the moment the env file names it, a run of the app migrates.
+# Fetching the new image changes nothing that runs (WS-195); naming it does not either,
+# since the guide's commands start the app without `migrate` (WS-244). Until WS-244, a run
+# here migrated the database under the old app.
 echo "== a maintenance run after the new image is fetched migrates nothing"
 git -C "$CLONE" checkout -q --detach "$NEW_COMMIT"
-maintenance_due
-[[ "$(migrations)" == "$OLD_MIGRATIONS" && "$(app_image)" == "$OLD_IMAGE_ID" ]] ||
-  fail "a run before the image was named migrated: $(migrations) migrations"
-echo "== without the pause, one maintenance run after the image is named migrates under the old app"
+forgotten_maintenance "after the image is fetched"
+echo "== after the image is named, the guide's maintenance and recovery commands migrate nothing"
 run upgrade-name
-maintenance_due
-[[ "$(migrations)" == "$NEW_MIGRATIONS" && "$(app_image)" == "$OLD_IMAGE_ID" ]] ||
-  fail "expected an early migration, found $(migrations) migrations"
+forgotten_maintenance "the crontab line, after the image is named"
+run maintenance-run
+grep -q "Deleted " "${WORK}/out" || fail "the guide's maintenance command deleted nothing"
+# The new version's code on the old schema may refuse (the guide says not to run it until
+# step 8): it must issue a link or say none was issued, and migrate nothing either way.
+if guide_block recover-admin; then
+  grep -q "${URL}/accept#" "${WORK}/out" || fail "recover-admin printed no link"
+else
+  grep -q "The link was not issued" "${WORK}/out" ||
+    fail "recover-admin failed for another reason: $(tail -3 "${WORK}/out")"
+fi
+[[ "$(migrations)" == "$OLD_MIGRATIONS" && "$(app_image)" == "$OLD_IMAGE_ID" ]] ||
+  fail "a command after the image was named migrated: $(migrations) migrations"
+wait_healthy
 
 echo "== times, on a small database"
 echo "the upgrade stopped the app for ${upgrade_outage} s"

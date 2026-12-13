@@ -1,9 +1,9 @@
 # WI-244 — The upgrade guide migrates only when asked to
 
-- Status: Approved (with WT-35)
+- Status: Done (with WT-35, approved by the owner on 2026-12-13; done on 2026-12-13)
 - Work-track: [WT-35](../work-tracks/WT-35-safe-upgrade.md)
 - Depends on: none
-- Work-spec: WS-244 (during implementation)
+- Work-spec: [WS-244](../work-specs/WS-244-upgrade-guide-safe-paths.md)
 
 ## What to build
 
@@ -14,11 +14,11 @@ and the upgrade rehearsal tries it.
 
 ## Acceptance criteria
 
-- [ ] The guide's `maintenance` and `recover-admin` commands and its crontab line use
+- [x] The guide's `maintenance` and `recover-admin` commands and its crontab line use
       `run --rm --no-deps`, and the upgrade steps say to change an existing crontab line.
-- [ ] In the upgrade rehearsal, the guide's maintenance command run after the new image is
+- [x] In the upgrade rehearsal, the guide's maintenance command run after the new image is
       built and before the migrate step leaves the database unmigrated.
-- [ ] "Going back" says that a new version that migrated and never started is undone by the
+- [x] "Going back" says that a new version that migrated and never started is undone by the
       restore, and the rehearsal runs that case through the guide's rehearsed blocks.
 
 ## Notes

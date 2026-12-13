@@ -213,11 +213,16 @@ The install runs the image that `OPANEL_IMAGE` names in `.env.production`, or
 new version's image under a name of its own and names it in `.env.production` only after the
 backup: until then everything runs the old image, and going back is naming it again.
 
+An install whose crontab line has `run --rm -T app`, the guide's line before WI-244, changes
+it first to the line in [Maintenance](#maintenance), which adds `--no-deps`. Without it,
+Compose runs `migrate` before the app, from the image `.env.production` names: from step 5
+on, that is the new version's, and a scheduled run would migrate the database outside step 6,
+where a failure is reported. The guide's maintenance and recovery commands never migrate.
+
 1. **Pause scheduled maintenance** (comment its line out of the crontab), and do not run
-   `recover-admin` either until step 8. Every `run --rm app` first runs `migrate`, from the
-   image `.env.production` names: from step 5 on, that is the new version's, and a run would
-   migrate the database outside step 6, which is where a failure is reported. Then check
-   that none is in progress: wait until this lists no `-app-run-` as `running`.
+   `recover-admin` either until step 8: a second guard, should a line or a command elsewhere
+   still lack `--no-deps`. Then check that none is in progress: wait until this lists no
+   `-app-run-` as `running`.
 
    <!-- rehearsed: upgrade-runs -->
 
@@ -353,13 +358,17 @@ echo 'OPANEL_IMAGE=<old image>' >>.env.production
 docker compose -f compose.production.yaml up -d
 ```
 
-**If the new version has started**, everything written since the app was stopped will be
-missing from the database that serves, so decide early. When the fault is not in the data, try
-starting the new version again first. To go back, restore the backup of step 4 into a second
-database beside the first, and swap their names:
+**If `migrate` succeeded**, the database has the new schema, and the old version refuses to
+start on it: going back is the restore, whether or not the new version has started. If it
+never started (step 7 failed, or step 8's health check never answered), nothing was written after the app stopped in step 3, so
+the restore loses nothing. If it has started, everything written since will be missing from
+the database that serves, so decide early; when the fault is not in the data, try starting
+the new version again first. To go back, restore the backup of step 4 into a second database
+beside the first, and swap their names:
 
 1. Pause scheduled maintenance, and check that no run is in progress, as in step 1 of the
-   upgrade. Until step 5, a `run --rm app` would migrate the restored database.
+   upgrade. Until step 5 the env file names the new image: a crontab line without
+   `--no-deps` would migrate the restored database.
 2. Stop the app:
 
    <!-- rehearsed: back-stop -->
@@ -560,9 +569,14 @@ at `opanel_app`; migrations grant the runtime role its rights.
 If the only Admin loses their password, an operator on the server issues them a one-time
 link:
 
+<!-- rehearsed: recover-admin -->
+
 ```bash
-docker compose -f compose.production.yaml run --rm app node dist/recover-admin.mjs --email admin@example.com
+docker compose -f compose.production.yaml run --rm --no-deps app node dist/recover-admin.mjs --email <admin email>
 ```
+
+`<admin email>` is the Admin's. `--no-deps` starts the app's container alone, on the running
+database: without it, Compose would first run `migrate` (see [Upgrade](#upgrade)).
 
 It refuses any email that is not a human Admin's account, and changes no role. The link is
 printed once, on standard output: send it to the Admin and do not keep it. Issuing it
@@ -573,16 +587,21 @@ replaces any unused link the account had, and is recorded in the audit log with
 
 Schedule the maintenance command daily:
 
+<!-- rehearsed: maintenance-run -->
+
 ```bash
-docker compose -f compose.production.yaml run --rm app node dist/maintenance.mjs
+docker compose -f compose.production.yaml run --rm --no-deps app node dist/maintenance.mjs
 ```
 
 It deletes expired sessions, links used or expired more than 30 days ago, and ended
 rate-limit counters, prints how many of each, and never touches the audit log or the task
-history (WS-066). For example, as a cron line (use the checkout's absolute path):
+history (WS-066). Like `recover-admin`, it never runs `migrate` (`--no-deps`), even
+during an upgrade. For example, as a cron line (use the checkout's absolute path):
+
+<!-- rehearsed: maintenance-cron -->
 
 ```bash
-15 3 * * * cd /srv/opanel && docker compose -f compose.production.yaml run --rm -T app node dist/maintenance.mjs
+15 3 * * * cd /srv/opanel && docker compose -f compose.production.yaml run --rm -T --no-deps app node dist/maintenance.mjs
 ```
 
 ## Health and outages
