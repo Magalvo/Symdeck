@@ -199,6 +199,8 @@ line to "Unreleased"; a release moves that section under its version.
   rename (WI-241).
 - A board left while a live update was being placed no longer reloads in the background
   when that update fails to read (WI-243).
+- The completed-sprints panel stays closed when closed before its list arrives, shows only
+  its newest list, and shows a sprint completed while it is open (WI-242).
 - Starting or completing a sprint of thousands of tasks no longer fails and changes nothing,
   and a sprint whose story points reach 1 000 000 can be completed. The upgrade widens the
   sprints' frozen point totals, rewriting the `sprints` table once (WI-240).

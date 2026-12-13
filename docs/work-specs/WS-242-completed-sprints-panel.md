@@ -66,6 +66,7 @@ None.
 | 1   | component | Closed before its read answers, the panel stays closed when the answer arrives     | 1                |
 | 2   | component | Closed and opened again, the older read answering last leaves the newer list shown | 2                |
 | 3   | component | A `sprint.changed` while a read runs: the older answer arriving last does not win  | 2                |
+| 3b  | component | The same, the newer read failing: the error shows (deviation 1)                    | 2                |
 | 4   | component | Open, a `sprint.changed` reads it again and shows the sprint completed meanwhile   | 3                |
 | 5   | component | Open, a reconnect reads it again                                                   | 3                |
 | 6   | component | Open, a failed read after an event keeps the list shown, with no alert             | 3                |
@@ -81,6 +82,19 @@ reconnect follow WS-241 and doc 0002 section 4.
 
 ## Deviations
 
+1. **A quiet read that fails before any list was shown says so.** Section 2 left one case
+   open: the panel opens (a loud read), a `sprint.changed` starts a quiet read, and the quiet
+   one, now the newest, fails. Keeping what is shown would leave the loading sentence there
+   for good, since the loud read is stale. The panel shows the error with Retry instead, as if
+   the opening read had failed. Test 3b, seen failing on `main`.
+
 ## Implementation record
+
+- **Reproduced first:** tests 1 to 5 failed on `main` (`c508c02`): test 1 found the panel
+  open again, tests 2 and 3 found the older list, tests 4 and 5 found no new sprint. Test 3b,
+  added with deviation 1, failed on `main` too (no alert; the older list shown).
+- **Red:** `44164892`, 5 failed and 3 passed (tests 6 and 7, as planned).
+- **Existing tests changed:** none.
+- **Quality gate:** see below.
 
 ## Follow-ups

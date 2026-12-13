@@ -111,6 +111,22 @@ describe("Completed sprints: the newest read wins (WS-242 tests 2 and 3)", () =>
 
     expect(within(panel()).getByRole("link", { name: "Sprint 4" })).toBeVisible();
   });
+
+  it("says the read failed when the newest read fails before any list was shown", async () => {
+    const user = await renderPanel();
+    const older = hold(COMPLETED_SPRINTS);
+    await user.click(disclosure());
+    const newer = hold(COMPLETED_SPRINTS);
+    sendSprintChanged(s4.id, 5);
+
+    await act(() => newer(problem(500, "internal")));
+    await act(() => older(page([s3])));
+
+    expect(within(panel()).getByRole("alert")).toHaveTextContent(
+      "Could not load the completed sprints.",
+    );
+    expect(within(panel()).queryByRole("link", { name: "Sprint 3" })).not.toBeInTheDocument();
+  });
 });
 
 describe("Completed sprints: an open panel follows the sprints (WS-242 tests 4 to 6)", () => {
