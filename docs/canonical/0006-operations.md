@@ -108,14 +108,16 @@ WI-041).
   backup holds every accepted write; name the new image in `OPANEL_IMAGE`; run its
   `migrate`; start the new app; check `GET /api/v1/health`; resume maintenance. Until
   `OPANEL_IMAGE` names the new image, everything runs the old one, so an upgrade abandoned
-  before then gives back only the checkout. The pause covers the time after the naming:
-  any `run --rm app` (maintenance, Admin recovery) first runs `migrate` from the image the
-  env file names.
+  before then gives back only the checkout. Maintenance and Admin recovery run with
+  `run --rm --no-deps app`, so they never run `migrate` (amended by WS-244, 2026-12-13):
+  without `--no-deps`, Compose first runs `migrate` from the image the env file names. The
+  pause stays, as a second guard, for an install whose crontab line is older.
 - All pending migrations run in one transaction, so a failed `migrate` leaves the old schema
   in place and needs no restore: the old image starts on it.
-- Going back from a version that has started restores the backup into a second database and
-  swaps the names, with maintenance paused; the database it replaces is kept until the
-  operator drops it. What was written after the stop is then only there. The old version
+- Going back once `migrate` succeeded, whether or not the new version started (WS-244),
+  restores the backup into a second database and swaps the names, with maintenance paused;
+  the database it replaces is kept until the operator drops it. What was written after the
+  stop is then only there; a version that never started wrote nothing. The old version
   starts by naming its image in `OPANEL_IMAGE` again; a release's image stays in the
   registry.
 - PostgreSQL: a patch update within one major version is a new image on the same volume;

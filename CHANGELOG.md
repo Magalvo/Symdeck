@@ -13,6 +13,11 @@ line to "Unreleased"; a release moves that section under its version.
   `opanel_`, the packages are `symdeck` and `@symdeck/mcp` with the command `symdeck-mcp`,
   and the OpenAPI document is titled Symdeck API. Rename any tool name an assistant's
   configuration allows or mentions; `OPANEL_URL` and `OPANEL_TOKEN` stay (WI-192).
+- Change the maintenance line of your crontab to the one in `docs/operations.md`,
+  "Maintenance", before you upgrade: it now runs `run --rm -T --no-deps app`, so a scheduled
+  run never migrates the database, and the recovery command takes `--no-deps` too. "Going
+  back" now covers a new version that migrated and never started: restore the backup
+  (WI-244).
 
 ### Added
 
