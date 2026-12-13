@@ -148,6 +148,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-31](work-tracks/WT-31-sign-in-home-ux.md)                   | Redesign sign-in and Home                               |
 | [WT-32](work-tracks/WT-32-board-presence.md)                    | Presence on boards                                      |
 | [WT-33](work-tracks/WT-33-failures-say-what-happened.md)        | Failures say what happened                              |
+| [WT-34](work-tracks/WT-34-newer-reads-win.md)                   | Newer reads win                                         |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -397,6 +398,9 @@ operations (doc 0006), are done.
 | [WI-238](work-items/WI-238-interrupted-keyboard-drag.md)        | An interrupted keyboard drag releases its hold                    | [WS-238](work-specs/WS-238-interrupted-keyboard-drag.md)        |
 | [WI-239](work-items/WI-239-problem-sentences-everywhere.md)     | Seven more screens say the problem in words                       | [WS-239](work-specs/WS-239-problem-sentences-everywhere.md)     |
 | [WI-240](work-items/WI-240-sprints-of-thousands-of-tasks.md)    | Sprints of thousands of tasks                                     | [WS-240](work-specs/WS-240-sprints-of-thousands-of-tasks.md)    |
+| [WI-241](work-items/WI-241-task-page-newest-reads.md)           | The task page shows its newest reads                              | [WS-241](work-specs/WS-241-task-page-newest-reads.md)           |
+| [WI-242](work-items/WI-242-completed-sprints-panel.md)          | The completed-sprints panel follows the person                    | [WS-242](work-specs/WS-242-completed-sprints-panel.md)          |
+| [WI-243](work-items/WI-243-project-and-live-sync-reads.md)      | Project settings and live sync apply only newer states            | [WS-243](work-specs/WS-243-project-and-live-sync-reads.md)      |
 
 ## Follow-ups
 
