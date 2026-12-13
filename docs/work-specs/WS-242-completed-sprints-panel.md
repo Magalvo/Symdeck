@@ -1,0 +1,86 @@
+# WS-242 — The completed-sprints panel follows the person
+
+- Status: Approved (within WT-34, on 2026-12-13)
+- Work-item: [WI-242](../work-items/WI-242-completed-sprints-panel.md)
+- Canonical docs: [0002](../canonical/0002-realtime-sync.md),
+  [0003](../canonical/0003-task-management.md)
+
+## Approach
+
+`CompletedSprints` (`src/components/sprints/completed-sprints.tsx`, WS-144 section 4) keeps
+its disclosure and its four states (`closed`, `loading`, `error`, `ready`). Three changes:
+
+### 1. Every read through the guard (WT-34 decisions 1 and 5)
+
+The panel takes WI-241's `useNewestRead`. Each read of the completed sprints calls `start()`
+before its `await` and applies its answer, or its failure, only while it is still the newest.
+Closing the panel calls `invalidate()`: every read begun so far is stale, so a late answer
+leaves the panel closed. Opening it again starts a new read, and only that one is shown.
+
+### 2. While open, a sprint change reads the panel again (decision 5)
+
+The panel listens to the page's events with `useProjectEventListener` (WS-049 section 2), the
+stream it already sits under in the backlog. `sprint.changed` does not say what changed (doc
+0002), and a completion is one of them, so while the panel is open every `sprint.changed`
+reads it again. A reconnect reads it again too, since events may have been missed (doc 0002
+section 4). A closed panel reads nothing.
+
+A read after an event or a reconnect is quiet: the list shown stays until its answer replaces
+it, with no loading sentence, and a failure of it leaves the list (or the sentence) shown, as
+the task page does with the reads it makes after an event (WS-241). Only the read that opens
+the panel, and Retry, show the loading sentence and, on failure, the error.
+
+### 3. Nothing else
+
+No schema, API or event change (decision 8). No new sentence: the panel's English and
+Portuguese messages stay as they are.
+
+## Files
+
+| Path                                                | Change |
+| --------------------------------------------------- | ------ |
+| `src/components/sprints/completed-sprints.tsx`      | modify |
+| `src/components/sprints/completed-sprints.test.tsx` | create |
+| `CHANGELOG.md`                                      | modify |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None.
+
+## Seams
+
+- **The panel as a component**, rendered under `ProjectEventsProvider`, with the fake API
+  (answers held and released out of order, `hold` twice on one key) and the fake event source
+  (`sprint.changed`, a reconnect). It catches the order of answers and what an event reads; it
+  misses real network timing (WT-34 testing decisions).
+- The backlog's existing test that opens the panel (`sprint-backlog.test.tsx`) stays as it is.
+
+## Test plan (written first, in this order)
+
+| #   | Level     | Test                                                                               | Covers criterion |
+| --- | --------- | ---------------------------------------------------------------------------------- | ---------------- |
+| 1   | component | Closed before its read answers, the panel stays closed when the answer arrives     | 1                |
+| 2   | component | Closed and opened again, the older read answering last leaves the newer list shown | 2                |
+| 3   | component | A `sprint.changed` while a read runs: the older answer arriving last does not win  | 2                |
+| 4   | component | Open, a `sprint.changed` reads it again and shows the sprint completed meanwhile   | 3                |
+| 5   | component | Open, a reconnect reads it again                                                   | 3                |
+| 6   | component | Open, a failed read after an event keeps the list shown, with no alert             | 3                |
+| 7   | component | Closed (never opened, or opened then closed), a `sprint.changed` reads nothing     | 4                |
+
+Tests 1 to 5 fail on `main`. Tests 6 and 7 pass on `main`, which reads nothing on an event;
+they guard the code of section 2 against reading when closed, or loudly.
+
+## Risks and open questions
+
+None for the owner: the track decided the behaviour (decision 5); the quiet re-read and the
+reconnect follow WS-241 and doc 0002 section 4.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
