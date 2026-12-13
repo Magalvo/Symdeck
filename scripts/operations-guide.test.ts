@@ -275,6 +275,46 @@ describe("the upgrade in docs/operations.md (WS-146)", () => {
     expect(fixed).toEqual([]);
   });
 
+  // Without --no-deps, Compose first runs `migrate`, from the image the env file names
+  // (WS-244).
+  it("starts the app alone for maintenance and recovery, in rehearsed blocks", () => {
+    const runs = guideBlocks(guide).flatMap(
+      (found) => found.body.match(/run --rm(?: [-\w]+)* app\b.*/g) ?? [],
+    );
+
+    expect(runs.length).toBeGreaterThanOrEqual(3);
+    for (const command of runs) expect(command).toMatch(/run --rm (?:-T )?--no-deps /);
+    expect(block("recover-admin")?.join("\n")).toContain(
+      "run --rm --no-deps app node dist/recover-admin.mjs --email <admin email>",
+    );
+    expect(block("maintenance-run")?.join("\n")).toContain(
+      "run --rm --no-deps app node dist/maintenance.mjs",
+    );
+    expect(block("maintenance-cron")?.join("\n")).toMatch(
+      /^15 3 \* \* \* cd \/srv\/opanel && .* run --rm -T --no-deps app node dist\/maintenance\.mjs$/,
+    );
+  });
+
+  it("tells an install with the old crontab line to change it, before the pause", () => {
+    const upgrade = sectionText(guide, "Upgrade").split("\n### ")[0] ?? "";
+    const change = upgrade.indexOf("run --rm -T app");
+
+    expect(change).toBeGreaterThan(-1);
+    expect(upgrade.indexOf("Pause scheduled maintenance")).toBeGreaterThan(change);
+    expect(upgrade.slice(change, upgrade.indexOf("Pause scheduled maintenance"))).toContain(
+      "[Maintenance](#maintenance)",
+    );
+  });
+
+  it("goes back from a version that migrated and never started by the restore", () => {
+    const back = sectionText(guide, "Upgrade").split("\n### Going back\n")[1] ?? "";
+    const succeeded = back.indexOf("**If `migrate` succeeded**");
+
+    expect(succeeded).toBeGreaterThan(-1);
+    expect(back.slice(succeeded)).toMatch(/never started[^.]*restore/);
+    expect(back.indexOf("<!-- rehearsed: back-restore -->")).toBeGreaterThan(succeeded);
+  });
+
   it("has every block the rehearsal runs exactly once, and no other named block", () => {
     const script = existsSync(join(ROOT, "scripts/rehearse-upgrade.sh"))
       ? read("scripts/rehearse-upgrade.sh")

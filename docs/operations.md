@@ -560,8 +560,10 @@ at `opanel_app`; migrations grant the runtime role its rights.
 If the only Admin loses their password, an operator on the server issues them a one-time
 link:
 
+<!-- rehearsed: recover-admin -->
+
 ```bash
-docker compose -f compose.production.yaml run --rm app node dist/recover-admin.mjs --email admin@example.com
+docker compose -f compose.production.yaml run --rm app node dist/recover-admin.mjs --email <admin email>
 ```
 
 It refuses any email that is not a human Admin's account, and changes no role. The link is
@@ -573,6 +575,8 @@ replaces any unused link the account had, and is recorded in the audit log with
 
 Schedule the maintenance command daily:
 
+<!-- rehearsed: maintenance-run -->
+
 ```bash
 docker compose -f compose.production.yaml run --rm app node dist/maintenance.mjs
 ```
@@ -580,6 +584,8 @@ docker compose -f compose.production.yaml run --rm app node dist/maintenance.mjs
 It deletes expired sessions, links used or expired more than 30 days ago, and ended
 rate-limit counters, prints how many of each, and never touches the audit log or the task
 history (WS-066). For example, as a cron line (use the checkout's absolute path):
+
+<!-- rehearsed: maintenance-cron -->
 
 ```bash
 15 3 * * * cd /srv/opanel && docker compose -f compose.production.yaml run --rm -T app node dist/maintenance.mjs
