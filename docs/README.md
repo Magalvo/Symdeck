@@ -37,7 +37,8 @@ an index commit when a work-track is approved or done, or when what comes next c
   the screens shown in the tour.
 - **Also for the owner to choose:** the follow-ups triaged on 2026-12-12 (`/triage`, all of
   [Follow-ups](#follow-ups)), proposed as work-items in this order (the first, failures
-  that show nothing, became WT-33 and is done): sprints of thousands of tasks (reproduced rollback; a migration); dialogs'
+  that show nothing, became WT-33, and the second, sprints of thousands of tasks, became
+  WI-240; both are done): dialogs'
   focus, reduced motion and "Set parent"'s target size; older reads that replace newer ones
   (A1, N8, A10, the activity, WS-163, WS-235); the known flaky tests (`live-board`'s 2 s
   polls, `search-flow`'s sort, `settle()`, the epics loading test, bug reports in one
@@ -48,7 +49,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WT-33 (failures say what happened, WI-236 to WI-239, 2026-12-13, from the
+- **Done:** WI-240 (sprints of thousands of tasks, 2026-12-13, from the follow-up triage of
+  2026-12-12; the owner accepted that a start writes one history entry per task, so its
+  test starts 11 000 tasks). WT-33 (failures say what happened, WI-236 to WI-239, 2026-12-13, from the
   follow-up triage of 2026-12-12: A6, N4, N5, N7, N9 and WI-204's pages; the owner chose
   that a failed filter empties the list and offers Retry). WI-235 (a save is not announced as someone else's change, from WI-227's
   follow-ups, 2026-12-12; the owner accepted that a change heard during a successful save
@@ -887,7 +890,7 @@ G unless marked:
   opposite). WI-148 answered the part of N4 for a later sprints read. Owner decision: a
   failed filter empties the list with Retry (recommended), or keeps the old one with a
   notice.
-- **Sprints of thousands of tasks** (triaged as WI-240, 2026-12-13). A start or a completion that moves about 5 600 tasks
+- **Sprints of thousands of tasks** (triaged as WI-240, 2026-12-13; done 2026-12-13). A start or a completion that moves about 5 600 tasks
   exceeds the driver's 65 534 bound parameters in one history insert and rolls back
   (reproduced). Frozen point totals are `numeric(7,1)` and overflow at 1 000 000 points
   (reproduced, error 22003). Completion copies family arrays as it appends, under the
@@ -1516,3 +1519,15 @@ WS-236 to WS-239):
   the backlog" failed at its second keyboard pick-up in WI-238's full runs (17/17 alone,
   green in CI), and `scripts/docs-index.test.ts` hit its 5 s timeout under load (WS-237,
   WS-238; 13/13 alone). Run.
+
+From WI-240 (sprints of thousands of tasks, 2026-12-13; the "Follow-ups" of WS-240):
+
+- An open board that receives thousands of live events at once (a start or completion of a
+  sprint of thousands of tasks) was left out of WI-240 by the owner's decision: for the
+  scale track. Read, not run.
+- WS-240 retro: running the new tests on `main` before the code caught a wrong fact in the
+  approved spec (a start writes one history entry per task, not two). Writing each test's
+  expected parameter count into the test plan ("binds N parameters on `main`") would catch
+  it while drafting. Not run.
+- Flaky under load: `project-frame.test.tsx` "removes the open project view…" hit its
+  timeout once during WI-240's full local gate (green alone and in CI). Run.
