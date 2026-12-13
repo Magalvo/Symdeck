@@ -1,6 +1,6 @@
 # WS-241 — The task page shows its newest reads
 
-- Status: Approved (within WT-34)
+- Status: Done (approved within WT-34 on 2026-12-13; done on 2026-12-13)
 - Work-item: [WI-241](../work-items/WI-241-task-page-newest-reads.md)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md),
   [0003](../canonical/0003-task-management.md)
@@ -158,4 +158,32 @@ Answered, not changed:
 
 ## Implementation record
 
+- **Reproduced first:** tests 3 to 8 failed on `main` (`b21861f` content, commit `864fc828`):
+  the older activity answer shown, the comment removed, page 1 read again after an event, "No
+  comments yet." with a page left, the older sprint options, the Viewer's old sprint name.
+- **Red:** `864fc828`, 8 failing (tests 1 to 8; tests 1 and 2 as missing functions). Test 9
+  failed on `6969018c` before the version check of `cb6edb6f`.
+- **Existing tests changed:** none.
+- **Quality gate:**
+  - `6969018c`: `pnpm check` passed. `pnpm test` had 5 failures in `people-page`,
+    `sprint-start-complete` and `sprint-families`, files this item does not touch, while
+    another worktree's gate ran against the same PostgreSQL; the three files pass alone.
+  - `cb6edb6f` on `main` (`21b0314`): `pnpm check` passed. `pnpm test` 4602 of 4603, and
+    `scripts/agent-skills.test.ts` test 3 timed out at 5 s (file reads), and passes alone.
+    `pnpm test:e2e` 195 of 196: the WS-092 settings journey failed on `read ECONNRESET` from the test server, and its file passes alone (3 of 3).
+
 ## Follow-ups
+
+From `/retro` (read, not run):
+
+- **Two gates share one database.** Two worktrees running `pnpm test` at once against the local
+  PostgreSQL fail each other's integration tests (5 here), and each session has to tell them
+  apart by hand. A lock taken by the gate scripts (or a database per worktree from
+  `bootstrap`) would make it a check, not a memory.
+- **`hold` in `src/components/fake-api.ts` is keyed by URL.** Two held reads of the same URL work
+  only if the second `hold` is set before its request and the first is released after it; the
+  first release deletes the key the second set. A queue of holds per key, or a sentence in
+  its comment, would save the next race test that reasoning.
+- **The activity's cursor is a position.** That a read from a page's cursor brings that page
+  and everything newer is found only in the service's SQL; a sentence on `listActivity` in
+  `src/components/task/api.ts` would point at it.
