@@ -1,6 +1,6 @@
 # WT-34 — Newer reads win
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-13)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md)
 - Source: the follow-up triage of 2026-12-12 (findings A1, N8 and A10 of the audits of
   2026-11-28 and 2026-11-30, the activity's follow-up, and the follow-ups of WS-163 and
