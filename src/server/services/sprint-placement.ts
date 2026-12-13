@@ -403,7 +403,7 @@ async function writePlaces(
 
 /** Records the `moved`, then the `field_changed` on `sprintId`, entries of many tasks. */
 async function recordPlaceChanges(
-  executor: Pick<Database, "insert">,
+  executor: Executor,
   actor: Actor,
   changes: readonly {
     taskId: string;
@@ -525,7 +525,11 @@ export async function placeCompletedSprintTasks(
   const members = new Map<string, SprintTaskRow[]>();
   for (const row of rows) {
     const head = headOf(row);
-    if (!row.deleted && head !== row) members.set(head.id, [...(members.get(head.id) ?? []), row]);
+    if (row.deleted || head === row) continue;
+    // Appends in place: copying the list for each sub-task is quadratic in a big family.
+    const family = members.get(head.id);
+    if (family) family.push(row);
+    else members.set(head.id, [row]);
   }
   const leaving: SprintTaskRow[] = [];
   for (const row of rows) {
