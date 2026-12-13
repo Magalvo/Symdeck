@@ -96,9 +96,8 @@ PostgreSQL's numeric overflow (22003). Test 5 passes on `main` and guards the ne
 ## Deviations
 
 The fix is as decided; only the test plan's sizes changed, because two of its facts were wrong.
-The test plan above is corrected. **The owner should confirm deviation 1's reading of WI-240
-criterion 1**, whose approved wording ("6 000 tasks", "`moved` and sprint history entries") is
-left as it was.
+The test plan above is corrected. The owner accepted deviation 1 on 2026-12-13, and WI-240's
+criterion 1 now reads 11 000 tasks, each with its `moved` entry.
 
 1. **A start writes one entry per task, not two** (found by Red). Starting a sprint does not
    change its tasks' sprint, so `placeChangeEvents` gives only `moved`, as for a small sprint
@@ -157,8 +156,6 @@ with ordinality ... order by n` (the `rows from` form is needed: a column defini
 
 - **An open board receiving thousands of live events at once** (approach 6): not in scope,
   for the scale track.
-- **WI-240 criterion 1's wording** says a start writes "`moved` and sprint history entries"
-  for 6 000 tasks: the owner to confirm deviation 1, and the wording to be corrected if so.
 - Retro: running the new tests on `main` before the code caught a wrong fact in an approved
   spec (deviation 1). Writing the expected parameter count per test into the test plan
   ("binds N parameters on `main`") would catch it while drafting. Not run.

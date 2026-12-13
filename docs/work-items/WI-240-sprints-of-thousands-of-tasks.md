@@ -7,14 +7,15 @@
 
 ## What to build
 
-Starting or completing a sprint of about 5 500 tasks or more fails and changes nothing, and a
+Starting a sprint of about 11 000 tasks or more, or completing one of about 5 500 or more,
+fails and changes nothing, and a
 sprint whose frozen points reach 1 000 000 cannot be completed. After this item, a sprint of
 thousands of tasks starts and completes like a small one.
 
 ## Acceptance criteria
 
-- [ ] Starting a sprint of 6 000 tasks succeeds: every task is on the board, each with its
-      `moved` and sprint history entries, in the order of a small sprint's.
+- [ ] Starting a sprint of 11 000 tasks succeeds: every task is on the board, each with its
+      `moved` history entry, in the order of a small sprint's.
 - [ ] Completing a sprint of 6 000 unfinished tasks succeeds: every task leaves for the target,
       each with its history entries, and the sprint's frozen totals count them all.
 - [ ] Every change of those starts and completions is published as a live event, in order, as
