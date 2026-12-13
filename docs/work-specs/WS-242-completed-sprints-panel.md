@@ -1,6 +1,6 @@
 # WS-242 — The completed-sprints panel follows the person
 
-- Status: Approved (within WT-34, on 2026-12-13)
+- Status: Done (approved within WT-34 on 2026-12-13; done on 2026-12-13)
 - Work-item: [WI-242](../work-items/WI-242-completed-sprints-panel.md)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md),
   [0003](../canonical/0003-task-management.md)
@@ -112,6 +112,25 @@ reconnect follow WS-241 and doc 0002 section 4.
   (test 6b). Answered: every `sprint.changed` reads again with no version check, since the
   panel keeps no version of its own and the event does not say a sprint completed (doc 0002
   section 4 compares versions for what a screen holds; section 2 above).
-- **Quality gate:** see below.
+- **Quality gate:**
+  - `1c1b4882` on `main` (`c508c02`): `pnpm check` passed; `pnpm test` 4616 of 4616.
+  - `88c15174` on `main` (`c508c02`): `pnpm check` passed. `pnpm test` 4617 of 4618: the
+    WS-117 activity test "reads the backlog, deletion, restore, a repeated report and a
+    deleted label" found `created` where it expected `reported_again` (two events of one
+    instant in another order); its file passes alone (10 of 10). `pnpm test:e2e` 195 of 196:
+    the WS-136 dark-mode journey of a page with links failed a visibility wait; its file
+    passes alone (47 of 47). Neither touches the panel.
 
 ## Follow-ups
+
+From `/retro` (read, not run):
+
+- **"The latest handlers" means the last committed render's.** `useProjectEventListener`
+  (`src/components/projects/project-events.tsx`) says "the latest ones are called", but it
+  takes them in an effect, so a handler that checks state misses a change made in the same
+  batch as the event (deviation 2). The review found it, not the implementation. A sentence on
+  that comment ("read state a close must stop from a ref") would save the next live panel the
+  race.
+- **WS-241's follow-up on `hold` held.** Two holds of one URL, the second set before its
+  request and the first released after it, gave every out-of-order test here; the queue it
+  proposes would still make the reasoning unnecessary.
