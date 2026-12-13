@@ -24,6 +24,7 @@ import {
 import { PlusIcon } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 
+import { DragAreaGone } from "@/components/board/drag-area-gone";
 import { measureDroppable } from "@/components/board/measure";
 import { NewTaskDialog } from "@/components/board/new-task-dialog";
 import { FilterFailed } from "@/components/filters/filter-failed";
@@ -220,10 +221,16 @@ export function Backlog({
     hold(false);
   }
 
-  function onDragCancel(event: DragCancelEvent) {
+  // The list went away during a drag (it turned read-only or empty, or the backlog failed to
+  // load): the drag ends as a cancel does, without giving the focus back (WS-238).
+  const endInterrupted = useCallback(() => {
     setActiveId(null);
-    keepFocus(event);
     hold(false);
+  }, [hold]);
+
+  function onDragCancel(event: DragCancelEvent) {
+    keepFocus(event);
+    endInterrupted();
   }
 
   const announcements: Announcements = {
@@ -266,6 +273,7 @@ export function Backlog({
         onDragEnd={onDragEnd}
         onDragCancel={onDragCancel}
       >
+        <DragAreaGone onGone={endInterrupted} />
         <SortableContext
           items={tasks.map((task) => task.id)}
           strategy={verticalListSortingStrategy}

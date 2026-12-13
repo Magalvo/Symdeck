@@ -192,6 +192,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- A keyboard drag on the board or the backlog that ends without a drop, because the page
+  failed to load, the sprint was completed, the project was archived or a filter left no
+  task, no longer keeps live updates waiting until Escape: the page shows them at once
+  (WI-238).
 - A board or backlog filter whose tasks could not be read shows no cards, says the filter
   could not be applied, and offers Retry; it no longer keeps the previous filter's cards or
   stays loading. Cards are shown only for the filter that found them (WI-236).

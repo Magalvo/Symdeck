@@ -41,6 +41,7 @@ import type { Sprint } from "@/lib/schemas/sprints";
 
 import { type ShowEarlier, SortableColumn, StaticColumn } from "./board-column";
 import { boardCollision } from "./collision";
+import { DragAreaGone } from "./drag-area-gone";
 import { ColumnsMenu, shownColumns, useHiddenColumns } from "./hidden-columns";
 import { measureDroppable } from "./measure";
 import {
@@ -138,13 +139,6 @@ export function Board({
   // sprint, no filter bar or columns to add tasks to (WS-237).
   const sprintsFailed = sprintsOn && sprints.phase === "error";
   const noTaskBoard = noSprint || sprintsFailed;
-  // Cards that go away during a drag (the board is no longer writable) never end it.
-  useEffect(
-    () => () => {
-      hold(false);
-    },
-    [hold, writable],
-  );
   const boardRegion = useRef<HTMLDivElement>(null);
   const [completing, setCompleting] = useState<{
     sprint: Sprint;
@@ -244,6 +238,18 @@ export function Board({
     setPreviewState(next);
   }
 
+  // The board's drag area went away during a drag (the board turned read-only, failed to
+  // load or lost its sprint, or a completion made here mounted it anew by `dragAreaKey`):
+  // the drag ends as a cancel does, without giving the focus back (WS-238). It keeps its
+  // identity, so it sets the preview's ref and state itself rather than calling `setPreview`.
+  const [dragAreaKey, setDragAreaKey] = useState(0);
+  const endInterrupted = useCallback(() => {
+    previewRef.current = null;
+    setPreviewState(null);
+    setActiveId(null);
+    hold(false);
+  }, [hold]);
+
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
@@ -336,10 +342,8 @@ export function Board({
   }
 
   function onDragCancel(event: DragCancelEvent) {
-    setPreview(null);
-    setActiveId(null);
     keepFocus(event);
-    hold(false);
+    endInterrupted();
   }
 
   /**
@@ -488,6 +492,7 @@ export function Board({
         >
           {writable ? (
             <DndContext
+              key={dragAreaKey}
               id={dndId}
               sensors={sensors}
               collisionDetection={collisionDetection}
@@ -501,6 +506,7 @@ export function Board({
               onDragEnd={onDragEnd}
               onDragCancel={onDragCancel}
             >
+              <DragAreaGone onGone={endInterrupted} />
               {drawnColumns.map((column) => (
                 <SortableColumn
                   key={column.id}
@@ -578,6 +584,8 @@ export function Board({
           }}
           onCompleted={(text) => {
             setMessage(text);
+            // The sprint's cards leave the board: a drag of one ends (WS-238).
+            setDragAreaKey((key) => key + 1);
             void sprints.reload();
             void reload();
           }}
