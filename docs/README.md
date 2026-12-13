@@ -152,6 +152,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-32](work-tracks/WT-32-board-presence.md)                    | Presence on boards                                      |
 | [WT-33](work-tracks/WT-33-failures-say-what-happened.md)        | Failures say what happened                              |
 | [WT-34](work-tracks/WT-34-newer-reads-win.md)                   | Newer reads win                                         |
+| [WT-35](work-tracks/WT-35-safe-upgrade.md)                      | A safe upgrade                                          |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -404,6 +405,9 @@ operations (doc 0006), are done.
 | [WI-241](work-items/WI-241-task-page-newest-reads.md)           | The task page shows its newest reads                              | [WS-241](work-specs/WS-241-task-page-newest-reads.md)           |
 | [WI-242](work-items/WI-242-completed-sprints-panel.md)          | The completed-sprints panel follows the person                    | [WS-242](work-specs/WS-242-completed-sprints-panel.md)          |
 | [WI-243](work-items/WI-243-project-and-live-sync-reads.md)      | Project settings and live sync apply only newer states            | [WS-243](work-specs/WS-243-project-and-live-sync-reads.md)      |
+| [WI-244](work-items/WI-244-upgrade-guide-safe-paths.md)         | The upgrade guide migrates only when asked to                     | [WS-244](work-specs/WS-244-upgrade-guide-safe-paths.md)         |
+| [WI-245](work-items/WI-245-health-probe-leaves-no-query.md)     | A health probe leaves no query behind                             | [WS-245](work-specs/WS-245-health-probe-leaves-no-query.md)     |
+| [WI-246](work-items/WI-246-revoke-create-on-public.md)          | The runtime role cannot create in `public`                        | [WS-246](work-specs/WS-246-revoke-create-on-public.md)          |
 
 ## Follow-ups
 
