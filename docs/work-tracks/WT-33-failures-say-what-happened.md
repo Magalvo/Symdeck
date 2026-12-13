@@ -1,6 +1,6 @@
 # WT-33 — Failures say what happened
 
-- Status: Approved (approved by the owner on 2026-12-12)
+- Status: Done (2026-12-13, WI-236 to WI-239; approved by the owner on 2026-12-12)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0010](../canonical/0010-interface-language.md)
 - Source: the follow-up triage of 2026-12-12 (findings A6, N4, N5, N7 and N9 of the audits
   of 2026-11-28 and 2026-11-30, and WI-204's follow-up), confirmed on `main` (`c941a6b`)
@@ -103,5 +103,5 @@ only data that matches the request, and leaves nothing held after an interrupted
 
 ## Exit criteria
 
-- [ ] Each failure named in "Problem" shows a notice and a way forward, and no screen shows
+- [x] Each failure named in "Problem" shows a notice and a way forward, and no screen shows
       data for a request other than the one the person made.

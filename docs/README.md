@@ -36,9 +36,8 @@ an index commit when a work-track is approved or done, or when what comes next c
   and WT-14 (app tour, approved on 2026-12-01), which follows the audit work that changes
   the screens shown in the tour.
 - **Also for the owner to choose:** the follow-ups triaged on 2026-12-12 (`/triage`, all of
-  [Follow-ups](#follow-ups)), proposed as work-items in this order: failures that show
-  nothing (A6, N4, N5, N7, N9 and WI-204's pages; needs the owner's choice for a failed
-  filter); sprints of thousands of tasks (reproduced rollback; a migration); dialogs'
+  [Follow-ups](#follow-ups)), proposed as work-items in this order (the first, failures
+  that show nothing, became WT-33 and is done): sprints of thousands of tasks (reproduced rollback; a migration); dialogs'
   focus, reduced motion and "Set parent"'s target size; older reads that replace newer ones
   (A1, N8, A10, the activity, WS-163, WS-235); the known flaky tests (`live-board`'s 2 s
   polls, `search-flow`'s sort, `settle()`, the epics loading test, bug reports in one
@@ -49,7 +48,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WI-235 (a save is not announced as someone else's change, from WI-227's
+- **Done:** WT-33 (failures say what happened, WI-236 to WI-239, 2026-12-13, from the
+  follow-up triage of 2026-12-12: A6, N4, N5, N7, N9 and WI-204's pages; the owner chose
+  that a failed filter empties the list and offers Retry). WI-235 (a save is not announced as someone else's change, from WI-227's
   follow-ups, 2026-12-12; the owner accepted that a change heard during a successful save
   is shown, not announced). WT-30 (personal board column visibility, WI-227, 2026-12-12; the owner
   accepted that a Viewer may hide columns for themselves). WI-234 (a failed MCP start-up
@@ -1490,3 +1491,27 @@ From WI-235 (a save is not announced as someone else's change, 2026-12-12; WS-23
   wrapper: a candidate for a shared hook through `/improve-codebase-architecture`. Read.
 - If `tests/e2e/projects.spec.ts:38` still fails in CI after WI-235, that is a new
   follow-up with a second cause. Watch CI.
+
+From WT-33 (failures say what happened, WI-236 to WI-239, 2026-12-13; the "Follow-ups" of
+WS-236 to WS-239):
+
+- WS-236: under a failed filter each empty board column, and the empty backlog, still says
+  "No matching tasks", which reads oddly while the matches are not known
+  (`board-column.tsx`, the backlog's empty sentence). Read, not run.
+- WS-236: Retry on the failed-filter notice (`filter-failed.tsx`) gives no sign that it is
+  reading; a pending state on the button would say so. Read, not run.
+- WS-237: while a board's first sprints read is still loading, the board shows its columns
+  for a moment; WT-33 does not name it. Read, not run.
+- WS-238: when completing a sprint from the board answers "no longer active", the board's
+  read again still waits for the drag's end, like a completion by another person (WS-148
+  section 6). Read in the code, not run.
+- WS-239: screens outside WI-239's seven that show only their own sentence for any failure
+  were not surveyed. Read, not run.
+- WS-239 retro: the dry run before approval (which existing tests change sentence) caught
+  the one affected test before any code; WS-204 proposed keeping it in the work-spec
+  template's Risks section. Not run.
+- Flaky under parallel local gates: `live-board.spec.ts`'s 2 s polls failed again (WS-239,
+  "a task created through the API…"; 26/26 alone), `backlog.spec.ts:107` "fills and ranks
+  the backlog" failed at its second keyboard pick-up in WI-238's full runs (17/17 alone,
+  green in CI), and `scripts/docs-index.test.ts` hit its 5 s timeout under load (WS-237,
+  WS-238; 13/13 alone). Run.
