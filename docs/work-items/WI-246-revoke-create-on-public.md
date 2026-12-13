@@ -1,9 +1,9 @@
 # WI-246 — The runtime role cannot create in `public`
 
-- Status: Approved (with WT-35)
+- Status: Done (with WT-35, approved by the owner on 2026-12-13; done on 2026-12-13)
 - Work-track: [WT-35](../work-tracks/WT-35-safe-upgrade.md)
 - Depends on: none
-- Work-spec: WS-246 (during implementation)
+- Work-spec: [WS-246](../work-specs/WS-246-revoke-create-on-public.md)
 
 ## What to build
 
