@@ -255,6 +255,9 @@ line to "Unreleased"; a release moves that section under its version.
   session (WI-124, WI-125).
 - Every image the example install pulls, and the image's base, is pinned by digest
   (WI-126, WI-127).
+- The app's database role cannot create objects in the `public` schema on any PostgreSQL
+  version: a migration revokes `CREATE` there from every role, which PostgreSQL before 15
+  grants; the migrating role keeps its rights (WI-246).
 
 ## 1.0.0-rc.1
 

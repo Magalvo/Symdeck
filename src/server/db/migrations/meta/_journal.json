@@ -246,6 +246,13 @@
       "when": 1797126321120,
       "tag": "0034_widen_sprint_points",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797177165521,
+      "tag": "0035_revoke_create_on_public",
+      "breakpoints": true
     }
   ]
 }
