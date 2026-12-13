@@ -119,7 +119,10 @@ reload()`; a third would be the time to extract it. Test helper names and the re
   to the coordinator, as the template asks for a case that passes.
 - **Red:** `3ee565d9`, tests 1 to 4; tests 3 and 4 failed (2), tests 1 and 2 passed.
 - **Existing tests changed:** none.
-- **Quality gate:** recorded below as it runs.
+- **Quality gate:** on `0ec6d07f`, `check` failed on Prettier (this work-spec only;
+  typecheck and lint passed), so the tests did not run; formatted in `f67a4888`. On
+  `1b97dea3`, with `main` (`21b0314`) taken in: `check` passed, `test` 319 files and 4593
+  tests passed, `test:e2e` 196 passed. This line is the only change after that run.
 
 ## Follow-ups
 
