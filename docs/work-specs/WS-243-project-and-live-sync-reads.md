@@ -1,6 +1,6 @@
 # WS-243 — Project settings and live sync apply only newer states
 
-- Status: Approved (within WT-34)
+- Status: Done (approved within WT-34, the track approved by the owner on 2026-12-13; done on 2026-12-13)
 - Work-item: [WI-243](../work-items/WI-243-project-and-live-sync-reads.md)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md),
   [0003](../canonical/0003-task-management.md)
@@ -117,10 +117,10 @@ reload()`; a third would be the time to extract it. Test helper names and the re
   failed, showing "Their name" (version 5) over "Newest name" (version 6). WS-235's follow-up
   is closed by the frame's rule of WS-123; nothing in the forms changes. Raised in the report
   to the coordinator, as the template asks for a case that passes.
-- **Red:** the commit with tests 1 to 4; tests 3 and 4 failed (2), tests 1 and 2 passed.
+- **Red:** `3ee565d9`, tests 1 to 4; tests 3 and 4 failed (2), tests 1 and 2 passed.
 - **Existing tests changed:** none.
 - **Quality gate:** recorded below as it runs.
 
 ## Follow-ups
 
-None yet.
+None: the review's questions are answered in "Review", and nothing else was found.
