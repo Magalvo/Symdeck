@@ -1,6 +1,6 @@
 # WI-243 — Project settings and live sync apply only newer states
 
-- Status: Proposed
+- Status: Approved (with WT-34)
 - Work-track: [WT-34](../work-tracks/WT-34-newer-reads-win.md)
 - Depends on: none
 - Work-spec: WS-243 (during implementation)

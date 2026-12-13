@@ -1,6 +1,6 @@
 # WI-242 — The completed-sprints panel follows the person
 
-- Status: Proposed
+- Status: Approved (with WT-34)
 - Work-track: [WT-34](../work-tracks/WT-34-newer-reads-win.md)
 - Depends on: WI-241 (the shared guard for one-off reads)
 - Work-spec: WS-242 (during implementation)
