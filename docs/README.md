@@ -393,6 +393,7 @@ operations (doc 0006), are done.
 | [WI-237](work-items/WI-237-failed-sprints-read.md)              | A failed sprints read says so and adds nothing                    | [WS-237](work-specs/WS-237-failed-sprints-read.md)              |
 | [WI-238](work-items/WI-238-interrupted-keyboard-drag.md)        | An interrupted keyboard drag releases its hold                    | [WS-238](work-specs/WS-238-interrupted-keyboard-drag.md)        |
 | [WI-239](work-items/WI-239-problem-sentences-everywhere.md)     | Seven more screens say the problem in words                       | [WS-239](work-specs/WS-239-problem-sentences-everywhere.md)     |
+| [WI-240](work-items/WI-240-sprints-of-thousands-of-tasks.md)    | Sprints of thousands of tasks                                     | [WS-240](work-specs/WS-240-sprints-of-thousands-of-tasks.md)    |
 
 ## Follow-ups
 
@@ -886,7 +887,7 @@ G unless marked:
   opposite). WI-148 answered the part of N4 for a later sprints read. Owner decision: a
   failed filter empties the list with Retry (recommended), or keeps the old one with a
   notice.
-- **Sprints of thousands of tasks.** A start or a completion that moves about 5 600 tasks
+- **Sprints of thousands of tasks** (triaged as WI-240, 2026-12-13). A start or a completion that moves about 5 600 tasks
   exceeds the driver's 65 534 bound parameters in one history insert and rolls back
   (reproduced). Frozen point totals are `numeric(7,1)` and overflow at 1 000 000 points
   (reproduced, error 22003). Completion copies family arrays as it appends, under the
