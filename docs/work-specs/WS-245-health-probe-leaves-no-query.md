@@ -144,7 +144,14 @@ Criterion 4 is also held by the existing tests, kept: `route.test.ts` (status co
   3 files this item does not touch (`all-tasks`, bug reports, project access). Those files
   passed alone afterwards (214 tests). `test:e2e` had 6 failures, in live-board, sub-tasks
   and task-detail, which do not use the health check. The machine was under load from other
-  sessions' gates.
+  sessions' gates. On `6304119c`, with the machine idle: `check` passed, `test` 4623 passed,
+  `test:e2e` 196 passed. On `0ec69aeb`, with `main` (`adc3860`, WI-246) taken in: `check`
+  passed and `test` 4626 passed. `test:e2e` failed twice, 5 and then 7 tests, all waits of
+  5 s for a page to load: accessibility, links flow, projects. The failed tests passed when
+  run alone. `accessibility.spec.ts` was then run 3 times on `main` (`adc3860`), with 0, 0 and
+  1 failure (WS-129), and twice on this branch, with 1 and 3 failures, each time in different
+  tests. No page calls the health endpoint, so the change does not reach these tests.
+  Reported as flaky on this machine, not fixed here.
 
 ## Follow-ups
 
