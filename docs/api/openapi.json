@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Symdeck API",
-    "version": "1.0.0-rc.1",
+    "version": "1.0.0-rc.2",
     "description": "Symdeck is an open-source project management tool for human teams and AI agents. Agent authors: see docs/agents.md in the repository.",
     "license": {
       "name": "MIT",

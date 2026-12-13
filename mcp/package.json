@@ -1,6 +1,6 @@
 {
   "name": "@symdeck/mcp",
-  "version": "1.0.0-rc.1",
+  "version": "1.0.0-rc.2",
   "private": true,
   "license": "MIT",
   "description": "Symdeck as MCP tools for AI assistants: a stdio client of /api/v1 (doc 0005).",
