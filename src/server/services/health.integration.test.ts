@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { getDb } from "@/server/db/client";
 
-import { checkHealth } from "./health";
+import { checkHealth, type HealthProbeQueries, type HealthProbeTarget } from "./health";
 
 describe("checkHealth against PostgreSQL", () => {
   it("reports ok for the real test database", async () => {
@@ -35,11 +35,14 @@ describe("checkHealth against PostgreSQL", () => {
   it("logs a failed check without the query or the error's message (WS-042)", async () => {
     const marker = "MARKER-hunter2-MARKER";
     const logError = vi.fn<(message: string) => void>();
-    const failing = {
-      execute: () =>
-        Promise.reject(
-          Object.assign(new Error(`Failed query: select 1 -- ${marker}`), { code: "57P01" }),
-        ),
+    const failing: HealthProbeTarget = {
+      transaction: (run) =>
+        run({
+          execute: () =>
+            Promise.reject(
+              Object.assign(new Error(`Failed query: select 1 -- ${marker}`), { code: "57P01" }),
+            ),
+        }),
     };
 
     const result = await checkHealth(failing, { logError });
@@ -61,7 +64,7 @@ describe("checkHealth against PostgreSQL", () => {
         : query;
     const holding = {
       execute: (query: SQL) => db.execute(hold(query)),
-      transaction: <T>(run: (tx: { execute(query: SQL): PromiseLike<unknown> }) => Promise<T>) =>
+      transaction: <T>(run: (tx: HealthProbeQueries) => Promise<T>) =>
         db.transaction((tx) => run({ execute: (query: SQL) => tx.execute(hold(query)) })),
     };
     // The marker is a parameter here, so this query's own text never matches it.
