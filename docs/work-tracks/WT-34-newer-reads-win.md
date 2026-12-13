@@ -1,6 +1,6 @@
 # WT-34 — Newer reads win
 
-- Status: Approved (approved by the owner on 2026-12-13)
+- Status: Done (2026-12-13, WI-241 to WI-243; approved by the owner on 2026-12-13)
 - Canonical docs: [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md)
 - Source: the follow-up triage of 2026-12-12 (findings A1, N8 and A10 of the audits of
   2026-11-28 and 2026-11-30, the activity's follow-up, and the follow-ups of WS-163 and
@@ -111,5 +111,7 @@ event changed. A closed panel stays closed, and a gone view starts nothing.
 
 ## Exit criteria
 
-- [ ] Each race named in "Problem" has a test that failed on `main` and passes, and no screen
-      named there applies an answer older than what it shows.
+- [x] Each race named in "Problem" has a test that failed on `main` and passes, and no screen
+      named there applies an answer older than what it shows. (WS-243 deviation 1, accepted by
+      the owner: the settings-form race did not exist; its two tests passed on `main` and
+      were seen failing with the frame's version rule removed.)
