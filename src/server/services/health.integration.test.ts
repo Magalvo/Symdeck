@@ -7,6 +7,7 @@ import postgres from "postgres";
 import { describe, expect, it, vi } from "vitest";
 
 import { getDb } from "@/server/db/client";
+import { getEnv } from "@/server/env";
 
 import { checkHealth, type HealthProbeQueries, type HealthProbeTarget } from "./health";
 
@@ -101,6 +102,30 @@ describe("checkHealth against PostgreSQL", () => {
       );
     }
   }, 10_000);
+
+  it("leaves no statement timeout on the pooled connection after a probe (WS-245)", async () => {
+    // One connection, so the query after the probe runs where the probe ran.
+    const client = postgres(getEnv().DATABASE_URL, { max: 1 });
+    const db = drizzle({ client });
+
+    try {
+      const before = await db.execute<{ timeout: string }>(
+        sql`select current_setting('statement_timeout') as timeout`,
+      );
+      await expect(checkHealth(db, { timeoutMs: 1234 })).resolves.toEqual({
+        status: "ok",
+        database: "up",
+      });
+      const after = await db.execute<{ timeout: string }>(
+        sql`select current_setting('statement_timeout') as timeout`,
+      );
+
+      expect(after[0]?.timeout).toBe(before[0]?.timeout);
+      expect(after[0]?.timeout).not.toBe("1234ms");
+    } finally {
+      await client.end({ timeout: 1 });
+    }
+  });
 
   it("names a refused connection without the host, the user or the query", async () => {
     const client = postgres("postgres://opanel:opanel@127.0.0.1:1/opanel_test", {

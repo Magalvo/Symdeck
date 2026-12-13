@@ -33,7 +33,7 @@ class HealthCheckTimeoutError extends Error {
 type Outcome = { up: true } | { up: false; failure: string };
 
 /** The check each database target is waiting on, shared by the probes that arrive meanwhile. */
-const pending = new WeakMap<HealthProbeTarget, Promise<Outcome>>();
+const inFlight = new WeakMap<HealthProbeTarget, Promise<Outcome>>();
 
 async function probe(db: HealthProbeTarget, timeoutMs: number): Promise<Outcome> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -43,14 +43,13 @@ async function probe(db: HealthProbeTarget, timeoutMs: number): Promise<Outcome>
     }, timeoutMs);
   });
 
-  // The database ends the query at the deadline (WS-245): the timeout is local to this
-  // transaction, so it never reaches another query on the pooled connection.
-  const query = db.transaction(async (tx) => {
-    await tx.execute(sql`select set_config('statement_timeout', ${String(timeoutMs)}, true)`);
-    await tx.execute(sql`select 1`);
-  });
-
   try {
+    // The database ends the query at the deadline (WS-245): the timeout is local to this
+    // transaction, so it never reaches another query on the pooled connection.
+    const query = db.transaction(async (tx) => {
+      await tx.execute(sql`select set_config('statement_timeout', ${String(timeoutMs)}, true)`);
+      await tx.execute(sql`select 1`);
+    });
     await Promise.race([query, timeout]);
     return { up: true };
   } catch (error) {
@@ -63,19 +62,19 @@ async function probe(db: HealthProbeTarget, timeoutMs: number): Promise<Outcome>
 
 /**
  * Reports whether the database answers a trivial query in time. A probe that starts while
- * another is still waiting shares that one's answer rather than sending another query.
- * Never throws: every failure becomes a "degraded" result.
+ * another is still waiting shares that one's answer, and so that one's deadline, rather than
+ * sending another query. Never throws: every failure becomes a "degraded" result.
  */
 export async function checkHealth(
   db: HealthProbeTarget,
   { timeoutMs = DEFAULT_TIMEOUT_MS, logError = console.error }: CheckHealthOptions = {},
 ): Promise<HealthResponse> {
-  let check = pending.get(db);
+  let check = inFlight.get(db);
   if (check === undefined) {
     check = probe(db, timeoutMs).finally(() => {
-      pending.delete(db);
+      inFlight.delete(db);
     });
-    pending.set(db, check);
+    inFlight.set(db, check);
   }
 
   const outcome = await check;
