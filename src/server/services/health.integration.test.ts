@@ -1,3 +1,7 @@
+import { randomUUID } from "node:crypto";
+
+import { type SQL, sql } from "drizzle-orm";
+import { PgDialect } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { describe, expect, it, vi } from "vitest";
@@ -45,6 +49,55 @@ describe("checkHealth against PostgreSQL", () => {
       "Health check failed: database unreachable (Error code=57P01)",
     );
   });
+
+  it("a query held past the deadline is ended by the database (WS-245)", async () => {
+    const db = getDb();
+    const marker = `ws245_${randomUUID().replaceAll("-", "")}`;
+    const dialect = new PgDialect();
+    // The probe's own query, replaced on the same connection by one that holds it.
+    const hold = (query: SQL): SQL =>
+      dialect.sqlToQuery(query).sql === "select 1"
+        ? sql.raw(`select pg_sleep(10) /* ${marker} */`)
+        : query;
+    const holding = {
+      execute: (query: SQL) => db.execute(hold(query)),
+      transaction: <T>(run: (tx: { execute(query: SQL): PromiseLike<unknown> }) => Promise<T>) =>
+        db.transaction((tx) => run({ execute: (query: SQL) => tx.execute(hold(query)) })),
+    };
+    // The marker is a parameter here, so this query's own text never matches it.
+    const heldQueries = async (): Promise<number> => {
+      const rows = await db.execute<{ held: number }>(
+        sql`select count(*)::int as held from pg_stat_activity
+            where state = 'active' and pid <> pg_backend_pid()
+              and query like '%' || ${marker} || '%'`,
+      );
+      return rows[0]?.held ?? 0;
+    };
+    const waitFor = async (expected: number, withinMs: number): Promise<number> => {
+      const until = Date.now() + withinMs;
+      let held = await heldQueries();
+      while (held !== expected && Date.now() < until) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        held = await heldQueries();
+      }
+      return held;
+    };
+    const logError = vi.fn<(message: string) => void>();
+
+    try {
+      const probe = checkHealth(holding, { timeoutMs: 1000, logError });
+      expect(await waitFor(1, 1000)).toBe(1);
+
+      expect(await probe).toEqual({ status: "degraded", database: "down" });
+      expect(logError).toHaveBeenCalledOnce();
+      expect(await waitFor(0, 3000)).toBe(0);
+    } finally {
+      await db.execute(
+        sql`select pg_cancel_backend(pid) from pg_stat_activity
+            where pid <> pg_backend_pid() and query like '%' || ${marker} || '%'`,
+      );
+    }
+  }, 10_000);
 
   it("names a refused connection without the host, the user or the query", async () => {
     const client = postgres("postgres://opanel:opanel@127.0.0.1:1/opanel_test", {
