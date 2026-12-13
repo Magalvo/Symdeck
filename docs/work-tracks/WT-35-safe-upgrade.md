@@ -1,6 +1,6 @@
 # WT-35 — A safe upgrade
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-13)
 - Canonical docs: [0006](../canonical/0006-operations.md), [0007](../canonical/0007-releases-and-versioning.md)
 - Source: the follow-up triage of 2026-12-12 (operations hardening: B13, `run --rm
 --no-deps`, the upgrade guide's missing case, and the health probe of "Activity and

@@ -1,6 +1,6 @@
 # WI-244 — The upgrade guide migrates only when asked to
 
-- Status: Proposed
+- Status: Approved (with WT-35)
 - Work-track: [WT-35](../work-tracks/WT-35-safe-upgrade.md)
 - Depends on: none
 - Work-spec: WS-244 (during implementation)
