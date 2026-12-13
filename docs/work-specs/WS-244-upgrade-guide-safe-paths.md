@@ -1,6 +1,6 @@
 # WS-244 — The upgrade guide migrates only when asked to
 
-- Status: Approved (within WT-35)
+- Status: Done (approved within WT-35 on 2026-12-13; done on 2026-12-13)
 - Work-item: [WI-244](../work-items/WI-244-upgrade-guide-safe-paths.md)
 - Canonical docs: [0006](../canonical/0006-operations.md)
 
@@ -124,11 +124,20 @@ rehearsal fails at the first forgotten run for the right reason.
   of its own copy.
 - **Quality gate:** `pnpm check` passed at `efc0ff3`. `pnpm test` at `deff175`: 4620 of
   4621; the one failure, `scripts/docs-index.test.ts` "lists every doc once", took 6.8 s
-  against a 5 s limit while the machine was loaded, and passed alone in 1.2 s. GATE_PENDING
+  against a 5 s limit while the machine was loaded, and passed alone in 1.2 s.
+  With `main` taken in (`f66e2a2`, WI-246's migration 0035 included): `pnpm check` passed
+  once WS-244 itself was formatted; `pnpm test` 4624 of 4624; `pnpm test:e2e` 195 of 196,
+  the failure "a Member fills and ... moves a task to the board and back" (backlog), which
+  passed alone (5 of 5). An earlier full e2e run, at `deff175`, had one other failure, "a card
+  moved in one browser moves in the other", which passed alone (10 of 10). Neither spec
+  touches what this change does.
 - **Upgrade rehearsal:** red at `ce274ac` (above). Green at `deff175`: passed, clean. One
   run in between failed at the install because two runs collided on the same Compose
   project (a run started detached that the shell had not ended); the host's
-  `opanel-app:local` was given back by hand to the image it had. REHEARSAL_PENDING
+  `opanel-app:local` was given back by hand to the image it had. At `394d844` the never-started case
+  failed on a race of its own (the app's state read twice, `running` then `restarting`);
+  fixed in `ead097b` by reading it once in a loop, which then passed. With `main` taken in
+  (`f66e2a2`): passed, clean, upgrading through 0035.
 
 ### Code review
 
@@ -149,14 +158,14 @@ rehearsal fails at the first forgotten run for the right reason.
 
 Answered:
 
-- *Duplicated code between the failed-migrate, never-started and going-back cases.* Each
+- _Duplicated code between the failed-migrate, never-started and going-back cases._ Each
   case reads as the guide's steps in order, as WS-146's do; a helper would hide which
   blocks a case runs. Left as is.
-- *`forgotten_maintenance` requires "Deleted " while `recover-admin` may refuse.* The
+- _`forgotten_maintenance` requires "Deleted " while `recover-admin` may refuse._ The
   crontab line is the one that runs unattended during an upgrade: if a release's
   maintenance cannot run on the schema before it, the rehearsal should say so, and the
   guide's pause covers it. `recover-admin` is run by hand, after step 8.
-- *PAUSED is not restored when `forgotten_maintenance` fails.* `fail` exits the script.
+- _PAUSED is not restored when `forgotten_maintenance` fails._ `fail` exits the script.
 
 ## Follow-ups
 
