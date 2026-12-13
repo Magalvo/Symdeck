@@ -653,8 +653,14 @@ run upgrade-name
 forgotten_maintenance "the crontab line, after the image is named"
 run maintenance-run
 grep -q "Deleted " "${WORK}/out" || fail "the guide's maintenance command deleted nothing"
-run recover-admin
-grep -q "${URL}/accept#" "${WORK}/out" || fail "recover-admin printed no link"
+# The new version's code on the old schema may refuse (the guide says not to run it until
+# step 8): it must issue a link or say none was issued, and migrate nothing either way.
+if guide_block recover-admin; then
+  grep -q "${URL}/accept#" "${WORK}/out" || fail "recover-admin printed no link"
+else
+  grep -q "The link was not issued" "${WORK}/out" ||
+    fail "recover-admin failed for another reason: $(tail -3 "${WORK}/out")"
+fi
 [[ "$(migrations)" == "$OLD_MIGRATIONS" && "$(app_image)" == "$OLD_IMAGE_ID" ]] ||
   fail "a command after the image was named migrated: $(migrations) migrations"
 wait_healthy
