@@ -40,13 +40,13 @@ being asked for at all, so no request leaves a gone view.
 
 ## Files
 
-| Path                                                | Change                          |
-| --------------------------------------------------- | ------------------------------- |
-| `src/components/live-sync/live-sync.ts`             | modify: `apply`'s catch checks  |
-| `src/components/board/board-sync.ts`                | modify: `flushStale`'s catch    |
-| `src/components/board/board-sync.test.ts`           | modify: tests 3 and 4           |
-| `src/components/projects/project-settings.test.tsx` | modify: tests 1 and 2           |
-| `CHANGELOG.md`                                      | modify: the item's line         |
+| Path                                                | Change                         |
+| --------------------------------------------------- | ------------------------------ |
+| `src/components/live-sync/live-sync.ts`             | modify: `apply`'s catch checks |
+| `src/components/board/board-sync.ts`                | modify: `flushStale`'s catch   |
+| `src/components/board/board-sync.test.ts`           | modify: tests 3 and 4          |
+| `src/components/projects/project-settings.test.tsx` | modify: tests 1 and 2          |
+| `CHANGELOG.md`                                      | modify: the item's line        |
 
 ## Data model changes
 
@@ -69,12 +69,12 @@ None.
 
 ## Test plan (written first, in this order)
 
-| #   | Level | Test                                                                                                                                                   | Covers criterion |
-| --- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
-| 1   | unit  | `project-settings.test.tsx`, WS-243: "details: the read after the save answers last with an older version (test 1)": the frame's v6 stays shown       | AC 1             |
-| 2   | unit  | `project-settings.test.tsx`, WS-243: "triage: the read after the save answers last with an older version (test 2)": the frame's v6 stays shown        | AC 1             |
-| 3   | unit  | `board-sync.test.ts`, "boardSync: a gone view starts nothing (WS-243)": "starts no load when a placement read fails after the view is detached"       | AC 2             |
-| 4   | unit  | `board-sync.test.ts`, same describe: "starts no load when a flushed stale column read fails after the view is detached"                                | AC 3             |
+| #   | Level | Test                                                                                                                                            | Covers criterion |
+| --- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | unit  | `project-settings.test.tsx`, WS-243: "details: the read after the save answers last with an older version (test 1)": the frame's v6 stays shown | AC 1             |
+| 2   | unit  | `project-settings.test.tsx`, WS-243: "triage: the read after the save answers last with an older version (test 2)": the frame's v6 stays shown  | AC 1             |
+| 3   | unit  | `board-sync.test.ts`, "boardSync: a gone view starts nothing (WS-243)": "starts no load when a placement read fails after the view is detached" | AC 2             |
+| 4   | unit  | `board-sync.test.ts`, same describe: "starts no load when a flushed stale column read fails after the view is detached"                         | AC 3             |
 
 ## Risks and open questions
 
@@ -84,7 +84,29 @@ None.
 
 ## Deviations
 
-None.
+1. **Tests 1 and 2 were not seen failing on `main`** (track, testing decisions: "Each race
+   has a test seen failing on `main` first"; the item's notes expected a bypass). No settings
+   path bypasses the frame's rule, so there was no race to reproduce; the brief for this item
+   said to record that rather than invent a fix. The tests were shown able to fail by
+   weakening the frame's rule (implementation record). No behaviour, scope or existing test
+   changes; reported to the coordinator for the owner.
+
+## Review
+
+`/code-review` against `origin/main`, both axes:
+
+- Standards: the CHANGELOG line named the settings half under "Fixed", though nothing changed
+  there for a user: **fixed**, only the board line stays. `flushStale` read `core.isAttached()`
+  beside `live.reload()`: **fixed**, `live.isAttached()`. The same two-line catch in the core
+  and the board (a `reloadIfAttached` on the core was suggested): **answered**, left as two
+  guards beside the reads they belong to, like the core's existing `if (isAttached()) await
+reload()`; a third would be the time to extract it. Test helper names and the repeated test
+  tail: left, as minor.
+- Spec: the approval chain: WT-34 and WI-243 were approved on `main` by PR #296 before this
+  branch merged it in. Tests 1 and 2 passing on `main`: deviation 1. Whether an event reaching
+  a detached core could reload through `columnChanged`: **answered**, read not run: the hook
+  removes its event listener on unmount (`project-events.tsx`, the `subscribe` cleanup), so no
+  event reaches a detached core.
 
 ## Implementation record
 
