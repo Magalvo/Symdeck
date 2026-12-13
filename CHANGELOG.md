@@ -192,6 +192,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Fixed
 
+- Starting or completing a sprint of thousands of tasks no longer fails and changes nothing,
+  and a sprint whose story points reach 1 000 000 can be completed. The upgrade widens the
+  sprints' frozen point totals, rewriting the `sprints` table once (WI-240).
 - A keyboard drag on the board or the backlog that ends without a drop, because the page
   failed to load, the sprint was completed, the project was archived or a filter left no
   task, no longer keeps live updates waiting until Escape: the page shows them at once
