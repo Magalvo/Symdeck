@@ -1,6 +1,6 @@
 # WS-210 — Remove attachments and preserve files through ticket restore
 
-- Status: Approved (approved by the owner on 2026-12-14)
+- Status: Done (2026-12-14, approved by the owner on 2026-12-14)
 - Work-item: [WI-210](../work-items/WI-210-remove-and-restore-attachments.md)
 - Work-track: [WT-26](../work-tracks/WT-26-ticket-attachments.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md),
@@ -91,3 +91,8 @@ download contracts keep their current shape.
   `tests/e2e/attachments.spec.ts`.
 
 ## Follow-ups
+
+- Retro: the changelog line was first inserted under every "### Added", including the
+  released candidates. `scripts/changelog.ts` checks section shape and does not check that
+  a work-item's new line appears only under Unreleased. A check for that would have caught
+  it.
