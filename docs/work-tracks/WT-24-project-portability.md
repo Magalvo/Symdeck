@@ -1,6 +1,6 @@
 # WT-24 — Project export and import
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-14, with attachments in the first export version)
 - Priority: High (1 of 9)
 - Canonical docs: [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0006](../canonical/0006-operations.md)
 - Product decisions: [PR #243](https://github.com/Magalvo/Symdeck/pull/243), decisions 1, 17–19, 27 and 28 in the [index](../README.md#follow-ups)

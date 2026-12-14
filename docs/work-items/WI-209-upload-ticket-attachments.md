@@ -1,6 +1,6 @@
 # WI-209 — Upload and download ticket attachments
 
-- Status: Proposed
+- Status: Approved (with WT-26)
 - Work-track: [WT-26](../work-tracks/WT-26-ticket-attachments.md)
 - Depends on: [WI-206](../work-items/WI-206-restricted-project-access.md)
 - Work-spec: WS-209 (during implementation)

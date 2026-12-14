@@ -1,6 +1,6 @@
 # WT-26 — Attachments on tickets
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-14, including the v1 scope change)
 - Priority: High (3 of 9)
 - Canonical docs: [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0006](../canonical/0006-operations.md)
 - Product decisions: [PR #243](https://github.com/Magalvo/Symdeck/pull/243), decisions 3, 21 and 30 in the [index](../README.md#follow-ups)
@@ -43,9 +43,8 @@ retained.
 - Trashing a ticket retains its files and counts them against quota. Explicit file removal frees
   quota and is not undone by restoring the ticket. Attribute attachment changes according to the
   existing task audit convention.
-- Attachments revisit the constitution's v1 scope. The owner must approve the corresponding
-  scope change before implementation. This track does not choose a storage provider or authorize
-  a new dependency.
+- Human ticket attachments are in v1. The work-spec proposes the storage design for owner
+  approval. Any new dependency follows the constitution's dependency rules.
 
 ## Testing decisions
 

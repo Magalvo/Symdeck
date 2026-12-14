@@ -164,7 +164,7 @@ Responses:
 reading logs. Only agents hold `reports:write`, so a person gets `403`; a person files a
 bug by creating a task of type `bug`.
 
-Evidence is text/JSON only in v1, size-capped. File attachments are out of v1.
+Agent-submitted evidence is text/JSON only in v1, with a size limit.
 
 ### Origin layers
 
@@ -285,8 +285,8 @@ Decided with the owner on 2026-11-12:
 2. **Agents testing Symdeck's own UI:** agents get no UI login. For dogfooding, the agent
    operator uses an ordinary human test account on a staging install for browser flows,
    and the agent token only for filing reports.
-3. **Attachments:** evidence is text/JSON only in v1. File attachments are a later
-   work-track.
+3. **Agent evidence:** text/JSON only in v1. People can attach files to tickets under
+   [WT-26](../work-tracks/WT-26-ticket-attachments.md).
 4. **Live board updates:** required in v1 so several members can work on a board at the
    same time. Design in canonical doc [0002](0002-realtime-sync.md).
 5. **Columns:** configurable per project, with one or more flagged as "done".
@@ -297,5 +297,5 @@ Decided with the owner on 2026-11-12:
 - Running, scheduling or hosting agents; any LLM call inside Symdeck.
 - Server-side classification of the origin layer.
 - Multi-organization tenancy, OAuth/SSO.
-- File attachments, notifications (email, webhooks).
+- Agent file uploads and notifications (email, webhooks).
 - A reference QA agent implementation (can become its own work-track later).
