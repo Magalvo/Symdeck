@@ -5,11 +5,13 @@ import { attachmentPageSchema, attachmentSchema } from "@/lib/schemas/attachment
 import { problemSchema } from "@/lib/schemas/problem";
 import { apiRequest, createTestAccount, signInCookie } from "@/server/auth/testing";
 import type * as serverEnv from "@/server/env";
+import type { ContractRoute } from "@/server/http/route";
 
 import { POST as createTask } from "../../../projects/[projectId]/tasks/route";
 import { POST as createProject } from "../../../projects/route";
 import { GET as activity } from "../activity/route";
 import { DELETE as trashTask } from "../route";
+import * as fileRoute from "./[fileId]/route";
 import { GET as download } from "./[fileId]/route";
 import { GET as list, POST as upload } from "./route";
 
@@ -219,4 +221,23 @@ it("attributes the actor and attachment in the task's activity", async () => {
     actor: { kind: "human", name: "Attachment editor" },
     newValue: { attachmentId: file.id, filename: "pixel.png" },
   });
+});
+
+it("removes one attachment, releases quota and refuses its old download URL", async () => {
+  const operation: { GET: ContractRoute; DELETE?: ContractRoute } = fileRoute;
+  const { editor, viewer } = await setup();
+  const file = await store(editor);
+  const target = `${path}/${file.id}`;
+  if (!operation.DELETE) throw new Error("The attachment removal route is missing.");
+
+  const removed = await operation.DELETE(apiRequest("DELETE", target, { cookie: editor }), {
+    params: Promise.resolve({ taskId, fileId: file.id }),
+  });
+  expect(removed.status).toBe(204);
+  const answer = await list(apiRequest("GET", path, { cookie: editor }), task);
+  expect(attachmentPageSchema.parse(await answer.json())).toMatchObject({
+    items: [],
+    quota: { usedBytes: 0 },
+  });
+  expect((await readFile(viewer, file.id)).status).toBe(404);
 });
