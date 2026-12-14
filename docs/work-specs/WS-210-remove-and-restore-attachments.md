@@ -72,8 +72,9 @@ download contracts keep their current shape.
 
 ## Implementation record
 
-- **Red:** removal, authorization, trash and restore, and task history were already failing
-  for the right reason (test commit `4249e69c`). The browser journey was written with them.
+- **Red:** `4249e69c` is the quota-release integration test, written before the implementation.
+  The reader, unrelated-file, repeat-removal, trash and restore, history, and browser tests
+  were committed with the implementation in `68a85fb0`. That history stays as committed.
 - **Green:** `DELETE` removes one file under the same exclusive project lock as upload,
   writes `attachment_removed` with the acting account, and leaves every other file in place
   through trash and restore.
@@ -84,5 +85,9 @@ download contracts keep their current shape.
 - **Quality gate:** `pnpm check` passed. `pnpm db:generate` reported no schema changes.
   `pnpm openapi:generate` matches the committed document. `pnpm test` passed 4656 tests in
   323 files. `pnpm test:e2e` passed 198.
+- **Review:** each attachment event has its own activity sentence. The browser journey
+  checks a reader's remaining file after restore, and both browser tests share one
+  sign-in and project setup. Rechecked with the activity sentence tests and
+  `tests/e2e/attachments.spec.ts`.
 
 ## Follow-ups

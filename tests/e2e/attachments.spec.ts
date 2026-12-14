@@ -1,16 +1,22 @@
 import { readFile } from "node:fs/promises";
 
+import type { Page } from "@playwright/test";
+
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { seedAccount } from "./seed";
 
-test("an editor sees quota, uploads an attachment and downloads its original contents", async ({
-  browser,
-  page,
-}) => {
-  const unique = crypto.randomUUID().slice(0, 7);
-  const email = `attachments-${unique}@example.com`;
-  const password = "an e2e attachments password, long enough";
+const password = "an e2e attachments password, long enough";
+
+async function signedInProject(
+  page: Page,
+  {
+    email,
+    key,
+    projectName,
+    taskTitle,
+  }: { email: string; key: string; projectName: string; taskTitle: string },
+) {
   await seedAccount({ email, password, role: "manager", name: "Attachment editor" });
   const headers = { Origin: E2E_BASE_URL };
   expect(
@@ -18,23 +24,35 @@ test("an editor sees quota, uploads an attachment and downloads its original con
       await page.request.post("/api/v1/auth/sign-in", { headers, data: { email, password } })
     ).status(),
   ).toBe(200);
-  const key = `F${unique.toUpperCase()}`;
   expect(
     (
-      await page.request.post("/api/v1/projects", {
-        headers,
-        data: { key, name: "Evidence project" },
-      })
+      await page.request.post("/api/v1/projects", { headers, data: { key, name: projectName } })
     ).status(),
   ).toBe(201);
   expect(
     (
       await page.request.post(`/api/v1/projects/${key}/tasks`, {
         headers,
-        data: { title: "Evidence" },
+        data: { title: taskTitle },
       })
     ).status(),
   ).toBe(201);
+  return headers;
+}
+
+test("an editor sees quota, uploads an attachment and downloads its original contents", async ({
+  browser,
+  page,
+}) => {
+  const unique = crypto.randomUUID().slice(0, 7);
+  const email = `attachments-${unique}@example.com`;
+  const key = `F${unique.toUpperCase()}`;
+  const headers = await signedInProject(page, {
+    email,
+    key,
+    projectName: "Evidence project",
+    taskTitle: "Evidence",
+  });
 
   await page.goto(`/projects/${key}/tasks/${key}-1`);
   const section = page.getByRole("region", { name: "Attachments" });
@@ -84,32 +102,18 @@ test("an editor sees quota, uploads an attachment and downloads its original con
 });
 
 test("an editor removes one attachment and restores the ticket with the other file intact", async ({
+  browser,
   page,
 }) => {
   const unique = crypto.randomUUID().slice(0, 7);
   const email = `attachment-removal-${unique}@example.com`;
-  const password = "an e2e attachments password, long enough";
-  const headers = { Origin: E2E_BASE_URL };
-  await seedAccount({ email, password, role: "manager", name: "Attachment editor" });
-  expect(
-    (
-      await page.request.post("/api/v1/auth/sign-in", { headers, data: { email, password } })
-    ).status(),
-  ).toBe(200);
   const key = `R${unique.toUpperCase()}`;
-  expect(
-    (
-      await page.request.post("/api/v1/projects", { headers, data: { key, name: "File recovery" } })
-    ).status(),
-  ).toBe(201);
-  expect(
-    (
-      await page.request.post(`/api/v1/projects/${key}/tasks`, {
-        headers,
-        data: { title: "Keep one document" },
-      })
-    ).status(),
-  ).toBe(201);
+  const headers = await signedInProject(page, {
+    email,
+    key,
+    projectName: "File recovery",
+    taskTitle: "Keep one document",
+  });
   const taskKey = `${key}-1`;
   for (const name of ["obsolete.txt", "retained.txt"]) {
     const response = await page.request.post(
@@ -147,4 +151,34 @@ test("an editor removes one attachment and restores the ticket with the other fi
   const download = page.waitForEvent("download");
   await kept.click();
   expect(await readFile(await (await download).path())).toEqual(Buffer.from("retained.txt"));
+
+  const readerEmail = `attachment-removal-reader-${unique}@example.com`;
+  await seedAccount({ email: readerEmail, password, role: "viewer", name: "Attachment reader" });
+  const reader = await browser.newContext({ baseURL: E2E_BASE_URL });
+  try {
+    expect(
+      (
+        await reader.request.post("/api/v1/auth/sign-in", {
+          headers,
+          data: { email: readerEmail, password },
+        })
+      ).status(),
+    ).toBe(200);
+    const readerPage = await reader.newPage();
+    await readerPage.goto(taskPath);
+    const readerSection = readerPage.getByRole("region", { name: "Attachments" });
+    const readable = readerSection.getByRole("button", { name: "retained.txt", exact: true });
+    await expect(readable).toBeVisible();
+    await expect(
+      readerSection.getByRole("button", { name: "obsolete.txt", exact: true }),
+    ).toHaveCount(0);
+    await expect(readerSection.getByRole("button", { name: "Remove retained.txt" })).toHaveCount(0);
+    const readerDownload = readerPage.waitForEvent("download");
+    await readable.click();
+    expect(await readFile(await (await readerDownload).path())).toEqual(
+      Buffer.from("retained.txt"),
+    );
+  } finally {
+    await reader.close();
+  }
 });

@@ -361,20 +361,17 @@ function what(reader: Reader, event: ActivityEvent): ReactNode {
         ? say("activity.reportedAgain.count", { count: parsed.data.occurrences })
         : say("activity.reportedAgain");
     }
-    case "attachment_added":
-    case "attachment_removed": {
-      const removed = event.type === "attachment_removed";
-      const parsed = z
-        .object({ filename: z.string() })
-        .safeParse(removed ? event.oldValue : event.newValue);
-      if (removed) {
-        return parsed.success
-          ? say("activity.attachmentRemoved", parsed.data)
-          : say("activity.attachmentRemoved.unknown");
-      }
+    case "attachment_added": {
+      const parsed = z.object({ filename: z.string() }).safeParse(event.newValue);
       return parsed.success
         ? say("activity.attachmentAdded", parsed.data)
         : say("activity.attachmentAdded.unknown");
+    }
+    case "attachment_removed": {
+      const parsed = z.object({ filename: z.string() }).safeParse(event.oldValue);
+      return parsed.success
+        ? say("activity.attachmentRemoved", parsed.data)
+        : say("activity.attachmentRemoved.unknown");
     }
     case "linked":
       return linkChange(reader, event.newValue, true);
