@@ -109,11 +109,16 @@ function sentence(text: string): string {
  * The `400` that `route()` answers for the request's shape (WS-158): each part it validates
  * may be invalid, and an operation that declares no query refuses any.
  */
-function invalidRequestResponse({ params, query, body }: RequestContract): ResponseContract {
+function invalidRequestResponse({
+  params,
+  query,
+  body,
+  binary,
+}: RequestContract): ResponseContract {
   const parts: string[] = [];
   if (params !== undefined) parts.push("the path");
   if (query !== undefined) parts.push("the query string");
-  if (body !== undefined) parts.push("the body");
+  if (body !== undefined || binary !== undefined) parts.push("the body");
 
   const invalid = `${listOf(parts)} is not valid`;
   let description: string;
@@ -141,7 +146,17 @@ function derivedRequestResponses(contract: EndpointContract): Record<number, Res
   const request = contract.request ?? {};
   return {
     400: invalidRequestResponse(request),
-    ...(request.body === undefined ? {} : { 413: PAYLOAD_TOO_LARGE, 415: UNSUPPORTED_MEDIA_TYPE }),
+    ...(request.binary !== undefined
+      ? {
+          413: { description: "The file exceeds the configured per-file limit.", problem: true },
+          415: {
+            description: "The media type is unsupported or does not match the file.",
+            problem: true,
+          },
+        }
+      : request.body === undefined
+        ? {}
+        : { 413: PAYLOAD_TOO_LARGE, 415: UNSUPPORTED_MEDIA_TYPE }),
   };
 }
 

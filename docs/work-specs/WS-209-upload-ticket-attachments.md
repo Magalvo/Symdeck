@@ -104,6 +104,29 @@ file limit, `415` for unsupported or mismatched content, and propose `409`
 
 ## Deviations
 
+- Quota is read while the project lock is held, before the task lock. The rejection is
+  returned after confirming the task is still live so a concurrent trash appears as
+  a missing task.
+- The upper configurable file limit follows the size of the Node string used by the
+  PostgreSQL driver to encode bytes as hexadecimal. The approved 10 MiB default applies.
+- The contract client now reads a declared binary response. The existing contract guard
+  continues to reject unknown success formats.
+
 ## Implementation record
+
+- **Red:** the API round-trip test failed because the attachment route was absent
+  (test commit `b9948bbb`). The browser test failed because the Attachments section
+  and quota were absent.
+- **Migration:** the generated foreign key initially preceded its supporting unique
+  index. Reordered the statements in the unreleased migration and reran it against
+  PostgreSQL. The round-trip returned the exact bytes.
+- **Review:** documented the list order and binary API exceptions, made JSON and binary
+  request variants exclusive, reused media-type parsing, and checked signatures against
+  the original bytes. Enforced file limits in the service, preserved file names, and added
+  browser coverage for the reader.
+- **Retro:** the first browser attempt exposed the Next.js workspace boundary with linked
+  dependencies. Installing the pinned dependencies inside the worktree let the existing
+  Playwright build validate the change. The migration test already detects the DDL ordering
+  failure. Neither needs an additional guardrail.
 
 ## Follow-ups

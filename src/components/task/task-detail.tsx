@@ -44,6 +44,7 @@ import { listTeamsContract, type TeamSummary } from "@/lib/schemas/teams";
 
 import { ActivitySection } from "./activity-section";
 import { listActivity } from "./api";
+import { AttachmentsSection } from "./attachments-section";
 import { BugSection } from "./bug-section";
 import { DetailsSection } from "./details-section";
 import { announceTaskChanged, announceTaskDeleted } from "./events";
@@ -99,6 +100,7 @@ export function TaskDetail({
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
   const [conflicts, setConflicts] = useState(0);
+  const [attachmentRevision, setAttachmentRevision] = useState(0);
   // Live (WS-049 section 3): unsaved edits in the form, the version saves stay based on
   // after someone else changed the task, and whether it was deleted meanwhile.
   const [dirty, setDirty] = useState(false);
@@ -674,7 +676,16 @@ export function TaskDetail({
               onFailure={failed}
             />
             <BugSection key={task.id} task={task} reports={data.reports} />
+            <AttachmentsSection
+              key={task.id}
+              taskId={task.id}
+              editable={editable}
+              onUploaded={() => {
+                setAttachmentRevision((revision) => revision + 1);
+              }}
+            />
             <ActivitySection
+              attachmentRevision={attachmentRevision}
               taskKey={task.key}
               taskId={task.id}
               initial={data.activity}

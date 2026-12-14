@@ -5,6 +5,16 @@
 // the activity is WI-185's.
 export const taskPage = {
   en: {
+    "taskPage.attachments.title": "Attachments",
+    "taskPage.attachments.fileTooLarge": "The file exceeds the per-file limit.",
+    "taskPage.attachments.quota": "{remaining} available of {limit}. Maximum per file {perFile}.",
+    "taskPage.attachments.upload": "Upload an attachment",
+    "taskPage.attachments.empty": "No attachments.",
+    "taskPage.attachments.more": "Show more attachments",
+    "taskPage.attachments.unsupported": "Choose a PNG, JPEG, GIF, WebP, PDF, TXT or CSV file.",
+    "taskPage.attachments.listFailed": "Could not load attachments.",
+    "taskPage.attachments.uploadFailed": "Could not upload the attachment.",
+    "taskPage.attachments.downloadFailed": "Could not download the attachment.",
     "taskPage.title": "Task",
     "taskPage.dialogTitle": "Task {key}",
     "taskPage.messages": "Task messages",
@@ -201,6 +211,18 @@ export const taskPage = {
     "taskPage.evidence.diagnosis": "Diagnosis",
   },
   "pt-PT": {
+    "taskPage.attachments.title": "Anexos",
+    "taskPage.attachments.fileTooLarge": "O ficheiro excede o limite por ficheiro.",
+    "taskPage.attachments.quota":
+      "{remaining} disponíveis de {limit}. Máximo por ficheiro {perFile}.",
+    "taskPage.attachments.upload": "Carregar um anexo",
+    "taskPage.attachments.empty": "Sem anexos.",
+    "taskPage.attachments.more": "Mostrar mais anexos",
+    "taskPage.attachments.unsupported":
+      "Escolhe um ficheiro PNG, JPEG, GIF, WebP, PDF, TXT ou CSV.",
+    "taskPage.attachments.listFailed": "Não foi possível carregar a lista de anexos.",
+    "taskPage.attachments.uploadFailed": "Não foi possível carregar o anexo.",
+    "taskPage.attachments.downloadFailed": "Não foi possível descarregar o anexo.",
     "taskPage.title": "Tarefa",
     "taskPage.dialogTitle": "Tarefa {key}",
     "taskPage.messages": "Mensagens da tarefa",

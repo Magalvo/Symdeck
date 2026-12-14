@@ -99,6 +99,7 @@ export const tasks = pgTable(
       "tasks_story_points_check",
       sql`${table.storyPoints} is null or (${table.storyPoints} between 0 and 999.5 and ${table.storyPoints} * 2 = trunc(${table.storyPoints} * 2))`,
     ),
+    uniqueIndex("tasks_id_project_idx").on(table.id, table.projectId),
     uniqueIndex("tasks_project_number_idx").on(table.projectId, table.number),
     uniqueIndex("tasks_column_position_idx").on(table.columnId, table.position),
     // The backlog's order; nulls are distinct, so the index above never sees it (WS-101).

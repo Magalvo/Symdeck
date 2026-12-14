@@ -77,12 +77,14 @@ async function attempt<Contract extends EndpointContract>(
   contract: Contract,
   input: ContractInput<Contract> | undefined,
 ): Promise<Outcome<SuccessOf<Contract>, ApiFailure>> {
-  const { method, path, body } = requestOf(contract, input);
+  const { method, path, body, binary } = requestOf(contract, input);
   const response = await fetch(
     path,
-    body === undefined
-      ? { method }
-      : { method, headers: { "Content-Type": "application/json" }, body },
+    binary !== undefined
+      ? { method, headers: { "Content-Type": binary.mediaType }, body: binary.body }
+      : body === undefined
+        ? { method }
+        : { method, headers: { "Content-Type": "application/json" }, body },
   );
   const answer = await answerOf(contract, response);
   return answer.outcome.ok

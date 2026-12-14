@@ -40,9 +40,10 @@ Agreed with the owner in WS-005: this doc is written at the start of WT-02.
 
 ## 3. Requests and responses
 
-- Bodies are JSON (`Content-Type: application/json`). A body-carrying request with another
-  content type is rejected with `415`. A JSON body larger than 512 KiB is rejected with
-  `413`, counted in bytes as it arrives, whatever `Content-Length` says (WS-044).
+- JSON operations accept `application/json` and reject bodies larger than 512 KiB (WS-044).
+  Attachment uploads accept the media types in their contract and have a configurable
+  limit (WS-209). For both, an unsupported media type returns `415`, and the server counts
+  bytes as they arrive to enforce the `413` limit.
 - Field names are `camelCase`. Enum values are lower `snake_case` strings (`in_progress`).
 - A successful response for one resource is the resource object itself, not wrapped in an
   envelope. This matches the bug report responses already defined in doc 0001.
@@ -85,13 +86,17 @@ Agreed with the owner in WS-005: this doc is written at the start of WT-02.
 | `403` | Valid credentials, but the actor lacks the permission or scope                |
 | `404` | The resource does not exist                                                   |
 | `409` | The request conflicts with current state (stale `version`, duplicate, ...)    |
-| `413` | The JSON request body is larger than 512 KiB (WS-044)                         |
+| `413` | The request exceeds its body limit (512 KiB for JSON)                         |
 | `415` | Unsupported request content type                                              |
 | `429` | Rate limited; `Retry-After` gives the wait in seconds                         |
 | `500` | Unexpected server error; no internal detail is returned                       |
 | `503` | Health endpoint only: the database is down (keeps its WS-005 body, unchanged) |
 
 Validation failures use `400`, not `422`, as already written in doc 0001.
+
+The attachment operations (WS-209) accept a raw binary upload with an allowlisted
+media type and a validated filename. The download sends the original bytes with
+an attachment disposition. The upload uses the configured per-file limit.
 
 ## 4. Errors
 
@@ -123,8 +128,8 @@ Base codes:
 | `403`  | `forbidden`              | The caller is not allowed to do this.                  |
 | `404`  | `not_found`              | The resource does not exist.                           |
 | `409`  | `conflict`               | A generic conflict when no more specific code applies. |
-| `413`  | `payload_too_large`      | The JSON body is larger than the budget.               |
-| `415`  | `unsupported_media_type` | The request body is not application/json.              |
+| `413`  | `payload_too_large`      | The request body is larger than the budget.            |
+| `415`  | `unsupported_media_type` | The request body has an unsupported media type.        |
 | `429`  | `rate_limited`           | Too many requests; retry after the stated seconds.     |
 | `500`  | `internal_error`         | An unexpected server error.                            |
 
@@ -148,6 +153,7 @@ Rules:
   | `409`  | `account_inactive`           | The person to assign or add is deactivated.                                              | WS-026         |
   | `409`  | `version_conflict`           | The entity changed since the `version` sent; `current` holds it as its `GET` returns it. | WS-027         |
   | `409`  | `project_key_taken`          | Another project has that key.                                                            | WS-028         |
+  | `409`  | `attachment_quota_exceeded`  | The file exceeds the remaining attachment quota of the project.                          | WS-209         |
   | `409`  | `project_archived`           | The project is archived, so read-only.                                                   | WS-028         |
   | `409`  | `last_done_column`           | The change would leave the project without a Done column.                                | WS-029         |
   | `409`  | `team_in_use`                | A task is assigned to the team.                                                          | WS-030         |

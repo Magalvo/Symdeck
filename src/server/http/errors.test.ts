@@ -148,6 +148,8 @@ function defaultError(code: ProblemCode): ApiError {
       return errors.lastDoneColumn();
     case "project_key_taken":
       return errors.projectKeyTaken();
+    case "attachment_quota_exceeded":
+      return errors.attachmentQuotaExceeded();
     case "project_archived":
       return errors.projectArchived();
     case "team_name_taken":

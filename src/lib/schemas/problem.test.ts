@@ -38,6 +38,7 @@ describe("problemSchema", () => {
       "account_inactive",
       "agent_disabled",
       "agent_name_taken",
+      "attachment_quota_exceeded",
       "column_not_empty",
       "conflict",
       "forbidden",

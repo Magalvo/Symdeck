@@ -125,10 +125,17 @@ function toResponse(
   return status === "429" ? { ...documented, headers: RETRY_AFTER } : documented;
 }
 
+function binaryContent(types: readonly string[]) {
+  return Object.fromEntries(
+    types.map((type) => [type, { schema: z.string().meta({ format: "binary" }) }]),
+  );
+}
+
 function toBody(response: ResponseContract, description: string): Responses[StatusCode] {
   if ("noContent" in response) {
     return { description };
   }
+  if ("binary" in response) return { description, content: binaryContent(response.binary.options) };
   if ("eventStream" in response) {
     return { description, content: { "text/event-stream": { schema: response.eventStream } } };
   }
@@ -164,7 +171,7 @@ function toOperation(contract: EndpointContract): Operation {
     responses[status as StatusCode] = toResponse(response, operation, status);
   }
 
-  const { params, query, body } = contract.request ?? {};
+  const { params, query, body, binary } = contract.request ?? {};
   const permission = contract.access.kind === "permission" ? contract.access.permission : undefined;
   const description = [
     contract.description,
@@ -194,9 +201,11 @@ function toOperation(contract: EndpointContract): Operation {
             ...(query === undefined ? {} : { query }),
           },
         }),
-    ...(body === undefined
-      ? {}
-      : { requestBody: { required: true, content: { "application/json": { schema: body } } } }),
+    ...(binary !== undefined
+      ? { requestBody: { required: true, content: binaryContent(binary.mediaType.options) } }
+      : body === undefined
+        ? {}
+        : { requestBody: { required: true, content: { "application/json": { schema: body } } } }),
     responses,
   };
 }

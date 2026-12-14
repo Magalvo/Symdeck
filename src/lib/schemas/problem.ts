@@ -85,6 +85,11 @@ export const PROBLEM_CATALOGUE = {
     detail: "Another project already has this key.",
     documentation: "Another project has that key.",
   },
+  attachment_quota_exceeded: {
+    status: 409,
+    detail: "The project has insufficient attachment storage.",
+    documentation: "The file exceeds the remaining attachment quota of the project.",
+  },
   project_archived: {
     status: 409,
     detail: "This project is archived. Unarchive it to change it.",
@@ -189,12 +194,12 @@ export const PROBLEM_CATALOGUE = {
   payload_too_large: {
     status: 413,
     detail: "The request body is too large.",
-    documentation: "The JSON body is larger than the budget.",
+    documentation: "The request body is larger than the budget.",
   },
   unsupported_media_type: {
     status: 415,
     detail: "The request body must be sent as application/json.",
-    documentation: "The request body is not application/json.",
+    documentation: "The request body has an unsupported media type.",
   },
   rate_limited: {
     status: 429,

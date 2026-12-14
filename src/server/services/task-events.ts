@@ -13,7 +13,8 @@ export type TaskEventType =
   | "commented"
   | "reported_again"
   | "linked"
-  | "unlinked";
+  | "unlinked"
+  | "attachment_added";
 
 export interface TaskEvent {
   taskId: string;

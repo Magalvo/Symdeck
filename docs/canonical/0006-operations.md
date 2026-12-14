@@ -139,6 +139,10 @@ This closes the follow-up "No way back in if the only Admin loses their password
 
 ## 8. Backup, restore and retention
 
+Ticket attachments (WS-209) are stored with their metadata in PostgreSQL. Database
+backups and restores include the bytes. Size the database and backup storage for the
+configured project quotas.
+
 - **Backup**: `pg_dump --format=custom` with the owner role, documented with a schedule the
   operator chooses. Restoring: into an empty database, with `pg_restore`, then `migrate`,
   then start the app of the same or a newer version.

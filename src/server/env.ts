@@ -1,6 +1,12 @@
+import { constants as bufferConstants } from "node:buffer";
+
 import { z } from "zod";
 
 import { PRODUCT_NAME } from "@/lib/product-name";
+import {
+  DEFAULT_ATTACHMENT_FILE_BYTES,
+  DEFAULT_ATTACHMENT_PROJECT_BYTES,
+} from "@/lib/schemas/attachments";
 
 const NODE_ENVS = ["development", "test", "production"] as const;
 
@@ -48,8 +54,22 @@ const PUBLISHED_AUTH_SECRETS: ReadonlySet<string> = new Set([
 
 const PUBLISHED_AUTH_SECRET_ERROR = `is an example value published with ${PRODUCT_NAME}; generate one with \`openssl rand -base64 32\``;
 
+// postgres.js sends bytea as two hex characters per byte, plus a two-character prefix.
+const MAX_ATTACHMENT_FILE_BYTES = Math.floor((bufferConstants.MAX_STRING_LENGTH - 2) / 2);
+
 const envFieldsSchema = z.object({
   NODE_ENV: nodeEnvSchema,
+  ATTACHMENT_MAX_FILE_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .max(MAX_ATTACHMENT_FILE_BYTES)
+    .default(DEFAULT_ATTACHMENT_FILE_BYTES),
+  ATTACHMENT_MAX_PROJECT_BYTES: z.coerce
+    .number()
+    .int()
+    .positive()
+    .default(DEFAULT_ATTACHMENT_PROJECT_BYTES),
   DATABASE_URL: z
     .string({ error: "required" })
     .min(1, { error: "required" })

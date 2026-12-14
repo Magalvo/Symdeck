@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 
 import { AccountName } from "@/components/account-name";
 import { useInterfaceLanguage } from "@/components/interface-language";
@@ -53,6 +53,7 @@ const TASK_EVENTS = new Set([
 export function ActivitySection({
   taskKey,
   taskId,
+  attachmentRevision = 0,
   initial,
   canComment,
   busy,
@@ -62,6 +63,7 @@ export function ActivitySection({
 }: Readonly<{
   taskKey: string;
   taskId: string;
+  attachmentRevision?: number;
   initial: ActivityPage;
   canComment: boolean;
   busy: boolean;
@@ -150,6 +152,20 @@ export function ActivitySection({
     },
     onReconnect: () => void reloadShown(items.length),
   });
+
+  const attachmentUploaded = useEffectEvent(() => {
+    if (cursor === null) void readNewest();
+  });
+  useEffect(() => {
+    if (attachmentRevision === 0) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) attachmentUploaded();
+    });
+    return () => {
+      active = false;
+    };
+  }, [attachmentRevision]);
 
   async function loadMore() {
     try {
