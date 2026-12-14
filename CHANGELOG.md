@@ -21,6 +21,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- Upload and download ticket attachments with project storage quotas. Files remain in
+  database backups and count towards quota while their ticket is in the trash (WI-209).
+
 - A person can hide board columns for themself from a "Columns" menu above the board, and
   show them again in their place; the choice is kept per board and follows them to any
   browser, and nobody else's board changes. At least one column stays shown. The API has

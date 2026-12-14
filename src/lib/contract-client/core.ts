@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import type { EndpointContract, ResponseContract } from "@/lib/openapi/contract";
+import { type EndpointContract, mediaTypeOf, type ResponseContract } from "@/lib/openapi/contract";
 import { MAX_PAGE_LIMIT } from "@/lib/schemas/pagination";
 import {
   type FieldError,
@@ -31,6 +31,9 @@ export type ContractInput<Contract extends EndpointContract> = Simplify<
       : unknown) &
     (RequestOf<Contract> extends { body: infer Body extends z.ZodType }
       ? { body: z.input<Body> }
+      : unknown) &
+    (RequestOf<Contract> extends { binary: { mediaType: infer Media extends z.ZodType } }
+      ? { binary: { body: Blob; mediaType: z.input<Media> } }
       : unknown)
 >;
 
@@ -57,7 +60,9 @@ type SuccessValue<Entry> = Entry extends { schema: infer Schema extends z.ZodTyp
   ? z.output<Schema>
   : Entry extends { noContent: true }
     ? null
-    : never;
+    : Entry extends { binary: z.ZodEnum }
+      ? Blob
+      : never;
 
 /** The entity of a version conflict of `Contract`, or `never` when it answers none. */
 export type ConflictOf<Contract extends EndpointContract> = EntityOf<
@@ -103,6 +108,7 @@ export interface ContractRequest {
   path: string;
   /** JSON text, when the contract declares a body. */
   body?: string;
+  binary?: { body: Blob; mediaType: string };
 }
 
 /**
@@ -154,9 +160,16 @@ export function requestOf<Contract extends EndpointContract>(
   contract: Contract,
   input: ContractInput<Contract> | undefined,
 ): ContractRequest {
-  const parts = (input ?? {}) as { params?: object; query?: object; body?: unknown };
+  const parts = (input ?? {}) as {
+    params?: object;
+    query?: object;
+    body?: unknown;
+    binary?: ContractRequest["binary"];
+  };
   const method = contract.method.toUpperCase() as ContractRequest["method"];
   const path = pathOf(contract, parts.params) + queryOf(parts.query);
+  if (contract.request?.binary !== undefined && parts.binary !== undefined)
+    return { method, path, binary: parts.binary };
   return contract.request?.body === undefined
     ? { method, path }
     : { method, path, body: JSON.stringify(parts.body) };
@@ -203,6 +216,26 @@ export async function answerOf<Contract extends EndpointContract>(
     return { outcome: { ok: true, value: null as SuccessOf<Contract> }, body: null };
   }
 
+  if (success !== undefined && "binary" in success) {
+    const media = mediaTypeOf(response.headers);
+    if (success.binary.safeParse(media).success) {
+      return {
+        outcome: { ok: true, value: (await response.blob()) as SuccessOf<Contract> },
+        body: null,
+      };
+    }
+    return {
+      outcome: {
+        ok: false,
+        error: {
+          kind: "unexpected_response",
+          status: response.status,
+          requestId: response.headers.get("X-Request-Id"),
+        },
+      },
+      body: null,
+    };
+  }
   const read = await readJson(response);
   const body = read.ok ? read.value : null;
   const unexpected: Failure = {

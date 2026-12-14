@@ -38,7 +38,12 @@ describe("parseEnv", () => {
   it("returns typed values for a valid record", () => {
     const env = parseEnv({ ...base, NODE_ENV: "production" });
 
-    expect(env).toEqual({ ...base, NODE_ENV: "production" });
+    expect(env).toEqual({
+      ...base,
+      NODE_ENV: "production",
+      ATTACHMENT_MAX_FILE_BYTES: 10 * 1024 * 1024,
+      ATTACHMENT_MAX_PROJECT_BYTES: 1024 * 1024 * 1024,
+    });
   });
 
   it("defaults NODE_ENV to development", () => {

@@ -71,6 +71,8 @@ services:
       # Optional: empty means not set.
       SETUP_TOKEN: ${SETUP_TOKEN:-}
       CLIENT_IP_HEADER: ${CLIENT_IP_HEADER:-}
+      ATTACHMENT_MAX_FILE_BYTES: ${ATTACHMENT_MAX_FILE_BYTES:-10485760}
+      ATTACHMENT_MAX_PROJECT_BYTES: ${ATTACHMENT_MAX_PROJECT_BYTES:-1073741824}
     ports:
       - "127.0.0.1:${OPANEL_PORT:-3000}:3000"
     depends_on:
@@ -79,7 +81,7 @@ services:
 
   # An example HTTPS reverse proxy (WS-067), started only with `--profile proxy`. Leave it
   # out if you run your own; docker/production/Caddyfile shows what it must do. It faces the
-  # internet and receives only its two settings, none of the app's secrets.
+  # internet and receives only its own settings.
   proxy:
     image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     profiles: ["proxy"]
@@ -88,6 +90,7 @@ services:
     environment:
       OPANEL_SITE: ${OPANEL_SITE:-localhost}
       OPANEL_CADDY_TLS: ${OPANEL_CADDY_TLS:-}
+      OPANEL_ATTACHMENT_PROXY_BYTES: ${OPANEL_ATTACHMENT_PROXY_BYTES:-11534336}
     ports:
       - "${OPANEL_HTTP_PORT:-80}:80"
       - "${OPANEL_HTTPS_PORT:-443}:${OPANEL_HTTPS_PORT:-443}"

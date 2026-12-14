@@ -161,6 +161,14 @@ async function renderTask(options: Options = {}) {
   } = options;
   on(PROJECT, json(project));
   on(TASK, json(current));
+  on(
+    `GET /api/v1/tasks/${current.id}/attachments`,
+    json({
+      items: [],
+      nextCursor: null,
+      quota: { usedBytes: 0, limitBytes: 1024, fileLimitBytes: 100 },
+    }),
+  );
   const user = userEvent.setup();
   render(
     <InterfaceLanguageProvider language={language}>

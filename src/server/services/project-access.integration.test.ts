@@ -21,6 +21,7 @@ import { ApiError } from "@/server/http/errors";
 
 import { listActivity } from "./activity";
 import { loadAgentActor } from "./agents";
+import { downloadAttachment, listAttachments, uploadAttachment } from "./attachments";
 import { fileBugReport, listBugReports } from "./bug-reports";
 import { createColumn, deleteColumn, listColumns, moveColumn, updateColumn } from "./columns";
 import { createComment, listComments } from "./comments";
@@ -137,6 +138,16 @@ const PROJECT_SCOPED: Record<string, ScopedCall> = {
   "sprints.completeSprint": (actor, f) =>
     completeSprint(actor, f.sprint.id, { moveUnfinishedTo: null, version: f.sprint.version }),
   "activity.listActivity": (actor, f) => listActivity(actor, f.task.key, { limit: 50 }),
+  "attachments.listAttachments": (actor, f) => listAttachments(actor, f.task.key, { limit: 50 }),
+  "attachments.uploadAttachment": (actor, f) =>
+    uploadAttachment(
+      actor,
+      f.task.key,
+      "evidence.txt",
+      "text/plain",
+      new TextEncoder().encode("Evidence"),
+    ),
+  "attachments.downloadAttachment": (actor, f) => downloadAttachment(actor, f.task.key, UNKNOWN),
   "comments.listComments": (actor, f) => listComments(actor, f.task.key, { limit: 50 }),
   "comments.createComment": (actor, f) => createComment(actor, f.task.id, { body: "Hello" }),
   "bug-reports.fileBugReport": (actor, f) =>
@@ -311,6 +322,7 @@ async function fingerprint(): Promise<Record<string, string>> {
     "tasks",
     "epics",
     "comments",
+    "task_attachments",
     "task_events",
     "audit_log",
     "labels",

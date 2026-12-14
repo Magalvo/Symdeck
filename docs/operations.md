@@ -133,9 +133,10 @@ Whatever proxy you use, it must:
 2. **Not buffer the events stream**, `GET /api/v1/projects/{projectId}/events`, and let
    its responses stay open far longer than the 25-second heartbeat. Symdeck sends
    `X-Accel-Buffering: no`, which nginx honours.
-3. **Accept request bodies of at least 512 KiB**, and refuse larger ones itself. Symdeck
-   answers `413` above 512 KiB; a proxy limit of 1 MB keeps anything larger from reaching
-   it.
+3. **Set limits by operation.** For JSON requests, a proxy cap of 1 MB lets Symdeck enforce
+   its 512 KiB limit with a `413` response. For `POST /api/v1/tasks/{taskId}/attachments`,
+   use at least 11 MiB with the default 10 MiB file limit. If you raise the file limit,
+   raise the upload proxy cap above it.
 4. **Redirect HTTP to HTTPS.**
 
 When `APP_URL` starts with `https://`, Symdeck sends `Strict-Transport-Security` itself;
@@ -178,6 +179,14 @@ server {
     client_max_body_size 1m;
 
     location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    location ~ ^/api/v1/tasks/[^/]+/attachments$ {
+        client_max_body_size 11m;
         proxy_pass http://127.0.0.1:3000;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;
@@ -488,6 +497,12 @@ move first. `pg_upgrade` is neither rehearsed nor described here.
 ## Backup and restore
 
 ### Backing up
+
+PostgreSQL backups include ticket attachments. Set `ATTACHMENT_MAX_FILE_BYTES`
+(default 10 MiB) and `ATTACHMENT_MAX_PROJECT_BYTES` (default 1 GiB)
+for the app. With the example Caddy proxy, set `OPANEL_ATTACHMENT_PROXY_BYTES`
+above the app's per-file limit when you change it. Tickets in the trash still use
+project quota. Lowering a quota does not remove existing files.
 
 Back up with the database server's own `pg_dump`, as the owner. The block writes a new file,
 reads all of it back, and only then gives it its name, which it prints. A file that still ends

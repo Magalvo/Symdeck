@@ -34,6 +34,8 @@ export const activity = {
     "activity.moved.deletedToDeleted": "moved it from a deleted column to a deleted column",
     "activity.deleted": "deleted the task",
     "activity.restored": "restored the task",
+    "activity.attachmentAdded": "attached {filename}",
+    "activity.attachmentAdded.unknown": "added an attachment",
     "activity.reportedAgain": "reported it again",
     "activity.reportedAgain.count": {
       one: "reported it again ({count} report in all)",
@@ -156,6 +158,8 @@ export const activity = {
     "activity.moved.deletedToDeleted": "moveu-a de uma coluna eliminada para uma coluna eliminada",
     "activity.deleted": "eliminou a tarefa",
     "activity.restored": "restaurou a tarefa",
+    "activity.attachmentAdded": "anexou {filename}",
+    "activity.attachmentAdded.unknown": "adicionou um anexo",
     "activity.reportedAgain": "voltou a reportá-la",
     "activity.reportedAgain.count": {
       one: "voltou a reportá-la ({count} relatório no total)",

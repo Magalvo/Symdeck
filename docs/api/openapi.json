@@ -11151,6 +11151,445 @@
         }
       }
     },
+    "/api/v1/tasks/{taskId}/attachments": {
+      "get": {
+        "summary": "List task attachments and project quota",
+        "description": "Newest first, using descending attachment ID to break ties.\n\nRequires the `tasks:read` permission.\n\nNot available to API tokens.",
+        "x-opanel-permission": "tasks:read",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskId",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9]{1,9}-[1-9][0-9]{0,8}$"
+                }
+              ],
+              "description": "The task's id or its key, such as `OPA-12`."
+            },
+            "required": true,
+            "description": "The task's id or its key, such as `OPA-12`."
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Attachment metadata and project quota.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskAttachmentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The path or the query string is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid credentials were sent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The actor lacks the permission or scope.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no accessible task or attachment at this path.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error on the server. Nothing of it is in the response.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Upload one file to a task",
+        "description": "Requires the `tasks:write` permission.\n\nNot available to API tokens.",
+        "x-opanel-permission": "tasks:write",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskId",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9]{1,9}-[1-9][0-9]{0,8}$"
+                }
+              ],
+              "description": "The task's id or its key, such as `OPA-12`."
+            },
+            "required": true,
+            "description": "The task's id or its key, such as `OPA-12`."
+          },
+          {
+            "in": "query",
+            "name": "filename",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 255
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/gif": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "text/plain": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "text/csv": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The stored attachment.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskAttachment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The path, the query string or the body is not valid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid credentials were sent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The actor lacks the permission or scope.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no accessible task or attachment at this path.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "- `project_archived`: The project is archived, so read-only.\n- `attachment_quota_exceeded`: The file exceeds the remaining attachment quota of the project.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file exceeds the configured per-file limit.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The media type is unsupported or does not match the file.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error on the server. Nothing of it is in the response.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tasks/{taskId}/attachments/{fileId}": {
+      "get": {
+        "summary": "Download a task attachment",
+        "description": "Requires the `tasks:read` permission.\n\nNot available to API tokens.",
+        "x-opanel-permission": "tasks:read",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskId",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9]{1,9}-[1-9][0-9]{0,8}$"
+                }
+              ],
+              "description": "The task's id or its key, such as `OPA-12`."
+            },
+            "required": true,
+            "description": "The task's id or its key, such as `OPA-12`."
+          },
+          {
+            "in": "path",
+            "name": "fileId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The original bytes as a file download.",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/gif": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/plain": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "text/csv": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The path is not valid, or the query string names a parameter this operation does not take.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid credentials were sent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The actor lacks the permission or scope.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no accessible task or attachment at this path.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error on the server. Nothing of it is in the response.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/tasks/{taskId}/activity": {
       "get": {
         "summary": "List a task's activity",
@@ -13773,6 +14212,7 @@
               "account_inactive",
               "version_conflict",
               "project_key_taken",
+              "attachment_quota_exceeded",
               "project_archived",
               "last_done_column",
               "team_in_use",
@@ -16948,6 +17388,100 @@
           "system"
         ]
       },
+      "TaskAttachmentPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TaskAttachment"
+            }
+          },
+          "nextCursor": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "quota": {
+            "type": "object",
+            "properties": {
+              "usedBytes": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "limitBytes": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              },
+              "fileLimitBytes": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 9007199254740991
+              }
+            },
+            "required": [
+              "usedBytes",
+              "limitBytes",
+              "fileLimitBytes"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor",
+          "quota"
+        ],
+        "additionalProperties": false
+      },
+      "TaskAttachment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "filename": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255
+          },
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "image/gif",
+              "image/webp",
+              "application/pdf",
+              "text/plain",
+              "text/csv"
+            ]
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "filename",
+          "mediaType",
+          "sizeBytes",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
       "TaskActivityPage": {
         "type": "object",
         "properties": {
@@ -17023,7 +17557,8 @@
               "restored",
               "reported_again",
               "linked",
-              "unlinked"
+              "unlinked",
+              "attachment_added"
             ]
           },
           "field": {
@@ -17034,10 +17569,10 @@
             ]
           },
           "oldValue": {
-            "description": "Depends on `type` and `field`. `field_changed`: `assigneeAccountId` is an `AccountRef`, `assigneeTeamId`, `epicId`, `parentId` and `sprintId` are `NamedRef`s (an epic's name is its title, a parent's its key), `labels` is a list of `{ id, name }`, and every other field is its value. `moved`: `{ column: NamedRef | null }`, `null` for the backlog. `created`: the new task's fields, with `column` as for `moved`. `reported_again`: `{ reportId, occurrences }`. `linked` (in `newValue`) and `unlinked` (in `oldValue`): `{ type, direction, task }`, the link as this task reads it, `task` the other task's `{ id, key }`, or `null` when it is in a project the caller may not reach. `null` when there is none."
+            "description": "Depends on `type` and `field`. `field_changed`: `assigneeAccountId` is an `AccountRef`, `assigneeTeamId`, `epicId`, `parentId` and `sprintId` are `NamedRef`s (an epic's name is its title, a parent's its key), `labels` is a list of `{ id, name }`, and every other field is its value. `moved`: `{ column: NamedRef | null }`, `null` for the backlog. `created`: the new task's fields, with `column` as for `moved`. `attachment_added`: `{ attachmentId, filename }`. `reported_again`: `{ reportId, occurrences }`. `linked` (in `newValue`) and `unlinked` (in `oldValue`): `{ type, direction, task }`, the link as this task reads it, `task` the other task's `{ id, key }`, or `null` when it is in a project the caller may not reach. `null` when there is none."
           },
           "newValue": {
-            "description": "Depends on `type` and `field`. `field_changed`: `assigneeAccountId` is an `AccountRef`, `assigneeTeamId`, `epicId`, `parentId` and `sprintId` are `NamedRef`s (an epic's name is its title, a parent's its key), `labels` is a list of `{ id, name }`, and every other field is its value. `moved`: `{ column: NamedRef | null }`, `null` for the backlog. `created`: the new task's fields, with `column` as for `moved`. `reported_again`: `{ reportId, occurrences }`. `linked` (in `newValue`) and `unlinked` (in `oldValue`): `{ type, direction, task }`, the link as this task reads it, `task` the other task's `{ id, key }`, or `null` when it is in a project the caller may not reach. `null` when there is none."
+            "description": "Depends on `type` and `field`. `field_changed`: `assigneeAccountId` is an `AccountRef`, `assigneeTeamId`, `epicId`, `parentId` and `sprintId` are `NamedRef`s (an epic's name is its title, a parent's its key), `labels` is a list of `{ id, name }`, and every other field is its value. `moved`: `{ column: NamedRef | null }`, `null` for the backlog. `created`: the new task's fields, with `column` as for `moved`. `attachment_added`: `{ attachmentId, filename }`. `reported_again`: `{ reportId, occurrences }`. `linked` (in `newValue`) and `unlinked` (in `oldValue`): `{ type, direction, task }`, the link as this task reads it, `task` the other task's `{ id, key }`, or `null` when it is in a project the caller may not reach. `null` when there is none."
           },
           "actor": {
             "anyOf": [

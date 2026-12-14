@@ -18,16 +18,20 @@ function kindsOf(contract: EndpointContract): string[] {
         ? "none"
         : "eventStream" in entry
           ? "stream"
-          : "other",
+          : "binary" in entry
+            ? "binary"
+            : "other",
   );
 }
 
 describe("successResponses", () => {
-  it("finds in every contract 2xx entries that are JSON or no content, or all a stream", () => {
+  it("finds in every contract 2xx entries the client can read, or all a stream", () => {
     const failing = contracts.filter((contract) => {
       try {
         const kinds = kindsOf(contract);
-        const callable = kinds.every((kind) => kind === "json" || kind === "none");
+        const callable = kinds.every(
+          (kind) => kind === "json" || kind === "none" || kind === "binary",
+        );
         const stream = kinds.every((kind) => kind === "stream");
         return !callable && !stream;
       } catch {

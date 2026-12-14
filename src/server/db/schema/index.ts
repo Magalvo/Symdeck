@@ -16,6 +16,7 @@ export { rateLimits } from "./rate-limits";
 export { routingRules } from "./routing-rules";
 export { sessions } from "./sessions";
 export { sprints } from "./sprints";
+export { taskAttachments } from "./task-attachments";
 export { taskEvents } from "./task-events";
 export { taskLinks } from "./task-links";
 export { tasks } from "./tasks";

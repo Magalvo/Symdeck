@@ -3,6 +3,10 @@ import type { z } from "zod";
 import type { Permission } from "@/lib/schemas/permissions";
 import type { ProblemCode } from "@/lib/schemas/problem";
 
+export function mediaTypeOf(headers: Headers): string | undefined {
+  return headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase();
+}
+
 export type HttpMethod = "get" | "post" | "put" | "patch" | "delete";
 
 /** A response with a JSON body. */
@@ -60,7 +64,13 @@ export interface EventStreamResponseContract {
   eventStream: z.ZodType;
 }
 
+export interface BinaryResponseContract {
+  description: string;
+  binary: z.ZodEnum<Record<string, string>>;
+}
+
 export type ResponseContract =
+  | BinaryResponseContract
   | JsonResponseContract
   | EventStreamResponseContract
   | ProblemResponseContract
@@ -72,14 +82,18 @@ export type ResponseContract =
  * What the operation accepts. Each part is a strict Zod schema; `route()` validates the
  * request with them and hands the handler the parsed result (WS-158).
  */
-export interface RequestContract {
+export type RequestContract = {
   /** Path parameters, e.g. `z.strictObject({ taskId: z.uuid() })`. */
   params?: z.ZodObject;
   /** Query string parameters. */
   query?: z.ZodObject;
-  /** JSON request body. */
-  body?: z.ZodType;
-}
+} & (
+  | { body?: z.ZodType; binary?: never }
+  | {
+      body?: never;
+      binary: { mediaType: z.ZodEnum<Record<string, string>>; defaultMaxBytes: number };
+    }
+);
 
 /**
  * Who may call an operation (AGENTS.md hard rule 6, canonical doc 0004 section 7). The

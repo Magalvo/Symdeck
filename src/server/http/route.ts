@@ -1,6 +1,6 @@
 import type { z } from "zod";
 
-import { type EndpointContract, requiresSession } from "@/lib/openapi/contract";
+import { type EndpointContract, mediaTypeOf, requiresSession } from "@/lib/openapi/contract";
 import { changesState, declaredProblemCodes, operationName } from "@/lib/openapi/declared-problems";
 import {
   type FieldError,
@@ -65,7 +65,10 @@ type PartOf<
 export type RouteInput<Contract extends EndpointContract> = Simplify<
   { request: Request } & PartOf<Contract, "params"> &
     PartOf<Contract, "query"> &
-    PartOf<Contract, "body">
+    PartOf<Contract, "body"> &
+    (Contract extends { request: { binary: { mediaType: infer Schema extends z.ZodType } } }
+      ? { binary: { mediaType: z.output<Schema>; bytes: Uint8Array<ArrayBuffer> } }
+      : unknown)
 >;
 
 type Simplify<T> = { [Key in keyof T]: T[Key] } & {};
@@ -87,6 +90,7 @@ export interface ContractRoute {
 }
 
 export interface RouteOptions {
+  binaryBodyLimit?: () => number;
   /** Counts requests per API token (WS-072). Defaults to the process's limiter. */
   tokenRateLimiter?: TokenRateLimiter;
   /** Counts failed token attempts per client address (WS-125). Defaults to the process's. */
@@ -241,6 +245,7 @@ export function route<const Contract extends EndpointContract>(
     clientIpHeader,
     undeclaredProblems,
     logWarning = console.warn,
+    binaryBodyLimit,
   }: RouteOptions = {},
 ): ContractRoute {
   let declaredCodes: ReadonlySet<ProblemCode> | undefined;
@@ -258,7 +263,7 @@ export function route<const Contract extends EndpointContract>(
       }
 
       if (contract.access.kind === "public") {
-        const input = await readInput(contract, request, context);
+        const input = await readInput(contract, request, context, binaryBodyLimit);
         // AuthFor<Contract> is undefined exactly when the access is public.
         return handler(input, undefined as AuthFor<Contract>);
       }
@@ -277,7 +282,7 @@ export function route<const Contract extends EndpointContract>(
       if (contract.access.kind === "permission") {
         requirePermission(auth.actor, contract.access.permission);
       }
-      const input = await readInput(contract, request, context);
+      const input = await readInput(contract, request, context, binaryBodyLimit);
 
       const response = await handler(input, auth as AuthFor<Contract>);
       if (response.headers.getSetCookie().length > 0) {
@@ -346,13 +351,22 @@ async function readInput<Contract extends EndpointContract>(
   contract: Contract,
   request: Request,
   context: RouteContext | undefined,
+  binaryBodyLimit: (() => number) | undefined,
 ): Promise<RouteInput<Contract>> {
   refuseUndeclaredQuery(contract, request);
-  const { params, query, body } = contract.request ?? {};
+  const { params, query, body, binary } = contract.request ?? {};
   const input: Record<string, unknown> = { request };
   if (params !== undefined) input.params = await readParams(context?.params, params);
   if (query !== undefined) input.query = readQuery(request, query);
   if (body !== undefined) input.body = await readJson(request, body);
+  if (binary !== undefined) {
+    const parsed = binary.mediaType.safeParse(mediaTypeOf(request.headers));
+    if (!parsed.success) throw unsupportedMediaType("The attachment media type is unsupported.");
+    input.binary = {
+      mediaType: parsed.data,
+      bytes: await readBounded(request, binaryBodyLimit?.() ?? binary.defaultMaxBytes),
+    };
+  }
   // Each key above is set exactly when the contract declares its part, as RouteInput says.
   return input as RouteInput<Contract>;
 }
@@ -435,11 +449,6 @@ function validate<Schema extends z.ZodType>(
   return result.data;
 }
 
-function isJson(request: Request): boolean {
-  const mediaType = request.headers.get("Content-Type")?.split(";")[0]?.trim().toLowerCase();
-  return mediaType === "application/json";
-}
-
 /**
  * The most bytes a JSON request body may have (WS-044): 512 KiB, which covers the largest
  * field today (a 50 000-character description is at most 300 000 bytes as JSON) with room.
@@ -456,9 +465,12 @@ function declaredLength(request: Request): number | null {
  * The body's bytes, counted as they arrive: `413` as soon as they pass the budget, whatever
  * `Content-Length` says; `400` if the body breaks off.
  */
-async function readBounded(request: Request): Promise<Uint8Array> {
+async function readBounded(
+  request: Request,
+  maxBytes = MAX_JSON_BODY_BYTES,
+): Promise<Uint8Array<ArrayBuffer>> {
   const declared = declaredLength(request);
-  if (declared !== null && declared > MAX_JSON_BODY_BYTES) {
+  if (declared !== null && declared > maxBytes) {
     await request.body?.cancel().catch(() => undefined);
     throw payloadTooLarge();
   }
@@ -476,7 +488,7 @@ async function readBounded(request: Request): Promise<Uint8Array> {
     }
     if (result.done) break;
     total += result.value.byteLength;
-    if (total > MAX_JSON_BODY_BYTES) {
+    if (total > maxBytes) {
       await reader.cancel().catch(() => undefined);
       throw payloadTooLarge();
     }
@@ -500,7 +512,7 @@ async function readJson<Schema extends z.ZodType>(
   request: Request,
   schema: Schema,
 ): Promise<z.output<Schema>> {
-  if (!isJson(request)) {
+  if (mediaTypeOf(request.headers) !== "application/json") {
     throw unsupportedMediaType();
   }
 

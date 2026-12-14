@@ -253,6 +253,13 @@
       "when": 1797177165521,
       "tag": "0035_revoke_create_on_public",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797246345773,
+      "tag": "0036_task_attachments",
+      "breakpoints": true
     }
   ]
 }

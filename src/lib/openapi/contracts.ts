@@ -16,6 +16,11 @@ import {
   updateAgentContract,
 } from "@/lib/schemas/agents";
 import {
+  downloadAttachmentContract,
+  listAttachmentsContract,
+  uploadAttachmentContract,
+} from "@/lib/schemas/attachments";
+import {
   acceptLinkContract,
   changePasswordContract,
   meContract,
@@ -184,6 +189,9 @@ export const contracts: readonly EndpointContract[] = [
   startSprintContract,
   completeSprintContract,
   listCommentsContract,
+  listAttachmentsContract,
+  uploadAttachmentContract,
+  downloadAttachmentContract,
   createCommentContract,
   listActivityContract,
   projectEventsContract,

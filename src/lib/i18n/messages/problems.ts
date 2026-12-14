@@ -23,6 +23,7 @@ const en = {
   "problems.version_conflict": "Someone changed this meanwhile. Reload to see their change.",
   "problems.project_key_taken": "Another project has this key.",
   "problems.project_archived": "The project is archived.",
+  "problems.attachment_quota_exceeded": "This file exceeds the remaining project storage.",
   "problems.last_done_column": "A project needs at least one Done column.",
   "problems.team_in_use":
     "Tasks are assigned to this team. Assign them elsewhere before deleting it.",
@@ -73,6 +74,7 @@ const ptPT = {
     "Outra pessoa alterou isto entretanto. Recarregue para ver a alteração.",
   "problems.project_key_taken": "Outro projeto já tem esta chave.",
   "problems.project_archived": "O projeto está arquivado.",
+  "problems.attachment_quota_exceeded": "Este ficheiro excede o espaço livre do projeto.",
   "problems.last_done_column":
     "Um projeto precisa de pelo menos uma coluna da categoria Concluído.",
   "problems.team_in_use":

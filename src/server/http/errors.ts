@@ -281,3 +281,7 @@ export function subtaskFollowsParent(detail?: string): ApiError {
 export function sprintCompleted(detail?: string): ApiError {
   return fromCatalogue("sprint_completed", { detail });
 }
+
+export function attachmentQuotaExceeded(): ApiError {
+  return fromCatalogue("attachment_quota_exceeded");
+}

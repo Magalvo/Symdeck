@@ -30,6 +30,7 @@ export const ACTIVITY_EVENT_TYPES = [
   "reported_again",
   "linked",
   "unlinked",
+  "attachment_added",
 ] as const;
 
 /** "`a`, `b` and `c`", or with "or". */
@@ -56,7 +57,7 @@ const VALUES_DESCRIPTION =
   "a parent's its key), `labels` is a list of `{ id, name }`, and every other field is its " +
   "value. `moved`: " +
   "`{ column: NamedRef | null }`, `null` for the backlog. `created`: the new task's fields, " +
-  "with `column` as for `moved`. `reported_again`: `{ reportId, occurrences }`. `linked` " +
+  "with `column` as for `moved`. `attachment_added`: `{ attachmentId, filename }`. `reported_again`: `{ reportId, occurrences }`. `linked` " +
   "(in `newValue`) and `unlinked` (in `oldValue`): `{ type, direction, task }`, the link as " +
   "this task reads it, `task` the other task's `{ id, key }`, or `null` when it is in a " +
   "project the caller may not reach. `null` when there is none.";

@@ -10,7 +10,12 @@
 
 	# Above the app's own 512 KiB limit, so the app answers its 413 for bodies between the
 	# two, and nothing larger reaches it.
-	request_body {
+	@attachments path_regexp ^/api/v1/tasks/[^/]+/attachments$
+	@ordinary not path_regexp ^/api/v1/tasks/[^/]+/attachments$
+	request_body @attachments {
+		max_size {$OPANEL_ATTACHMENT_PROXY_BYTES:11534336}
+	}
+	request_body @ordinary {
 		max_size 1MB
 	}
 
