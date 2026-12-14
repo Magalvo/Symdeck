@@ -32,6 +32,7 @@ import { createColumn, deleteColumn, listColumns, moveColumn, updateColumn } fro
 import { createComment, listComments } from "./comments";
 import { createEpic, getEpic, listEpics, updateEpic } from "./epics";
 import { createLabel, deleteLabel, listLabels, updateLabel } from "./labels";
+import { exportProject } from "./project-export";
 import {
   archiveProject,
   claimTaskNumber,
@@ -94,6 +95,7 @@ const PROJECT_SCOPED: Record<string, ScopedCall> = {
   "projects.claimTaskNumber": (actor, f) =>
     getDb().transaction((tx) => claimTaskNumber(tx, actor, f.project.key)),
   "projects.getProject": (actor, f) => getProject(actor, f.project.key),
+  "project-export.exportProject": (actor, f) => exportProject(actor, f.project.id),
   "projects.updateProject": (actor, f) =>
     updateProject(actor, f.project.id, { name: "Renamed", version: f.project.version }),
   "projects.archiveProject": (actor, f) => archiveProject(actor, f.project.id),

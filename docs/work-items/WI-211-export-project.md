@@ -1,9 +1,9 @@
 # WI-211 — Export a complete project
 
-- Status: Approved (with WT-24)
+- Status: Done (2026-12-14, with WT-24)
 - Work-track: [WT-24](../work-tracks/WT-24-project-portability.md)
 - Depends on: [WI-207](../work-items/WI-207-project-team-grants.md), [WI-210](../work-items/WI-210-remove-and-restore-attachments.md)
-- Work-spec: WS-211 (during implementation)
+- Work-spec: [WS-211](../work-specs/WS-211-export-project.md)
 
 ## What to build
 
@@ -21,3 +21,6 @@ project.
 ## Notes
 
 Use the project access rules from WT-25 and the attachment behavior from WT-26.
+
+- 2026-12-14: the owner directed this session to build WI-211 while Codex builds WI-210.
+  WS-211 exports every attachment row still stored.

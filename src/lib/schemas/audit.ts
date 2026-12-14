@@ -35,6 +35,7 @@ export const AUDIT_ACTIONS = [
   "project.triage_updated",
   "project.archived",
   "project.unarchived",
+  "project.exported",
   "column.created",
   "column.updated",
   "column.moved",

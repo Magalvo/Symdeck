@@ -102,6 +102,9 @@ export const projects = {
     "projects.settings.details.markdown": "Markdown.",
     "projects.settings.details.changedWhileEditing":
       "Someone else changed this project. Saving will show their version first.",
+    "projects.settings.export.open": "Export project",
+    "projects.settings.export.done": "Exported {key}.",
+    "projects.settings.export.failed": "Could not export the project. Try again.",
     "projects.settings.details.archive": "Archive project",
     "projects.settings.details.unarchive": "Unarchive project",
     "projects.settings.details.archiveConfirm": "Archive {key}?",
@@ -319,6 +322,9 @@ export const projects = {
     "projects.settings.details.markdown": "Markdown.",
     "projects.settings.details.changedWhileEditing":
       "Outra pessoa alterou este projeto. Ao guardar, é mostrada primeiro a versão dela.",
+    "projects.settings.export.open": "Exportar projeto",
+    "projects.settings.export.done": "{key} foi exportado.",
+    "projects.settings.export.failed": "Não foi possível exportar o projeto. Tente novamente.",
     "projects.settings.details.archive": "Arquivar projeto",
     "projects.settings.details.unarchive": "Desarquivar projeto",
     "projects.settings.details.archiveConfirm": "Arquivar {key}?",

@@ -71,6 +71,7 @@ import {
   listRecoverableProjectsContract,
   recoverProjectAccessContract,
 } from "@/lib/schemas/project-access-recovery";
+import { exportProjectContract } from "@/lib/schemas/project-export";
 import {
   archiveProjectContract,
   createProjectContract,
@@ -152,6 +153,7 @@ export const contracts: readonly EndpointContract[] = [
   updateProjectContract,
   archiveProjectContract,
   unarchiveProjectContract,
+  exportProjectContract,
   getTriageContract,
   updateTriageContract,
   submitBugReportContract,
