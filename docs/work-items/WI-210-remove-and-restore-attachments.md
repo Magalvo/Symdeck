@@ -1,6 +1,6 @@
 # WI-210 — Remove attachments and preserve files through ticket restore
 
-- Status: Approved (with WT-26)
+- Status: Done (2026-12-14)
 - Work-track: [WT-26](../work-tracks/WT-26-ticket-attachments.md)
 - Depends on: [WI-209](../work-items/WI-209-upload-ticket-attachments.md)
 - Work-spec: WS-210 (during implementation)

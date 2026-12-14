@@ -21,6 +21,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- Ticket editors can remove an attachment to release project quota. Restoring a trashed
+  ticket brings back access to the files it retained. Each removal appears in task history
+  with the person who made it (WI-210).
 - Upload and download ticket attachments with project storage quotas. Files remain in
   database backups and count towards quota while their ticket is in the trash (WI-209).
 
