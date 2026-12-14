@@ -28,6 +28,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   done; WI-176 (a cloud session is ready on its own, pull request #199) is merged and
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
+- **Also next:** WT-26 (ticket attachments) and WT-24 (project export and import), approved
+  on 2026-12-14. Start with WI-209, then WI-210. WI-211 follows WI-210 and the already
+  completed WI-207. The first export and import include attachments.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields

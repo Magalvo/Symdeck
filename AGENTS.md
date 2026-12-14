@@ -24,7 +24,8 @@ Three pillars:
   public API. Symdeck contains no LLM calls.
 - Self-hosted, **one organization per install**, many teams and projects.
 - Human sign-in is email + password. No OAuth/SSO in v1.
-- Boards sync live between members. No file attachments and no notifications in v1.
+- Boards sync live between members. People can attach files to tickets (WT-26). Project export
+  and import include attachments from the first version (WT-24). Notifications are out of v1.
 
 ## 2. Tech stack
 

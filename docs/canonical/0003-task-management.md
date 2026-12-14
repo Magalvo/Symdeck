@@ -248,6 +248,10 @@ old value, new value. The task page shows events and comments on one timeline.
 This is separate from the audit log of doc 0001, which records security and administrative
 actions (sign-ins, token creation, role changes).
 
+People can attach files to tickets under [WT-26](../work-tracks/WT-26-ticket-attachments.md).
+Project export and import include those files from the first version under
+[WT-24](../work-tracks/WT-24-project-portability.md).
+
 ## 10. Delivery phases
 
 This replaces the work-track order in `docs/README.md`.
@@ -275,7 +279,7 @@ distinguishing feature lands at WT-06.
 - Burndown, velocity and other reports or dashboards.
 - Saved filters, time tracking, watchers, @mentions.
 - Import from Jira or other tools.
-- Attachments and notifications (already excluded in doc 0001).
+- Notifications (excluded in doc 0001).
 
 ## 12. Amendments to doc 0001
 

@@ -1,6 +1,6 @@
 # WI-212 — Preview a project import
 
-- Status: Proposed
+- Status: Approved (with WT-24)
 - Work-track: [WT-24](../work-tracks/WT-24-project-portability.md)
 - Depends on: [WI-211](../work-items/WI-211-export-project.md)
 - Work-spec: WS-212 (during implementation)
