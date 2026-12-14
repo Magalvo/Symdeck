@@ -132,9 +132,9 @@ export function AttachmentsSection({ taskId, editable, onUploaded }: Readonly<Pr
   const bytes = new Intl.NumberFormat(language, { style: "unit", unit: "byte" });
   return (
     <section aria-labelledby={id} className="space-y-3">
-      <h2 id={id} className="text-sm font-semibold">
+      <h3 id={id} className="text-sm font-semibold">
         {t("taskPage.attachments.title")}
-      </h2>
+      </h3>
       {page !== undefined && (
         <>
           {editable && (

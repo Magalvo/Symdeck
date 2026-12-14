@@ -677,7 +677,7 @@ export function TaskDetail({
             />
             <BugSection key={task.id} task={task} reports={data.reports} />
             <AttachmentsSection
-              key={task.id}
+              key={`attachments:${task.id}`}
               taskId={task.id}
               editable={editable}
               onUploaded={() => {

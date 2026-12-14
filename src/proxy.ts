@@ -37,7 +37,7 @@ function withPageHeaders(response: NextResponse, policy: string, appUrl: string)
  *   documentation advises for a proxy. It is a convenience, not a security boundary: the
  *   `(app)` layout verifies the session and the API authenticates every request.
  *
- * API requests pass through untouched: they are JSON, never rendered as a page.
+ * API requests pass through untouched. The route validates the request and its body.
  */
 export function proxy(request: NextRequest): NextResponse {
   return handleProxy(request, getEnv().APP_URL);
