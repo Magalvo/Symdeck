@@ -21,7 +21,12 @@ import { ApiError } from "@/server/http/errors";
 
 import { listActivity } from "./activity";
 import { loadAgentActor } from "./agents";
-import { downloadAttachment, listAttachments, removeAttachment, uploadAttachment } from "./attachments";
+import {
+  downloadAttachment,
+  listAttachments,
+  removeAttachment,
+  uploadAttachment,
+} from "./attachments";
 import { fileBugReport, listBugReports } from "./bug-reports";
 import { createColumn, deleteColumn, listColumns, moveColumn, updateColumn } from "./columns";
 import { createComment, listComments } from "./comments";

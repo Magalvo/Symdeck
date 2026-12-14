@@ -17,7 +17,8 @@ export const taskPage = {
     "taskPage.attachments.downloadFailed": "Could not download the attachment.",
     "taskPage.attachments.remove": "Remove {filename}",
     "taskPage.attachments.removeTitle": "Remove {filename}?",
-    "taskPage.attachments.removeDescription": "This permanently removes the file from the ticket and frees its storage.",
+    "taskPage.attachments.removeDescription":
+      "This permanently removes the file from the ticket and frees its storage.",
     "taskPage.attachments.removeConfirm": "Remove attachment",
     "taskPage.attachments.removeFailed": "Could not remove the attachment.",
     "taskPage.title": "Task",
@@ -230,7 +231,8 @@ export const taskPage = {
     "taskPage.attachments.downloadFailed": "Não foi possível descarregar o anexo.",
     "taskPage.attachments.remove": "Remover {filename}",
     "taskPage.attachments.removeTitle": "Remover {filename}?",
-    "taskPage.attachments.removeDescription": "O ficheiro será removido permanentemente do ticket e o espaço será libertado.",
+    "taskPage.attachments.removeDescription":
+      "O ficheiro será removido permanentemente do ticket e o espaço será libertado.",
     "taskPage.attachments.removeConfirm": "Remover anexo",
     "taskPage.attachments.removeFailed": "Não foi possível remover o anexo.",
     "taskPage.title": "Tarefa",

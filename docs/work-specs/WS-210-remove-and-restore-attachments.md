@@ -72,4 +72,17 @@ download contracts keep their current shape.
 
 ## Implementation record
 
+- **Red:** removal, authorization, trash and restore, and task history were already failing
+  for the right reason (test commit `4249e69c`). The browser journey was written with them.
+- **Green:** `DELETE` removes one file under the same exclusive project lock as upload,
+  writes `attachment_removed` with the acting account, and leaves every other file in place
+  through trash and restore.
+- **Finish:** the interrupted pass had not published the operation in `docs/api/openapi.json`,
+  had not formatted the new migration snapshot, and had copied the changelog line into the
+  `1.0.0-rc.1` and `1.0.0-rc.2` sections. Upload and removal now share one lock helper.
+  The changelog line stays under Unreleased.
+- **Quality gate:** `pnpm check` passed. `pnpm db:generate` reported no schema changes.
+  `pnpm openapi:generate` matches the committed document. `pnpm test` passed 4656 tests in
+  323 files. `pnpm test:e2e` passed 198.
+
 ## Follow-ups

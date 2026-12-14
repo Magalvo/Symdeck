@@ -128,15 +128,24 @@ export function AttachmentsSection({ taskId, editable, onChanged }: Readonly<Pro
     setError(undefined);
     try {
       await callApi(removeAttachmentContract, { params: { taskId, fileId: file.id } });
-      setPage((previous) => previous === undefined ? previous : {
-        ...previous,
-        items: previous.items.filter((item) => item.id !== file.id),
-        quota: { ...previous.quota, usedBytes: Math.max(0, previous.quota.usedBytes - file.sizeBytes) },
-      });
+      setPage((previous) =>
+        previous === undefined
+          ? previous
+          : {
+              ...previous,
+              items: previous.items.filter((item) => item.id !== file.id),
+              quota: {
+                ...previous.quota,
+                usedBytes: Math.max(0, previous.quota.usedBytes - file.sizeBytes),
+              },
+            },
+      );
       onChanged();
       await read();
     } catch (failure) {
-      const message = problemSentenceKey(failure, { fallback: "taskPage.attachments.removeFailed" });
+      const message = problemSentenceKey(failure, {
+        fallback: "taskPage.attachments.removeFailed",
+      });
       await read();
       setError(message);
     } finally {
@@ -240,7 +249,10 @@ export function AttachmentsSection({ taskId, editable, onChanged }: Readonly<Pro
                         </AlertDialogHeader>
                         <AlertDialogFooter>
                           <AlertDialogCancel>{t("taskPage.delete.cancel")}</AlertDialogCancel>
-                          <AlertDialogAction variant="destructive" onClick={() => void remove(file)}>
+                          <AlertDialogAction
+                            variant="destructive"
+                            onClick={() => void remove(file)}
+                          >
                             {t("taskPage.attachments.removeConfirm")}
                           </AlertDialogAction>
                         </AlertDialogFooter>

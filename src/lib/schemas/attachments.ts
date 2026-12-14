@@ -115,7 +115,8 @@ export const removeAttachmentContract = {
   method: "delete",
   path: `${path}/{fileId}`,
   summary: "Remove a task attachment",
-  description: "Permanently removes this file from the task and releases its project storage quota.",
+  description:
+    "Permanently removes this file from the task and releases its project storage quota.",
   access: { kind: "permission", permission: "tasks:write", sessionOnly: true },
   request: { params: attachmentParams },
   responses: {

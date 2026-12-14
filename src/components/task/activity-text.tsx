@@ -364,7 +364,9 @@ function what(reader: Reader, event: ActivityEvent): ReactNode {
     case "attachment_added":
     case "attachment_removed": {
       const removed = event.type === "attachment_removed";
-      const parsed = z.object({ filename: z.string() }).safeParse(removed ? event.oldValue : event.newValue);
+      const parsed = z
+        .object({ filename: z.string() })
+        .safeParse(removed ? event.oldValue : event.newValue);
       if (removed) {
         return parsed.success
           ? say("activity.attachmentRemoved", parsed.data)

@@ -134,6 +134,14 @@ function hasFileSignature(bytes: Buffer, mediaType: AttachmentMediaType): boolea
   }
 }
 
+/** Take the exclusive project lock before the task lock, so quota changes cannot overlap. */
+async function lockAttachmentProject(tx: Pick<Database, "execute">, actor: Actor, taskRef: string) {
+  const task = await findLiveTask(tx, taskRef);
+  if (!task) throw missing();
+  await lockWritableProject(tx, actor, task.projectId, { mode: "exclusive", missing: missing() });
+  return task;
+}
+
 export async function uploadAttachment(
   actor: Actor,
   taskRef: string,
@@ -149,13 +157,7 @@ export async function uploadAttachment(
   if (!hasFileSignature(bytes, mediaType))
     throw unsupportedMediaType("The file does not match the attachment media type.");
   return db.transaction(async (tx) => {
-    const found = await findLiveTask(tx, taskRef);
-    if (!found) throw missing();
-    // Quota reads happen after this lock, so they see the last committed upload.
-    await lockWritableProject(tx, actor, found.projectId, {
-      mode: "exclusive",
-      missing: missing(),
-    });
+    const found = await lockAttachmentProject(tx, actor, taskRef);
     const quota = await projectQuota(tx, found.projectId);
     const task = await findLiveTask(tx, found.id, sql`for share of t`);
     if (!task) throw missing();
@@ -202,16 +204,19 @@ export async function downloadAttachment(
   return file;
 }
 
-export async function removeAttachment(actor: Actor, taskRef: string, fileId: string, db = getDb()): Promise<void> {
+export async function removeAttachment(
+  actor: Actor,
+  taskRef: string,
+  fileId: string,
+  db = getDb(),
+): Promise<void> {
   requirePermission(actor, "tasks:write");
   await db.transaction(async (tx) => {
-    const found = await findLiveTask(tx, taskRef);
-    if (!found) throw missing();
-    // Upload takes the same project lock before counting bytes.
-    await lockWritableProject(tx, actor, found.projectId, { mode: "exclusive", missing: missing() });
+    const found = await lockAttachmentProject(tx, actor, taskRef);
     const task = await findLiveTask(tx, found.id, sql`for share of t`);
     if (!task) throw missing();
-    const [file] = await tx.delete(taskAttachments)
+    const [file] = await tx
+      .delete(taskAttachments)
       .where(and(eq(taskAttachments.taskId, task.id), eq(taskAttachments.id, fileId)))
       .returning({ id: taskAttachments.id, filename: taskAttachments.filename });
     if (!file) throw missing();

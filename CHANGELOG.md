@@ -24,7 +24,6 @@ line to "Unreleased"; a release moves that section under its version.
 - Ticket editors can remove an attachment to release project quota. Restoring a trashed
   ticket brings back access to the files it retained. Each removal appears in task history
   with the person who made it (WI-210).
-
 - Upload and download ticket attachments with project storage quotas. Files remain in
   database backups and count towards quota while their ticket is in the trash (WI-209).
 
@@ -287,10 +286,6 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
-- Ticket editors can remove an attachment to release project quota. Restoring a trashed
-  ticket brings back access to the files it retained. Each removal appears in task history
-  with the person who made it (WI-210).
-
 - A person can hide board columns for themself from a "Columns" menu above the board, and
   show them again in their place; the choice is kept per board and follows them to any
   browser, and nobody else's board changes. At least one column stays shown. The API has
@@ -544,10 +539,6 @@ line to "Unreleased"; a release moves that section under its version.
   configuration allows or mentions; `OPANEL_URL` and `OPANEL_TOKEN` stay (WI-192).
 
 ### Added
-
-- Ticket editors can remove an attachment to release project quota. Restoring a trashed
-  ticket brings back access to the files it retained. Each removal appears in task history
-  with the person who made it (WI-210).
 
 - The interface-language catalog is complete: every English sentence has European
   Portuguese, one journey shows the language across sign-in, the profile, project columns
