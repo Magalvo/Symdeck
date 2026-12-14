@@ -1,8 +1,20 @@
 "use client";
 
+import { XIcon } from "lucide-react";
 import { useCallback, useEffect, useId, useState } from "react";
 
 import { useInterfaceLanguage } from "@/components/interface-language";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { useNewestRead } from "@/hooks/use-newest-read";
 import { callApi } from "@/lib/api-client";
@@ -15,6 +27,7 @@ import {
   type AttachmentPage,
   downloadAttachmentContract,
   listAttachmentsContract,
+  removeAttachmentContract,
   uploadAttachmentContract,
 } from "@/lib/schemas/attachments";
 
@@ -32,10 +45,10 @@ const BY_EXTENSION: Readonly<Record<string, AttachmentMediaType>> = {
 interface Props {
   taskId: string;
   editable: boolean;
-  onUploaded: () => void;
+  onChanged: () => void;
 }
 
-export function AttachmentsSection({ taskId, editable, onUploaded }: Readonly<Props>) {
+export function AttachmentsSection({ taskId, editable, onChanged }: Readonly<Props>) {
   const { language, t } = useInterfaceLanguage();
   const id = useId();
   const reads = useNewestRead();
@@ -93,7 +106,7 @@ export function AttachmentsSection({ taskId, editable, onUploaded }: Readonly<Pr
         query: { filename: file.name },
         binary: { mediaType: type.data, body: file },
       });
-      onUploaded();
+      onChanged();
       await read();
     } catch (failure) {
       const key = problemSentenceKey(failure, {
@@ -105,6 +118,27 @@ export function AttachmentsSection({ taskId, editable, onUploaded }: Readonly<Pr
       });
       await read();
       setError(key);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function remove(file: Attachment) {
+    setBusy(true);
+    setError(undefined);
+    try {
+      await callApi(removeAttachmentContract, { params: { taskId, fileId: file.id } });
+      setPage((previous) => previous === undefined ? previous : {
+        ...previous,
+        items: previous.items.filter((item) => item.id !== file.id),
+        quota: { ...previous.quota, usedBytes: Math.max(0, previous.quota.usedBytes - file.sizeBytes) },
+      });
+      onChanged();
+      await read();
+    } catch (failure) {
+      const message = problemSentenceKey(failure, { fallback: "taskPage.attachments.removeFailed" });
+      await read();
+      setError(message);
     } finally {
       setBusy(false);
     }
@@ -179,9 +213,40 @@ export function AttachmentsSection({ taskId, editable, onUploaded }: Readonly<Pr
                   >
                     <span className="truncate">{file.filename}</span>
                   </Button>
-                  <span className="shrink-0 text-xs text-muted-foreground">
+                  <span className="ml-auto shrink-0 text-xs text-muted-foreground">
                     {bytes.format(file.sizeBytes)}
                   </span>
+                  {editable && (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon-sm"
+                          aria-label={t("taskPage.attachments.remove", { filename: file.filename })}
+                          disabled={busy}
+                        >
+                          <XIcon aria-hidden="true" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            {t("taskPage.attachments.removeTitle", { filename: file.filename })}
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            {t("taskPage.attachments.removeDescription")}
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>{t("taskPage.delete.cancel")}</AlertDialogCancel>
+                          <AlertDialogAction variant="destructive" onClick={() => void remove(file)}>
+                            {t("taskPage.attachments.removeConfirm")}
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
                 </li>
               ))}
             </ul>

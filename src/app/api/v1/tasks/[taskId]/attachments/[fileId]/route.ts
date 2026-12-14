@@ -1,6 +1,6 @@
-import { downloadAttachmentContract } from "@/lib/schemas/attachments";
-import { route } from "@/server/http/route";
-import { downloadAttachment } from "@/server/services/attachments";
+import { downloadAttachmentContract, removeAttachmentContract } from "@/lib/schemas/attachments";
+import { noContent, route } from "@/server/http/route";
+import { downloadAttachment, removeAttachment } from "@/server/services/attachments";
 
 export const dynamic = "force-dynamic";
 export const GET = route(downloadAttachmentContract, async ({ params }, { actor }) => {
@@ -16,4 +16,9 @@ export const GET = route(downloadAttachmentContract, async ({ params }, { actor 
       "X-Content-Type-Options": "nosniff",
     },
   });
+});
+
+export const DELETE = route(removeAttachmentContract, async ({ params }, { actor }) => {
+  await removeAttachment(actor, params.taskId, params.fileId);
+  return noContent();
 });

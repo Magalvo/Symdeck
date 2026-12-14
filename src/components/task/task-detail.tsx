@@ -680,7 +680,7 @@ export function TaskDetail({
               key={`attachments:${task.id}`}
               taskId={task.id}
               editable={editable}
-              onUploaded={() => {
+              onChanged={() => {
                 setAttachmentRevision((revision) => revision + 1);
               }}
             />

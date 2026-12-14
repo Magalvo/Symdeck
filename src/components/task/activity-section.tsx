@@ -153,14 +153,14 @@ export function ActivitySection({
     onReconnect: () => void reloadShown(items.length),
   });
 
-  const attachmentUploaded = useEffectEvent(() => {
+  const attachmentChanged = useEffectEvent(() => {
     if (cursor === null) void readNewest();
   });
   useEffect(() => {
     if (attachmentRevision === 0) return;
     let active = true;
     queueMicrotask(() => {
-      if (active) attachmentUploaded();
+      if (active) attachmentChanged();
     });
     return () => {
       active = false;

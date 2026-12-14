@@ -36,6 +36,8 @@ export const activity = {
     "activity.restored": "restored the task",
     "activity.attachmentAdded": "attached {filename}",
     "activity.attachmentAdded.unknown": "added an attachment",
+    "activity.attachmentRemoved": "removed {filename}",
+    "activity.attachmentRemoved.unknown": "removed an attachment",
     "activity.reportedAgain": "reported it again",
     "activity.reportedAgain.count": {
       one: "reported it again ({count} report in all)",
@@ -160,6 +162,8 @@ export const activity = {
     "activity.restored": "restaurou a tarefa",
     "activity.attachmentAdded": "anexou {filename}",
     "activity.attachmentAdded.unknown": "adicionou um anexo",
+    "activity.attachmentRemoved": "removeu {filename}",
+    "activity.attachmentRemoved.unknown": "removeu um anexo",
     "activity.reportedAgain": "voltou a reportá-la",
     "activity.reportedAgain.count": {
       one: "voltou a reportá-la ({count} relatório no total)",

@@ -260,6 +260,13 @@
       "when": 1797246345773,
       "tag": "0036_task_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797249594152,
+      "tag": "0037_task_attachment_removals",
+      "breakpoints": true
     }
   ]
 }

@@ -201,3 +201,25 @@ export async function downloadAttachment(
   if (!file) throw missing();
   return file;
 }
+
+export async function removeAttachment(actor: Actor, taskRef: string, fileId: string, db = getDb()): Promise<void> {
+  requirePermission(actor, "tasks:write");
+  await db.transaction(async (tx) => {
+    const found = await findLiveTask(tx, taskRef);
+    if (!found) throw missing();
+    // Upload takes the same project lock before counting bytes.
+    await lockWritableProject(tx, actor, found.projectId, { mode: "exclusive", missing: missing() });
+    const task = await findLiveTask(tx, found.id, sql`for share of t`);
+    if (!task) throw missing();
+    const [file] = await tx.delete(taskAttachments)
+      .where(and(eq(taskAttachments.taskId, task.id), eq(taskAttachments.id, fileId)))
+      .returning({ id: taskAttachments.id, filename: taskAttachments.filename });
+    if (!file) throw missing();
+    await recordTaskEvent(tx, {
+      taskId: task.id,
+      actor,
+      type: "attachment_removed",
+      oldValue: { attachmentId: file.id, filename: file.filename },
+    });
+  });
+}

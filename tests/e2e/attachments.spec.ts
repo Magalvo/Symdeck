@@ -77,7 +77,74 @@ test("an editor sees quota, uploads an attachment and downloads its original con
       readerSection.getByRole("button", { name: "evidence.txt", exact: true }),
     ).toBeVisible();
     await expect(readerSection.getByLabel("Upload an attachment")).toHaveCount(0);
+    await expect(readerSection.getByRole("button", { name: "Remove evidence.txt" })).toHaveCount(0);
   } finally {
     await reader.close();
   }
+});
+
+test("an editor removes one attachment and restores the ticket with the other file intact", async ({
+  page,
+}) => {
+  const unique = crypto.randomUUID().slice(0, 7);
+  const email = `attachment-removal-${unique}@example.com`;
+  const password = "an e2e attachments password, long enough";
+  const headers = { Origin: E2E_BASE_URL };
+  await seedAccount({ email, password, role: "manager", name: "Attachment editor" });
+  expect(
+    (
+      await page.request.post("/api/v1/auth/sign-in", { headers, data: { email, password } })
+    ).status(),
+  ).toBe(200);
+  const key = `R${unique.toUpperCase()}`;
+  expect(
+    (
+      await page.request.post("/api/v1/projects", { headers, data: { key, name: "File recovery" } })
+    ).status(),
+  ).toBe(201);
+  expect(
+    (
+      await page.request.post(`/api/v1/projects/${key}/tasks`, {
+        headers,
+        data: { title: "Keep one document" },
+      })
+    ).status(),
+  ).toBe(201);
+  const taskKey = `${key}-1`;
+  for (const name of ["obsolete.txt", "retained.txt"]) {
+    const response = await page.request.post(
+      `/api/v1/tasks/${taskKey}/attachments?filename=${name}`,
+      { headers: { ...headers, "Content-Type": "text/plain" }, data: Buffer.from(name) },
+    );
+    expect(response.status()).toBe(201);
+  }
+  const taskPath = `/projects/${key}/tasks/${taskKey}`;
+  await page.goto(taskPath);
+  const attachments = page.getByRole("region", { name: "Attachments" });
+  const quota = attachments.getByText(/available of/);
+  const originalQuota = await quota.textContent();
+
+  await attachments.getByRole("button", { name: "Remove obsolete.txt" }).click();
+  const confirm = page.getByRole("alertdialog", { name: "Remove obsolete.txt?" });
+  await expect(confirm).toBeVisible();
+  await confirm.getByRole("button", { name: "Remove attachment" }).click();
+  await expect(attachments.getByRole("button", { name: "obsolete.txt", exact: true })).toHaveCount(
+    0,
+  );
+  await expect(quota).not.toHaveText(originalQuota ?? "");
+  await expect(page.getByText("removed obsolete.txt", { exact: false })).toBeVisible();
+
+  expect((await page.request.delete(`/api/v1/tasks/${taskKey}`, { headers })).status()).toBe(204);
+  await page.goto(`/projects/${key}/settings`);
+  await page.getByRole("button", { name: `Restore ${taskKey}` }).click();
+  await expect(page.getByRole("status")).toContainText(`${taskKey} was restored to To do.`);
+  await page.goto(taskPath);
+  const kept = attachments.getByRole("button", { name: "retained.txt", exact: true });
+  await expect(kept).toBeVisible();
+  await expect(attachments.getByRole("button", { name: "obsolete.txt", exact: true })).toHaveCount(
+    0,
+  );
+  const download = page.waitForEvent("download");
+  await kept.click();
+  expect(await readFile(await (await download).path())).toEqual(Buffer.from("retained.txt"));
 });
