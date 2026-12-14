@@ -1,6 +1,6 @@
 # WS-210 — Remove attachments and preserve files through ticket restore
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-14)
 - Work-item: [WI-210](../work-items/WI-210-remove-and-restore-attachments.md)
 - Work-track: [WT-26](../work-tracks/WT-26-ticket-attachments.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md),
