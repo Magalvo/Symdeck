@@ -36,21 +36,21 @@ its own filter.
 
 ## Files
 
-| Path                                                        | Change  |
-| ----------------------------------------------------------- | ------- |
-| `src/lib/schemas/project-export.ts`                         | create  |
-| `src/lib/schemas/audit.ts`                                  | modify  |
-| `src/lib/openapi/contracts.ts`                              | modify  |
-| `src/server/services/project-export.ts`                     | create  |
-| `src/server/services/project-export.integration.test.ts`    | create  |
-| `src/server/services/project-access.integration.test.ts`    | modify  |
-| `src/app/api/v1/projects/[projectId]/export/route.ts`       | create  |
-| `src/components/projects/export-project-button.tsx`         | create  |
-| `src/components/projects/export-project-button.test.tsx`    | create  |
-| `src/components/projects/details-section.tsx`               | modify  |
-| `src/lib/i18n/messages/projects.ts`                         | modify  |
-| `docs/api/openapi.json`                                     | modify  |
-| `CHANGELOG.md`                                              | modify  |
+| Path                                                     | Change |
+| -------------------------------------------------------- | ------ |
+| `src/lib/schemas/project-export.ts`                      | create |
+| `src/lib/schemas/audit.ts`                               | modify |
+| `src/lib/openapi/contracts.ts`                           | modify |
+| `src/server/services/project-export.ts`                  | create |
+| `src/server/services/project-export.integration.test.ts` | create |
+| `src/server/services/project-access.integration.test.ts` | modify |
+| `src/app/api/v1/projects/[projectId]/export/route.ts`    | create |
+| `src/components/projects/export-project-button.tsx`      | create |
+| `src/components/projects/export-project-button.test.tsx` | create |
+| `src/components/projects/details-section.tsx`            | modify |
+| `src/lib/i18n/messages/projects.ts`                      | modify |
+| `docs/api/openapi.json`                                  | modify |
+| `CHANGELOG.md`                                           | modify |
 
 ## Data model changes
 
@@ -79,13 +79,13 @@ and a full import round-trip, which is WI-213.
 
 ## Test plan (written first, in this order)
 
-| #   | Level       | Test                                                                 | Covers criterion |
-| --- | ----------- | -------------------------------------------------------------------- | ---------------- |
-| 1   | integration | A manager's export contains settings, work, history, the external reference and the attachment bytes, and not the other project's description | obtain the copy |
-| 2   | integration | A member who can read the project gets 403; a manager who cannot reach a restricted project gets 404 | no management access |
-| 3   | integration | The document does not contain a password hash or a session token     | no credentials or sessions |
-| 4   | integration | `project.exported` names the actor and the project                   | audit log |
-| 5   | unit        | The settings button requests the export and saves the file           | the person can download it |
+| #   | Level       | Test                                                                                                                                          | Covers criterion           |
+| --- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| 1   | integration | A manager's export contains settings, work, history, the external reference and the attachment bytes, and not the other project's description | obtain the copy            |
+| 2   | integration | A member who can read the project gets 403; a manager who cannot reach a restricted project gets 404                                          | no management access       |
+| 3   | integration | The document does not contain a password hash or a session token                                                                              | no credentials or sessions |
+| 4   | integration | `project.exported` names the actor and the project                                                                                            | audit log                  |
+| 5   | unit        | The settings button requests the export and saves the file                                                                                    | the person can download it |
 
 ## Risks and open questions
 
@@ -99,5 +99,15 @@ PostgreSQL and are already loaded for a single download. No new compression depe
 ## Deviations
 
 ## Implementation record
+
+- **Reproduced first:** `src/server/services/project-export.integration.test.ts` failed to load
+  because `./project-export` did not exist. No test ran.
+- **Red:** `b4dd69e0`. The integration file failed before its tests.
+- **Existing tests changed:** `src/lib/schemas/audit.test.ts` counts 54 actions and lists
+  `project.exported`. `src/server/services/project-access.integration.test.ts` classifies
+  `project-export.exportProject` as project-scoped.
+- **Quality gate:** typecheck passed. `eslint .` passed with a larger heap after the default
+  heap ran out of memory. `prettier --check` passed. Vitest passed: 325 files, 4660 tests.
+  End-to-end is recorded when it has run on this branch.
 
 ## Follow-ups

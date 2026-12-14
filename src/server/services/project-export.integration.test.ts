@@ -10,8 +10,8 @@ import { ApiError } from "@/server/http/errors";
 import { uploadAttachment } from "./attachments";
 import { createComment } from "./comments";
 import { createLabel } from "./labels";
-import { createProject, grantProjectTeamAccess, updateProject } from "./projects";
 import { exportProject } from "./project-export";
+import { createProject, grantProjectTeamAccess, updateProject } from "./projects";
 import { createSprint } from "./sprints";
 import { addTaskLink } from "./task-links";
 import { createTask, deleteTask, updateTask } from "./tasks";
@@ -107,11 +107,7 @@ describe("exportProject", () => {
       sprintsEnabled: true,
       triageTeamId: team.id,
     });
-    expect(document.columns.map((column) => column.name)).toEqual([
-      "To do",
-      "In progress",
-      "Done",
-    ]);
+    expect(document.columns.map((column) => column.name)).toEqual(["To do", "In progress", "Done"]);
     expect(document.tasks.map((row) => row.title).sort()).toEqual(["Gone", "Ship it"]);
     expect(document.tasks.find((row) => row.title === "Gone")?.deletedAt).not.toBeNull();
     expect(document.comments.map((comment) => comment.body)).toEqual(["A note"]);
@@ -174,11 +170,13 @@ describe("exportProject", () => {
       .select({ passwordHash: credentials.passwordHash })
       .from(credentials)
       .where(eq(credentials.accountId, manager.accountId));
-    await getDb().insert(sessions).values({
-      accountId: manager.accountId,
-      token: SESSION_TOKEN,
-      expiresAt: new Date("2027-01-01T00:00:00.000Z"),
-    });
+    await getDb()
+      .insert(sessions)
+      .values({
+        accountId: manager.accountId,
+        token: SESSION_TOKEN,
+        expiresAt: new Date("2027-01-01T00:00:00.000Z"),
+      });
 
     const serialized = JSON.stringify(await exportProject(manager.actor, project.id));
 

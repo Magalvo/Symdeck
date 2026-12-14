@@ -27,6 +27,7 @@ import {
   updateProjectContract,
 } from "@/lib/schemas/projects";
 
+import { ExportProjectButton } from "./export-project-button";
 import { useProjectEventListener } from "./project-events";
 import { useProject } from "./project-frame";
 import { useSettingsFormId, useSettingsPart } from "./settings-form";
@@ -264,6 +265,11 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <ExportProjectButton
+            projectId={project.id}
+            projectKey={project.key}
+            announce={announce}
+          />
           {archived ? (
             <Button
               ref={unarchiveButton}

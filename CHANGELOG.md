@@ -21,6 +21,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- A manager who can manage a project can download a versioned copy of it, including its
+  work, history, links and attachments, from the project settings. The copy has no
+  installation credentials or sessions (WI-211).
+
 - Upload and download ticket attachments with project storage quotas. Files remain in
   database backups and count towards quota while their ticket is in the trash (WI-209).
 
