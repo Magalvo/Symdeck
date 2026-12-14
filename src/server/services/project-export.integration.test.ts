@@ -65,11 +65,20 @@ describe("exportProject", () => {
       startDate: "2026-12-01",
       endDate: "2026-12-14",
     });
+    const former = await person("member", "Former", "former@example.com");
     const task = await createTask(manager.actor, project.id, { title: "Ship it" });
-    await updateTask(manager.actor, task.id, {
+    const labeled = await updateTask(manager.actor, task.id, {
       labelIds: [label.id],
       sprintId: sprint.id,
       version: task.version,
+    });
+    const assigned = await updateTask(manager.actor, task.id, {
+      assigneeAccountId: former.accountId,
+      version: labeled.version,
+    });
+    await updateTask(manager.actor, task.id, {
+      assigneeAccountId: null,
+      version: assigned.version,
     });
     await createComment(manager.actor, task.id, { body: "A note" });
     const attachment = await uploadAttachment(
@@ -139,8 +148,16 @@ describe("exportProject", () => {
     expect(Buffer.from(document.attachments[0]?.bytesBase64 ?? "", "base64")).toEqual(
       Buffer.from(FILE),
     );
+    expect(document.tasks.find((row) => row.title === "Ship it")?.assigneeAccountId).toBeNull();
     expect(document.accounts).toContainEqual(
       expect.objectContaining({ id: manager.accountId, name: "Mina", email: "mina@example.com" }),
+    );
+    expect(document.accounts).toContainEqual(
+      expect.objectContaining({
+        id: former.accountId,
+        name: "Former",
+        email: "former@example.com",
+      }),
     );
     expect(document.teams).toEqual([expect.objectContaining({ id: team.id, name: "Platform" })]);
   });

@@ -11,6 +11,9 @@ import {
   TASK_LINK_TYPES,
 } from "./bug-reports";
 import { columnCategorySchema } from "./columns";
+import { commentKindSchema } from "./comments";
+import { calendarDateSchema } from "./dates";
+import { epicStatusSchema } from "./epics";
 import { labelColourSchema } from "./labels";
 import { projectKeySchema, projectParamsSchema, projectVisibilitySchema } from "./projects";
 import { sprintStateSchema } from "./sprints";
@@ -55,9 +58,9 @@ const exportEpicSchema = z.strictObject({
   id,
   title: z.string(),
   description: z.string(),
-  status: z.enum(["open", "closed"]),
-  startDate: z.string().nullable(),
-  targetDate: z.string().nullable(),
+  status: epicStatusSchema,
+  startDate: calendarDateSchema.nullable(),
+  targetDate: calendarDateSchema.nullable(),
   version: z.int().min(1),
   createdByAccountId: idOrNull,
   createdAt: when,
@@ -77,8 +80,8 @@ const exportSprintSchema = z.strictObject({
   id,
   name: z.string(),
   goal: z.string(),
-  startDate: z.string(),
-  endDate: z.string(),
+  startDate: calendarDateSchema,
+  endDate: calendarDateSchema,
   state: sprintStateSchema,
   startedAt: whenOrNull,
   completedAt: whenOrNull,
@@ -112,7 +115,7 @@ const exportTaskSchema = z.strictObject({
   occurrences: z.int().nonnegative(),
   lastReportedAt: whenOrNull,
   priority: prioritySchema,
-  dueDate: z.string().nullable(),
+  dueDate: calendarDateSchema.nullable(),
   storyPoints: z.number().nullable(),
   reporterAccountId: id,
   version: z.int().min(1),
@@ -125,7 +128,7 @@ const exportTaskSchema = z.strictObject({
 const exportCommentSchema = z.strictObject({
   id,
   taskId: id,
-  kind: z.enum(["user", "system"]),
+  kind: commentKindSchema,
   authorAccountId: idOrNull,
   body: z.string(),
   createdAt: when,
@@ -153,7 +156,7 @@ const exportInternalLinkSchema = z.strictObject({
 const exportExternalLinkSchema = z.strictObject({
   taskId: id,
   type: z.enum(TASK_LINK_TYPES),
-  direction: z.enum(["outgoing", "incoming", "either"]),
+  direction: z.enum(["outgoing", "incoming"]),
   otherTaskId: id,
   otherTaskKey: z.string(),
   otherTaskTitle: z.string(),
@@ -238,7 +241,7 @@ const MANAGE = {
 } as const;
 
 export const exportProjectContract = {
-  method: "get",
+  method: "post",
   path: "/api/v1/projects/{projectId}/export",
   summary: "Export a project",
   description:

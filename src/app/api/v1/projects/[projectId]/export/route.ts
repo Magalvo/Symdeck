@@ -4,7 +4,7 @@ import { exportProject } from "@/server/services/project-export";
 
 export const dynamic = "force-dynamic";
 
-export const GET = route(exportProjectContract, async ({ params: { projectId } }, { actor }) => {
+export const POST = route(exportProjectContract, async ({ params: { projectId } }, { actor }) => {
   const document = await exportProject(actor, projectId);
   const response = json(document);
   const name = encodeURIComponent(`${document.project.key}.symdeck-project.json`);

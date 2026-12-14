@@ -4158,7 +4158,7 @@
       }
     },
     "/api/v1/projects/{projectId}/export": {
-      "get": {
+      "post": {
         "summary": "Export a project",
         "description": "A versioned copy of one project for a later import: its settings, work, history, links and attachment bytes. Installation credentials and sessions are not included. An archived project can be exported.\n\nRequires the `projects:manage` permission.\n\nNot available to API tokens.",
         "x-opanel-permission": "projects:manage",
@@ -15379,22 +15379,30 @@
                   "type": "string"
                 },
                 "status": {
-                  "type": "string",
-                  "enum": [
-                    "open",
-                    "closed"
-                  ]
+                  "$ref": "#/components/schemas/EpicStatus"
                 },
                 "startDate": {
-                  "type": [
-                    "string",
-                    "null"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 },
                 "targetDate": {
-                  "type": [
-                    "string",
-                    "null"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 },
                 "version": {
@@ -15523,10 +15531,14 @@
                   "type": "string"
                 },
                 "startDate": {
-                  "type": "string"
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                 },
                 "endDate": {
-                  "type": "string"
+                  "type": "string",
+                  "format": "date",
+                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
                 },
                 "state": {
                   "$ref": "#/components/schemas/SprintState"
@@ -15792,9 +15804,15 @@
                   "$ref": "#/components/schemas/Priority"
                 },
                 "dueDate": {
-                  "type": [
-                    "string",
-                    "null"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+                    },
+                    {
+                      "type": "null"
+                    }
                   ]
                 },
                 "storyPoints": {
@@ -15895,11 +15913,7 @@
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
                 },
                 "kind": {
-                  "type": "string",
-                  "enum": [
-                    "user",
-                    "system"
-                  ]
+                  "$ref": "#/components/schemas/CommentKind"
                 },
                 "authorAccountId": {
                   "anyOf": [
@@ -16082,8 +16096,7 @@
                       "type": "string",
                       "enum": [
                         "outgoing",
-                        "incoming",
-                        "either"
+                        "incoming"
                       ]
                     },
                     "otherTaskId": {
@@ -16406,6 +16419,13 @@
           "teams"
         ],
         "additionalProperties": false
+      },
+      "CommentKind": {
+        "type": "string",
+        "enum": [
+          "user",
+          "system"
+        ]
       },
       "TriageSettings": {
         "type": "object",
@@ -18681,13 +18701,6 @@
           "createdAt"
         ],
         "additionalProperties": false
-      },
-      "CommentKind": {
-        "type": "string",
-        "enum": [
-          "user",
-          "system"
-        ]
       },
       "TaskAttachmentPage": {
         "type": "object",

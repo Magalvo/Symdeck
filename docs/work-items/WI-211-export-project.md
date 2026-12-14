@@ -1,6 +1,6 @@
 # WI-211 — Export a complete project
 
-- Status: In progress (with WT-24)
+- Status: Done (2026-12-14, with WT-24)
 - Work-track: [WT-24](../work-tracks/WT-24-project-portability.md)
 - Depends on: [WI-207](../work-items/WI-207-project-team-grants.md), [WI-210](../work-items/WI-210-remove-and-restore-attachments.md)
 - Work-spec: [WS-211](../work-specs/WS-211-export-project.md)

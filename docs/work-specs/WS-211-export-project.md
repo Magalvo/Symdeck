@@ -1,12 +1,12 @@
 # WS-211 — Export a complete project
 
-- Status: Approved (within WT-24)
+- Status: Done (2026-12-14, within WT-24)
 - Work-item: [WI-211](../work-items/WI-211-export-project.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0006](../canonical/0006-operations.md)
 
 ## Approach
 
-`GET /api/v1/projects/{projectId}/export` returns one versioned JSON document,
+`POST /api/v1/projects/{projectId}/export` returns one versioned JSON document,
 `symdeck.project-export` version 1, which WI-212 and WI-213 will read. The path accepts
 the project's id or key, like the other project routes.
 
@@ -58,7 +58,7 @@ None. The export reads tables that already exist.
 
 ## API contract
 
-`GET /api/v1/projects/{projectId}/export`
+`POST /api/v1/projects/{projectId}/export`
 
 - Access: `projects:manage`, session only.
 - `200`: the `ProjectExport` document, `Content-Disposition` naming
@@ -98,6 +98,13 @@ PostgreSQL and are already loaded for a single download. No new compression depe
 
 ## Deviations
 
+- The red commit failed because `./project-export` did not exist, so no assertion ran. The
+  agreed seam is the public export integration tests. The button test arrived with the
+  implementation.
+- The operation is POST with no body. A completed export writes `project.exported`, so it
+  is a state change, and `route()` checks the request origin only for POST, PUT, PATCH and
+  DELETE (canonical doc 0004).
+
 ## Implementation record
 
 - **Reproduced first:** `src/server/services/project-export.integration.test.ts` failed to load
@@ -108,6 +115,13 @@ PostgreSQL and are already loaded for a single download. No new compression depe
   `project-export.exportProject` as project-scoped.
 - **Quality gate:** typecheck passed. `eslint .` passed with a larger heap after the default
   heap ran out of memory. `prettier --check` passed. Vitest passed: 325 files, 4660 tests.
-  End-to-end is recorded when it has run on this branch.
+  End-to-end on the first implementation passed: 197 tests. The review then changed the
+  operation to POST, the calendar-date schemas, the history identities and the task
+  select. On that result, typecheck, `eslint .` with the larger heap, Prettier and Vitest
+  passed again (325 files, 4660 tests) and end-to-end passed again: 197 tests.
 
 ## Follow-ups
+
+- If WI-210 marks an attachment removed without deleting its row, this export still includes
+  that file. The filter belongs with that removal, and the index note is a separate commit
+  on `main`.

@@ -1,4 +1,4 @@
-import { asc, eq, inArray, or } from "drizzle-orm";
+import { asc, eq, getTableColumns, inArray, or } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 
@@ -45,6 +45,12 @@ function isoOrNull(value: Date | string | null): string | null {
   return value === null ? null : iso(value);
 }
 
+function addNamedId(ids: Set<string>, ...values: unknown[]) {
+  for (const value of values) {
+    if (typeof value === "string" && z.uuid().safeParse(value).success) ids.add(value);
+  }
+}
+
 function numberOrNull(value: number | string | null): number | null {
   if (value === null) return null;
   const parsed = typeof value === "number" ? value : Number(value);
@@ -85,6 +91,8 @@ async function loadProject(tx: Tx, ref: string) {
   return project;
 }
 
+const { search: _search, ...taskColumns } = getTableColumns(tasks);
+
 async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
   const projectId = project.id;
   const [
@@ -121,7 +129,11 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       .from(sprints)
       .where(eq(sprints.projectId, projectId))
       .orderBy(asc(sprints.createdAt), asc(sprints.id)),
-    tx.select().from(tasks).where(eq(tasks.projectId, projectId)).orderBy(asc(tasks.number)),
+    tx
+      .select(taskColumns)
+      .from(tasks)
+      .where(eq(tasks.projectId, projectId))
+      .orderBy(asc(tasks.number)),
     tx
       .select({
         id: comments.id,
@@ -233,12 +245,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
     external.push({
       taskId: fromHere ? link.fromTaskId : link.toTaskId,
       type: link.type,
-      direction:
-        link.type === "relates_to"
-          ? ("either" as const)
-          : fromHere
-            ? ("outgoing" as const)
-            : ("incoming" as const),
+      direction: fromHere ? ("outgoing" as const) : ("incoming" as const),
       otherTaskId: fromHere ? link.toTaskId : link.fromTaskId,
       otherTaskKey: `${fromHere ? link.toProjectKey : link.fromProjectKey}-${String(fromHere ? link.toNumber : link.fromNumber)}`,
       otherTaskTitle: fromHere ? link.toTitle : link.fromTitle,
@@ -263,7 +270,11 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
     if (row.assigneeTeamId) teamIds.add(row.assigneeTeamId);
   }
   for (const row of commentRows) if (row.authorAccountId) accountIds.add(row.authorAccountId);
-  for (const row of eventRows) if (row.actorAccountId) accountIds.add(row.actorAccountId);
+  for (const row of eventRows) {
+    if (row.actorAccountId) accountIds.add(row.actorAccountId);
+    if (row.field === "assigneeAccountId") addNamedId(accountIds, row.oldValue, row.newValue);
+    if (row.field === "assigneeTeamId") addNamedId(teamIds, row.oldValue, row.newValue);
+  }
   for (const row of attachmentRows) accountIds.add(row.uploaderAccountId);
   for (const row of linkRows) if (row.createdBy) accountIds.add(row.createdBy);
   for (const row of reportRows) accountIds.add(row.agentAccountId);

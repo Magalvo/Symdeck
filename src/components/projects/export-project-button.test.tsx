@@ -9,7 +9,7 @@ import { PROJECT_EXPORT_FORMAT, PROJECT_EXPORT_VERSION } from "@/lib/schemas/pro
 import { ExportProjectButton } from "./export-project-button";
 
 const PROJECT_ID = "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f";
-const EXPORT = `GET /api/v1/projects/${PROJECT_ID}/export`;
+const EXPORT = `POST /api/v1/projects/${PROJECT_ID}/export`;
 
 function document(): unknown {
   const when = "2026-12-14T12:00:00.000Z";
