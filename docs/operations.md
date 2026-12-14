@@ -176,9 +176,17 @@ server {
     server_name symdeck.example.com;
     # ssl_certificate and ssl_certificate_key: your certificate.
 
-    client_max_body_size 11m;
+    client_max_body_size 1m;
 
     location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    location ~ ^/api/v1/tasks/[^/]+/attachments$ {
+        client_max_body_size 11m;
         proxy_pass http://127.0.0.1:3000;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;

@@ -1,6 +1,6 @@
 # WS-209 — Upload and download ticket attachments
 
-- Status: Approved (approved by the owner on 2026-12-14)
+- Status: Done (2026-12-14, approved by the owner on 2026-12-14)
 - Work-item: [WI-209](../work-items/WI-209-upload-ticket-attachments.md)
 - Work-track: [WT-26](../work-tracks/WT-26-ticket-attachments.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md),
@@ -124,6 +124,19 @@ file limit, `415` for unsupported or mismatched content, and propose `409`
   request variants exclusive, reused media-type parsing, and checked signatures against
   the original bytes. Enforced file limits in the service, preserved file names, and added
   browser coverage for the reader.
+- **Existing tests updated:** the strict environment assertion now checks the two default
+  limits. The task detail fixture supplies an attachment list. The service coverage
+  test classifies all three attachment operations and checks that denied calls leave
+  the new table unchanged. The problem catalogue tests assert the new quota code and
+  its factory. The contract coverage test recognizes binary successes.
+- **Quality gate:** the first full local run found the task title hierarchy, environment
+  fixture, service classification and a timeout in the docs index under concurrency.
+  Fixed the feature regressions without relaxing the assertions or timeouts. On
+  `2e0398a9` plus the nginx documentation adjustment, `pnpm check` passed,
+  `pnpm test --maxWorkers 4` passed 4649 tests in 323 files, and `pnpm test:e2e`
+  passed 197. GitHub CI's Quality gate, production image smoke test and upgrade
+  rehearsal passed on `2e0398a9`. The pinned Caddy image validated the proxy
+  configuration locally.
 - **Retro:** the first browser attempt exposed the Next.js workspace boundary with linked
   dependencies. Installing the pinned dependencies inside the worktree let the existing
   Playwright build validate the change. The migration test already detects the DDL ordering
