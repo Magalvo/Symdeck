@@ -1,6 +1,6 @@
 # WS-209 — Upload and download ticket attachments
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-14)
 - Work-item: [WI-209](../work-items/WI-209-upload-ticket-attachments.md)
 - Work-track: [WT-26](../work-tracks/WT-26-ticket-attachments.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md),
