@@ -1,0 +1,2 @@
+ALTER TABLE "task_events" DROP CONSTRAINT "task_events_type_check";--> statement-breakpoint
+ALTER TABLE "task_events" ADD CONSTRAINT "task_events_type_check" CHECK ("task_events"."type" in ('created', 'field_changed', 'moved', 'deleted', 'restored', 'commented', 'reported_again', 'linked', 'unlinked', 'attachment_added', 'attachment_removed'));

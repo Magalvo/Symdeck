@@ -14,7 +14,8 @@ export type TaskEventType =
   | "reported_again"
   | "linked"
   | "unlinked"
-  | "attachment_added";
+  | "attachment_added"
+  | "attachment_removed";
 
 export interface TaskEvent {
   taskId: string;

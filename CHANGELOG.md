@@ -24,7 +24,9 @@ line to "Unreleased"; a release moves that section under its version.
 - A manager who can manage a project can download a versioned copy of it, including its
   work, history, links and attachments, from the project settings. The copy has no
   installation credentials or sessions (WI-211).
-
+- Ticket editors can remove an attachment to release project quota. Restoring a trashed
+  ticket brings back access to the files it retained. Each removal appears in task history
+  with the person who made it (WI-210).
 - Upload and download ticket attachments with project storage quotas. Files remain in
   database backups and count towards quota while their ticket is in the trash (WI-209).
 

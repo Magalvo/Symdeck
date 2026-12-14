@@ -9,8 +9,9 @@ import type * as serverEnv from "@/server/env";
 import { POST as createTask } from "../../../projects/[projectId]/tasks/route";
 import { POST as createProject } from "../../../projects/route";
 import { GET as activity } from "../activity/route";
+import { POST as restoreTask } from "../restore/route";
 import { DELETE as trashTask } from "../route";
-import { GET as download } from "./[fileId]/route";
+import { DELETE as remove, GET as download } from "./[fileId]/route";
 import { GET as list, POST as upload } from "./route";
 
 const limits = vi.hoisted(() => ({ file: 1024, project: 4096 }));
@@ -218,5 +219,92 @@ it("attributes the actor and attachment in the task's activity", async () => {
   expect(added).toMatchObject({
     actor: { kind: "human", name: "Attachment editor" },
     newValue: { attachmentId: file.id, filename: "pixel.png" },
+  });
+});
+
+it("removes one attachment, releases quota and refuses its old download URL", async () => {
+  const { editor, viewer } = await setup();
+  const file = await store(editor);
+  const target = `${path}/${file.id}`;
+
+  const removed = await remove(apiRequest("DELETE", target, { cookie: editor }), {
+    params: Promise.resolve({ taskId, fileId: file.id }),
+  });
+  expect(removed.status).toBe(204);
+  const answer = await list(apiRequest("GET", path, { cookie: editor }), task);
+  expect(attachmentPageSchema.parse(await answer.json())).toMatchObject({
+    items: [],
+    quota: { usedBytes: 0 },
+  });
+  expect((await readFile(viewer, file.id)).status).toBe(404);
+});
+
+function removeFile(cookie: string, fileId: string, targetTask = taskId) {
+  return remove(
+    apiRequest("DELETE", `/api/v1/tasks/${targetTask}/attachments/${fileId}`, { cookie }),
+    { params: Promise.resolve({ taskId: targetTask, fileId }) },
+  );
+}
+
+it("refuses a reader, an unrelated task and a repeat removal", async () => {
+  const { editor, viewer } = await setup();
+  const file = await store(editor);
+  expect((await removeFile(viewer, file.id)).status).toBe(403);
+  expect(
+    (
+      await createTask(
+        apiRequest("POST", "/api/v1/projects/ATT/tasks", {
+          cookie: editor,
+          body: { title: "Another ticket" },
+        }),
+        project,
+      )
+    ).status,
+  ).toBe(201);
+  expect((await removeFile(editor, file.id, "ATT-2")).status).toBe(404);
+  expect((await readFile(viewer, file.id)).status).toBe(200);
+  expect((await removeFile(editor, file.id)).status).toBe(204);
+  expect((await removeFile(editor, file.id)).status).toBe(404);
+});
+
+it("restores only retained attachments and keeps removal attributed in task activity", async () => {
+  const { editor, viewer } = await setup();
+  const removed = await store(editor);
+  const retained = await store(editor);
+  expect((await removeFile(editor, removed.id)).status).toBe(204);
+  expect(
+    (await trashTask(apiRequest("DELETE", `/api/v1/tasks/${taskId}`, { cookie: editor }), task))
+      .status,
+  ).toBe(204);
+  expect((await readFile(viewer, retained.id)).status).toBe(404);
+  expect((await removeFile(editor, retained.id)).status).toBe(404);
+
+  const restored = await restoreTask(
+    apiRequest("POST", `/api/v1/tasks/${taskId}/restore`, { cookie: editor }),
+    task,
+  );
+  expect(restored.status).toBe(200);
+  const answer = await list(apiRequest("GET", path, { cookie: editor }), task);
+  expect(attachmentPageSchema.parse(await answer.json())).toMatchObject({
+    items: [{ id: retained.id }],
+    quota: { usedBytes: png.byteLength },
+  });
+  expect((await readFile(viewer, removed.id)).status).toBe(404);
+  const download = await readFile(viewer, retained.id);
+  expect(download.status).toBe(200);
+  expect(new Uint8Array(await download.arrayBuffer())).toEqual(png);
+
+  const history = await activity(
+    apiRequest("GET", `/api/v1/tasks/${taskId}/activity`, { cookie: viewer }),
+    task,
+  );
+  expect(history.status).toBe(200);
+  const historyPage = activityPageSchema.parse(await history.json());
+  const event = historyPage.items.find(
+    (item) => item.kind === "event" && item.type === "attachment_removed",
+  );
+  expect(event).toMatchObject({
+    actor: { kind: "human", name: "Attachment editor" },
+    oldValue: { attachmentId: removed.id, filename: "pixel.png" },
   });
 });

@@ -97,14 +97,31 @@ export const uploadAttachmentContract = {
   },
 } as const satisfies EndpointContract;
 
+const attachmentParams = taskParamsSchema.extend({ fileId: z.uuid() });
+
 export const downloadAttachmentContract = {
   method: "get",
   path: `${path}/{fileId}`,
   summary: "Download a task attachment",
   access: read,
-  request: { params: taskParamsSchema.extend({ fileId: z.uuid() }) },
+  request: { params: attachmentParams },
   responses: {
     200: { description: "The original bytes as a file download.", binary: attachmentMediaType },
     404: missing,
+  },
+} as const satisfies EndpointContract;
+
+export const removeAttachmentContract = {
+  method: "delete",
+  path: `${path}/{fileId}`,
+  summary: "Remove a task attachment",
+  description:
+    "Permanently removes this file from the task and releases its project storage quota.",
+  access: { kind: "permission", permission: "tasks:write", sessionOnly: true },
+  request: { params: attachmentParams },
+  responses: {
+    204: { description: "The attachment was removed.", noContent: true },
+    404: missing,
+    409: { problems: ["project_archived"] },
   },
 } as const satisfies EndpointContract;

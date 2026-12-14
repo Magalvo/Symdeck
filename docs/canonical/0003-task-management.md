@@ -249,6 +249,9 @@ This is separate from the audit log of doc 0001, which records security and admi
 actions (sign-ins, token creation, role changes).
 
 People can attach files to tickets under [WT-26](../work-tracks/WT-26-ticket-attachments.md).
+Explicit file removal releases project quota and records the actor in task history.
+Trashing a ticket retains its remaining files and their quota. Restoring the ticket
+makes the retained files readable again to authorized people.
 Project export and import include those files from the first version under
 [WT-24](../work-tracks/WT-24-project-portability.md).
 

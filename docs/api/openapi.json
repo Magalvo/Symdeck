@@ -11544,6 +11544,113 @@
       }
     },
     "/api/v1/tasks/{taskId}/attachments/{fileId}": {
+      "delete": {
+        "summary": "Remove a task attachment",
+        "description": "Permanently removes this file from the task and releases its project storage quota.\n\nRequires the `tasks:write` permission.\n\nNot available to API tokens.",
+        "x-opanel-permission": "tasks:write",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "taskId",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                },
+                {
+                  "type": "string",
+                  "pattern": "^[A-Z][A-Z0-9]{1,9}-[1-9][0-9]{0,8}$"
+                }
+              ],
+              "description": "The task's id or its key, such as `OPA-12`."
+            },
+            "required": true,
+            "description": "The task's id or its key, such as `OPA-12`."
+          },
+          {
+            "in": "path",
+            "name": "fileId",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The attachment was removed."
+          },
+          "400": {
+            "description": "The path is not valid, or the query string names a parameter this operation does not take.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid credentials were sent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The actor lacks the permission or scope.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "There is no accessible task or attachment at this path.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "- `project_archived`: The project is archived, so read-only.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error on the server. Nothing of it is in the response.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
       "get": {
         "summary": "Download a task attachment",
         "description": "Requires the `tasks:read` permission.\n\nNot available to API tokens.",
@@ -18872,7 +18979,8 @@
               "reported_again",
               "linked",
               "unlinked",
-              "attachment_added"
+              "attachment_added",
+              "attachment_removed"
             ]
           },
           "field": {
@@ -18883,10 +18991,10 @@
             ]
           },
           "oldValue": {
-            "description": "Depends on `type` and `field`. `field_changed`: `assigneeAccountId` is an `AccountRef`, `assigneeTeamId`, `epicId`, `parentId` and `sprintId` are `NamedRef`s (an epic's name is its title, a parent's its key), `labels` is a list of `{ id, name }`, and every other field is its value. `moved`: `{ column: NamedRef | null }`, `null` for the backlog. `created`: the new task's fields, with `column` as for `moved`. `attachment_added`: `{ attachmentId, filename }`. `reported_again`: `{ reportId, occurrences }`. `linked` (in `newValue`) and `unlinked` (in `oldValue`): `{ type, direction, task }`, the link as this task reads it, `task` the other task's `{ id, key }`, or `null` when it is in a project the caller may not reach. `null` when there is none."
+            "description": "Depends on `type` and `field`. `field_changed`: `assigneeAccountId` is an `AccountRef`, `assigneeTeamId`, `epicId`, `parentId` and `sprintId` are `NamedRef`s (an epic's name is its title, a parent's its key), `labels` is a list of `{ id, name }`, and every other field is its value. `moved`: `{ column: NamedRef | null }`, `null` for the backlog. `created`: the new task's fields, with `column` as for `moved`. `attachment_added` (in `newValue`) and `attachment_removed` (in `oldValue`): `{ attachmentId, filename }`. `reported_again`: `{ reportId, occurrences }`. `linked` (in `newValue`) and `unlinked` (in `oldValue`): `{ type, direction, task }`, the link as this task reads it, `task` the other task's `{ id, key }`, or `null` when it is in a project the caller may not reach. `null` when there is none."
           },
           "newValue": {
-            "description": "Depends on `type` and `field`. `field_changed`: `assigneeAccountId` is an `AccountRef`, `assigneeTeamId`, `epicId`, `parentId` and `sprintId` are `NamedRef`s (an epic's name is its title, a parent's its key), `labels` is a list of `{ id, name }`, and every other field is its value. `moved`: `{ column: NamedRef | null }`, `null` for the backlog. `created`: the new task's fields, with `column` as for `moved`. `attachment_added`: `{ attachmentId, filename }`. `reported_again`: `{ reportId, occurrences }`. `linked` (in `newValue`) and `unlinked` (in `oldValue`): `{ type, direction, task }`, the link as this task reads it, `task` the other task's `{ id, key }`, or `null` when it is in a project the caller may not reach. `null` when there is none."
+            "description": "Depends on `type` and `field`. `field_changed`: `assigneeAccountId` is an `AccountRef`, `assigneeTeamId`, `epicId`, `parentId` and `sprintId` are `NamedRef`s (an epic's name is its title, a parent's its key), `labels` is a list of `{ id, name }`, and every other field is its value. `moved`: `{ column: NamedRef | null }`, `null` for the backlog. `created`: the new task's fields, with `column` as for `moved`. `attachment_added` (in `newValue`) and `attachment_removed` (in `oldValue`): `{ attachmentId, filename }`. `reported_again`: `{ reportId, occurrences }`. `linked` (in `newValue`) and `unlinked` (in `oldValue`): `{ type, direction, task }`, the link as this task reads it, `task` the other task's `{ id, key }`, or `null` when it is in a project the caller may not reach. `null` when there is none."
           },
           "actor": {
             "anyOf": [

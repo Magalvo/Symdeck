@@ -18,6 +18,7 @@ import {
 import {
   downloadAttachmentContract,
   listAttachmentsContract,
+  removeAttachmentContract,
   uploadAttachmentContract,
 } from "@/lib/schemas/attachments";
 import {
@@ -192,6 +193,7 @@ export const contracts: readonly EndpointContract[] = [
   completeSprintContract,
   listCommentsContract,
   listAttachmentsContract,
+  removeAttachmentContract,
   uploadAttachmentContract,
   downloadAttachmentContract,
   createCommentContract,
