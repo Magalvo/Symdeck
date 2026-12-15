@@ -1,6 +1,6 @@
 # WT-36 — Work-item reservations
 
-- Status: Proposed
+- Status: Approved (by the owner on 2026-12-15)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md), [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0005](../canonical/0005-mcp-server.md)
 
 ## Goal

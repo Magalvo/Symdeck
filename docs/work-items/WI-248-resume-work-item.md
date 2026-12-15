@@ -1,6 +1,6 @@
 # WI-248 — Resume a work-item in another session
 
-- Status: Proposed
+- Status: Approved (with WT-36)
 - Work-track: [WT-36](../work-tracks/WT-36-work-item-reservations.md)
 - Depends on: [WI-247](WI-247-reserve-work-item.md)
 - Work-spec: WS-248 (during implementation)

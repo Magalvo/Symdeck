@@ -1,6 +1,6 @@
 # WI-247 — Create and reserve a work-item in Symdeck
 
-- Status: Proposed
+- Status: Approved (with WT-36)
 - Work-track: [WT-36](../work-tracks/WT-36-work-item-reservations.md)
 - Depends on: none
 - Work-spec: WS-247 (during implementation)

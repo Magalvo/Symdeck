@@ -1,6 +1,6 @@
 # WI-249 — Require a reservation before implementation
 
-- Status: Proposed
+- Status: Approved (with WT-36)
 - Work-track: [WT-36](../work-tracks/WT-36-work-item-reservations.md)
 - Depends on: [WI-248](WI-248-resume-work-item.md)
 - Work-spec: WS-249 (during implementation)
