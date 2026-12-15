@@ -21,6 +21,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- A person who can create projects can preview a project export before importing it.
+  The preview reports a taken destination key, keeps internal links apart from external
+  references, and suggests matches for people and teams. Project access is shown
+  separately. Nothing is created (WI-212).
 - A manager who can manage a project can download a versioned copy of it, including its
   work, history, links and attachments, from the project settings. The copy has no
   installation credentials or sessions (WI-211).

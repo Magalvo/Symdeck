@@ -8,12 +8,20 @@
 	# Empty in production. The smoke test sets it to `tls internal` (a local test CA).
 	{$OPANEL_CADDY_TLS}
 
-	# Above the app's own 512 KiB limit, so the app answers its 413 for bodies between the
-	# two, and nothing larger reaches it.
+	# Above the app's own limits, so the app answers its 413 for bodies between the two,
+	# and nothing larger reaches it. The preview bound is the default project quota as
+	# base64 plus that quota again, plus one byte (WS-212).
 	@attachments path_regexp ^/api/v1/tasks/[^/]+/attachments$
-	@ordinary not path_regexp ^/api/v1/tasks/[^/]+/attachments$
+	@preview path /api/v1/project-imports/preview
+	@ordinary {
+		not path /api/v1/project-imports/preview
+		not path_regexp ^/api/v1/tasks/[^/]+/attachments$
+	}
 	request_body @attachments {
 		max_size {$OPANEL_ATTACHMENT_PROXY_BYTES:11534336}
+	}
+	request_body @preview {
+		max_size {$OPANEL_PROJECT_IMPORT_PROXY_BYTES:2505397593}
 	}
 	request_body @ordinary {
 		max_size 1MB

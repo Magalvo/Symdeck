@@ -71,7 +71,9 @@ with one complete example (Caddy) and the equivalent settings for nginx:
 - forward to the one app process; set the client IP header Symdeck is told about in
   `CLIENT_IP_HEADER`, and strip any value the client sent;
 - not buffer `GET /api/v1/projects/*/events` (doc 0002) and allow long-lived responses;
-- accept request bodies of at least 512 KiB and refuse larger ones itself (WI-044);
+- accept request bodies of at least 512 KiB for JSON operations, the configured
+  attachment upload limit, and the project-import preview bound, and refuse larger ones
+  itself (WI-044, WS-209, WS-212);
 - redirect HTTP to HTTPS.
 
 Symdeck sends `Strict-Transport-Security` when `APP_URL` is `https:` (the follow-up of

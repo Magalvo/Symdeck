@@ -20,6 +20,7 @@ import { listProjectsContract, type Project, type ProjectPage } from "@/lib/sche
 import { cn } from "@/lib/utils";
 
 import { NewProjectDialog } from "./new-project-dialog";
+import { PreviewImportDialog } from "./preview-import-dialog";
 
 const PAGE_SIZE = 50;
 
@@ -100,6 +101,7 @@ export function ProjectsPage({
               <Link href="/projects/access-recovery">{t("projects.recovery.title")}</Link>
             </Button>
           )}
+          {canManageProjects && <PreviewImportDialog />}
           {canManageProjects && <NewProjectDialog />}
         </div>
       </div>
