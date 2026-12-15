@@ -28,9 +28,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   done; WI-176 (a cloud session is ready on its own, pull request #199) is merged and
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
-- **Also next:** WT-26 (ticket attachments) and WT-24 (project export and import), approved
-  on 2026-12-14. Start with WI-209, then WI-210. WI-211 follows WI-210 and the already
-  completed WI-207. The first export and import include attachments.
+- **Also next:** WT-24 (project export and import), approved on 2026-12-14. WI-211
+  (export a complete project) is done. Next is WI-212 (preview a project import), then
+  WI-213 (import a complete project). The first export and import include attachments.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -53,7 +53,8 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WT-35 (a safe upgrade, WI-244 to WI-246, 2026-12-13, from the operations
+- **Done:** WT-26 (ticket attachments, WI-209 and WI-210, 2026-12-14). WI-211 (export a
+  complete project, WT-24, 2026-12-14). WT-35 (a safe upgrade, WI-244 to WI-246, 2026-12-13, from the operations
   follow-ups of the 2026-12-12 triage: B13, `run --rm --no-deps`, the upgrade guide's
   missing case and the health probe; the owner chose it as what the next release over
   `1.0.0-rc.1` needs first). WT-34 (newer reads win, WI-241 to WI-243, 2026-12-13, from the follow-up
@@ -70,7 +71,7 @@ an index commit when a work-track is approved or done, or when what comes next c
   names its cause, from WT-27's exit decision,
   2026-12-11). WT-27 (agent onboarding through REST and MCP, WI-214 and WI-215, 2026-12-11;
   the owner decided no setup wizard). WT-25 (project visibility and access, WI-206 to
-  WI-208, 2026-12-11); WI-209 (WT-26, still proposed) no longer waits on WI-206. The architecture review of 2026-12-10 (`/improve-codebase-architecture`, tasks
+  WI-208, 2026-12-11); WI-209 no longer waits on WI-206. The architecture review of 2026-12-10 (`/improve-codebase-architecture`, tasks
   SYMDK-209 to SYMDK-214 in the Symdeck project SYMDK): WI-232 (an operation answers only
   the problem codes it declares) and WI-233 (each catalog area registered once), both
   2026-12-11; SYMDK-211 superseded by WT-20 and SYMDK-214 by WT-20 and WT-22. WI-204 and
@@ -432,6 +433,7 @@ Product proposals from the owner (2026-12-09), in suggested urgency order:
    handle version compatibility and map members and teams. This is the highest priority
    because it reduces the risk of losing project data or being unable to move it. See
    [operations and recovery](canonical/0006-operations.md) for whole-install backups.
+   Export is WI-211, done 2026-12-14. Import continues as WI-212, then WI-213.
 2. **High — Configure project visibility.** Let each project be visible to all organization
    members or limited to an authorized audience. Define which people or teams can be granted
    access and enforce that visibility across project lists, search, direct links, the API
@@ -441,7 +443,7 @@ Product proposals from the owner (2026-12-09), in suggested urgency order:
    supporting documentation with the ticket so the assignee can act on it. Define file
    size limits, storage quotas and what happens to files when they are removed. This
    improves everyday triage and needs a scope update before implementation because
-   attachments are outside v1.
+   attachments are outside v1. Answered by WT-26 (WI-209 and WI-210, done 2026-12-14).
 4. **High — Review first-time agent setup and documentation.** Follow the setup from a
    fresh environment for both the API and MCP paths, from prerequisites and agent creation
    through role, scope and project selection, token setup and a first successful connection
@@ -1609,3 +1611,10 @@ WS-246):
   doc once" (6.8 s against 5 s), the e2e "a card moved in one browser moves in the other",
   live-sync specs, `accessibility.spec.ts` (also once in three runs on `main`), and
   `project-frame.test.tsx` again (WS-244 to WS-246). Run.
+
+From WI-210 (remove attachments, 2026-12-14; the "Follow-ups" of WS-210):
+
+- A new changelog line was inserted under every "### Added", including the released
+  candidates. `scripts/changelog.ts` checks section shape and does not check that a
+  work-item's new line appears only under Unreleased. A check for that would have caught
+  it. Read, not run.

@@ -75,6 +75,13 @@ _Avoid_: freeze, lock, pause
 
 ## Tasks
 
+**Attachment**:
+A file kept on a task. An editor adds or removes it. Removal frees the project's storage
+quota and is recorded in **Task history**. Trashing the task keeps the files that remain,
+and their quota; restoring the task makes those files readable again. A removed file does
+not come back.
+_Avoid_: upload, document
+
 **Task history**:
 The record of every change to a task, by whom and when, shown as its activity timeline.
 Actions on anything other than tasks and comments go to the **Audit log** instead.
