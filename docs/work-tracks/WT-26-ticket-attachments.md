@@ -1,6 +1,6 @@
 # WT-26 — Attachments on tickets
 
-- Status: Approved (approved by the owner on 2026-12-14, including the v1 scope change)
+- Status: Done (2026-12-14, WI-209 and WI-210; approved by the owner on 2026-12-14, including the v1 scope change)
 - Priority: High (3 of 9)
 - Canonical docs: [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0006](../canonical/0006-operations.md)
 - Product decisions: [PR #243](https://github.com/Magalvo/Symdeck/pull/243), decisions 3, 21 and 30 in the [index](../README.md#follow-ups)
@@ -71,6 +71,6 @@ retained.
 
 ## Exit criteria
 
-- [ ] An authorized reader can get the exact file and an unauthorized reader cannot retrieve it
+- [x] An authorized reader can get the exact file and an unauthorized reader cannot retrieve it
       by reference.
-- [ ] Quota remains correct after failed uploads, explicit removal, trash and restore.
+- [x] Quota remains correct after failed uploads, explicit removal, trash and restore.
