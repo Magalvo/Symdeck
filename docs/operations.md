@@ -150,7 +150,10 @@ Whatever proxy you use, it must:
 3. **Set limits by operation.** For JSON requests, a proxy cap of 1 MB lets Symdeck enforce
    its 512 KiB limit with a `413` response. For `POST /api/v1/tasks/{taskId}/attachments`,
    use at least 11 MiB with the default 10 MiB file limit. If you raise the file limit,
-   raise the upload proxy cap above it.
+   raise the upload proxy cap above it. For `POST /api/v1/project-imports/preview`, the
+   file is an export with attachment bytes: the default bound is 5 368 709 120 bytes, and
+   the proxy cap must sit above it. If you raise `ATTACHMENT_MAX_PROJECT_BYTES`, raise
+   this cap above four base64 characters per byte of that quota, plus the quota again.
 4. **Redirect HTTP to HTTPS.**
 
 When `APP_URL` starts with `https://`, Symdeck sends `Strict-Transport-Security` itself;
@@ -201,6 +204,14 @@ server {
 
     location ~ ^/api/v1/tasks/[^/]+/attachments$ {
         client_max_body_size 11m;
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    location = /api/v1/project-imports/preview {
+        client_max_body_size 5368709121;
         proxy_pass http://127.0.0.1:3000;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;
@@ -515,7 +526,9 @@ move first. `pg_upgrade` is neither rehearsed nor described here.
 PostgreSQL backups include ticket attachments. Set `ATTACHMENT_MAX_FILE_BYTES`
 (default 10 MiB) and `ATTACHMENT_MAX_PROJECT_BYTES` (default 1 GiB)
 for the app. With the example Caddy proxy, set `OPANEL_ATTACHMENT_PROXY_BYTES`
-above the app's per-file limit when you change it. Tickets in the trash still use
+above the app's per-file limit when you change it, and set
+`OPANEL_PROJECT_IMPORT_PROXY_BYTES` above the preview bound when you raise the project
+quota. Tickets in the trash still use
 project quota. Lowering a quota does not remove existing files.
 
 Back up with the database server's own `pg_dump`, as the owner. The block writes a new file,

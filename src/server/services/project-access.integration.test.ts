@@ -253,6 +253,8 @@ const NOT_PROJECT_SCOPED: Record<string, string> = {
   "profile.updateSelf": "the caller's own account",
   "profile.changeOwnPassword": "the caller's own account",
   "projects.createProject": "no project yet; needs projects:manage, which no agent holds",
+  "project-import.previewProjectImport":
+    "no project yet; a human with projects:manage inspects a file (WS-212)",
   "rate-limit.consumeRateLimit": "infrastructure",
   "rate-limit.purgeExpiredRateLimits": "infrastructure",
   "rate-limit.signInKeys": "infrastructure",

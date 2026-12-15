@@ -21,6 +21,11 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- A person who can create projects can preview a project export before importing it.
+  The preview reports a taken destination key, keeps internal links apart from external
+  references, and suggests matches for people and teams. Project access is shown
+  separately. Nothing is created (WI-212).
+
 - Worker agents can reserve a work-item for one session at a time. Symdeck creates the
   task on first use and shows the active agent on it (WI-247).
 

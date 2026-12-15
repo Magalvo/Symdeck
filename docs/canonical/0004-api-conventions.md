@@ -42,8 +42,10 @@ Agreed with the owner in WS-005: this doc is written at the start of WT-02.
 
 - JSON operations accept `application/json` and reject bodies larger than 512 KiB (WS-044).
   Attachment uploads accept the media types in their contract and have a configurable
-  limit (WS-209). For both, an unsupported media type returns `415`, and the server counts
-  bytes as they arrive to enforce the `413` limit.
+  limit (WS-209). The project-import preview accepts the export file as `application/json`
+  bytes with its own bound, because the file carries attachment bytes (WS-212). For all
+  three, an unsupported media type returns `415`, and the server counts bytes as they
+  arrive to enforce the `413` limit.
 - Field names are `camelCase`. Enum values are lower `snake_case` strings (`in_progress`).
 - A successful response for one resource is the resource object itself, not wrapped in an
   envelope. This matches the bug report responses already defined in doc 0001.
@@ -76,21 +78,21 @@ Agreed with the owner in WS-005: this doc is written at the start of WT-02.
 
 ### Status codes
 
-| Code  | Meaning in this API                                                           |
-| ----- | ----------------------------------------------------------------------------- |
-| `200` | Success with a body                                                           |
-| `201` | A resource was created; the body is the resource                              |
-| `204` | Success with no body (delete, sign-out)                                       |
-| `400` | The request is malformed or fails validation                                  |
-| `401` | No valid credentials                                                          |
-| `403` | Valid credentials, but the actor lacks the permission or scope                |
-| `404` | The resource does not exist                                                   |
-| `409` | The request conflicts with current state (stale `version`, duplicate, ...)    |
-| `413` | The request exceeds its body limit (512 KiB for JSON)                         |
-| `415` | Unsupported request content type                                              |
-| `429` | Rate limited; `Retry-After` gives the wait in seconds                         |
-| `500` | Unexpected server error; no internal detail is returned                       |
-| `503` | Health endpoint only: the database is down (keeps its WS-005 body, unchanged) |
+| Code  | Meaning in this API                                                               |
+| ----- | --------------------------------------------------------------------------------- |
+| `200` | Success with a body                                                               |
+| `201` | A resource was created; the body is the resource                                  |
+| `204` | Success with no body (delete, sign-out)                                           |
+| `400` | The request is malformed or fails validation                                      |
+| `401` | No valid credentials                                                              |
+| `403` | Valid credentials, but the actor lacks the permission or scope                    |
+| `404` | The resource does not exist                                                       |
+| `409` | The request conflicts with current state (stale `version`, duplicate, ...)        |
+| `413` | The request exceeds its body limit (512 KiB for JSON; a file upload uses its own) |
+| `415` | Unsupported request content type                                                  |
+| `429` | Rate limited; `Retry-After` gives the wait in seconds                             |
+| `500` | Unexpected server error; no internal detail is returned                           |
+| `503` | Health endpoint only: the database is down (keeps its WS-005 body, unchanged)     |
 
 Validation failures use `400`, not `422`, as already written in doc 0001.
 
