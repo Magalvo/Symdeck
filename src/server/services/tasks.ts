@@ -76,6 +76,7 @@ import {
 } from "./task-change";
 import { recordTaskEvent, recordTaskEvents } from "./task-events";
 import { taskFilterWhere } from "./task-filter";
+import { findWorkItemHolder } from "./work-item-holder";
 
 type Executor = Pick<Database, "execute">;
 /** An executor that can also record history (`recordTaskEvent` inserts). */
@@ -256,7 +257,13 @@ function toListItem(row: SummaryRow): TaskListItem {
 }
 
 function toTask(row: TaskRow, links: TaskLink[], subtaskList: TaskSummary[]): Task {
-  return { ...toSummary(row), description: row.description, links, subtaskList };
+  return {
+    ...toSummary(row),
+    description: row.description,
+    links,
+    subtaskList,
+    workItemReservation: null,
+  };
 }
 
 /** A parent's live sub-tasks: in board order, then the backlog in rank order (WS-133). */
@@ -302,11 +309,10 @@ async function loadLinks(executor: Executor, actor: Actor, taskId: string): Prom
 
 /** A task's full answer: its row, the links the actor may see, and its sub-tasks. */
 async function withLinks(executor: Executor, actor: Actor, row: TaskRow): Promise<Task> {
-  return toTask(
-    row,
-    await loadLinks(executor, actor, row.id),
-    await loadSubtasks(executor, row.id),
-  );
+  return {
+    ...toTask(row, await loadLinks(executor, actor, row.id), await loadSubtasks(executor, row.id)),
+    workItemReservation: await findWorkItemHolder(executor, row.id),
+  };
 }
 
 /** A live task's full answer, as `getTask` gives it, for services that change it (WS-134). */
@@ -352,9 +358,9 @@ export async function findLiveTask(
   executor: Executor,
   ref: string,
   lock: SQL = sql``,
-): Promise<{ id: string; projectId: string } | undefined> {
+): Promise<{ id: string; projectId: string; version: number } | undefined> {
   const row = await findTask(executor, ref, { lock });
-  return row && { id: row.id, projectId: row.project_id };
+  return row && { id: row.id, projectId: row.project_id, version: row.version };
 }
 
 /** Like `findTask`, deleted or not: only restoring looks at deleted tasks by id or key. */
@@ -920,7 +926,7 @@ export async function createTask(
   actor: Actor,
   projectRef: string,
   input: CreateTaskRequest,
-  db: Database = getDb(),
+  db: Pick<Database, "transaction"> = getDb(),
 ): Promise<Task> {
   requirePermission(actor, "tasks:write");
   // Applying labels is a labels permission too (doc 0003 section 3, WT-07 decision 10).

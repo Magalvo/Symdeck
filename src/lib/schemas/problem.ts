@@ -95,6 +95,16 @@ export const PROBLEM_CATALOGUE = {
     detail: "This project is archived. Unarchive it to change it.",
     documentation: "The project is archived, so read-only.",
   },
+  work_item_reservation_lost: {
+    status: 409,
+    detail: "This session no longer holds the work-item reservation.",
+    documentation: "The acquisition has expired, been released, or belongs to another session.",
+  },
+  work_item_reserved: {
+    status: 409,
+    detail: "Another session holds this work-item reservation.",
+    documentation: "Another session holds this work-item reservation.",
+  },
   last_done_column: {
     status: 409,
     detail: "A project needs at least one done column. Add another one first.",

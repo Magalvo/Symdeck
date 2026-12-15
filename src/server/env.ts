@@ -7,6 +7,7 @@ import {
   DEFAULT_ATTACHMENT_FILE_BYTES,
   DEFAULT_ATTACHMENT_PROJECT_BYTES,
 } from "@/lib/schemas/attachments";
+import { repositoryIdSchema } from "@/lib/schemas/work-item-identity";
 
 const NODE_ENVS = ["development", "test", "production"] as const;
 
@@ -59,6 +60,27 @@ const MAX_ATTACHMENT_FILE_BYTES = Math.floor((bufferConstants.MAX_STRING_LENGTH 
 
 const envFieldsSchema = z.object({
   NODE_ENV: nodeEnvSchema,
+  WORK_ITEM_REPOSITORIES: z
+    .string()
+    .optional()
+    .transform((value, ctx): unknown => {
+      if (value === undefined || value === "") return {};
+      try {
+        return JSON.parse(value);
+      } catch {
+        ctx.addIssue({
+          code: "custom",
+          message: "must be a JSON object mapping repository IDs to project UUIDs",
+        });
+        return z.NEVER;
+      }
+    })
+    .pipe(
+      z.record(
+        repositoryIdSchema,
+        z.uuid().transform((id) => id.toLowerCase()),
+      ),
+    ),
   ATTACHMENT_MAX_FILE_BYTES: z.coerce
     .number()
     .int()

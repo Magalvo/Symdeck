@@ -155,6 +155,8 @@ Rules:
   | `409`  | `project_key_taken`          | Another project has that key.                                                            | WS-028         |
   | `409`  | `attachment_quota_exceeded`  | The file exceeds the remaining attachment quota of the project.                          | WS-209         |
   | `409`  | `project_archived`           | The project is archived, so read-only.                                                   | WS-028         |
+  | `409`  | `work_item_reserved`         | Another session holds this work-item reservation.                                        | WS-247         |
+  | `409`  | `work_item_reservation_lost` | The acquisition has expired, been released, or belongs to another session.               | WS-247         |
   | `409`  | `last_done_column`           | The change would leave the project without a Done column.                                | WS-029         |
   | `409`  | `team_in_use`                | A task is assigned to the team.                                                          | WS-030         |
   | `409`  | `column_not_empty`           | The column still holds tasks.                                                            | WS-030         |
@@ -246,7 +248,8 @@ may be returned as a full `items` array with `nextCursor: null`; the work-spec s
 - A `POST` that creates returns `201` with the resource. A `POST` that acts on an existing
   resource (archive, unarchive, move, restore, adding a team member) returns `200` with it
   (WS-083). `PATCH` partially updates and returns `200` with the resource. `DELETE`
-  returns `204`. `PUT` is not used in v1.
+  returns `204`. `PUT` is not used in v1. A reservation acquisition is a `POST` action
+  that returns `200` with the acquisition, including when it provisions the linked task.
   [WS-208](../work-specs/WS-208-recover-project-grants.md) returns `204` for project grant
   recovery. The operation gives the selected Manager a direct grant and returns no
   project representation to the Admin.
@@ -259,8 +262,9 @@ may be returned as a full `items` array with `nextCursor: null`; the work-spec s
   problem schema `<Entity>VersionConflict` in the OpenAPI document (WS-027). Services
   check and bump in one statement: `update ... set version = version + 1 where id = $id
 and version = $expected`; no row means `404` if the entity is gone, otherwise the conflict.
-- There is no general idempotency-key mechanism in v1. The one endpoint agents retry
-  blindly, bug report submission, is idempotent by design through fingerprint dedupe.
+- There is no general idempotency-key mechanism in v1. Bug report submission deduplicates
+  by fingerprint. A work-item acquisition retried while the same account and session hold
+  it returns the same task, acquisition ID and expiry.
 
 ## 7. Authentication and permissions
 

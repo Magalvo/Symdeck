@@ -361,6 +361,14 @@ function what(reader: Reader, event: ActivityEvent): ReactNode {
         ? say("activity.reportedAgain.count", { count: parsed.data.occurrences })
         : say("activity.reportedAgain");
     }
+    case "reservation_acquired":
+      return say("activity.reservationAcquired");
+    case "reservation_taken_over":
+      return say("activity.reservationTakenOver");
+    case "reservation_renewed":
+      return say("activity.reservationRenewed");
+    case "reservation_released":
+      return say("activity.reservationReleased");
     case "attachment_added": {
       const parsed = z.object({ filename: z.string() }).safeParse(event.newValue);
       return parsed.success

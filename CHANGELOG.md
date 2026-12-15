@@ -21,6 +21,9 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- Worker agents can reserve a work-item for one session at a time. Symdeck creates the
+  task on first use and shows the active agent on it (WI-247).
+
 - A manager who can manage a project can download a versioned copy of it, including its
   work, history, links and attachments, from the project settings. The copy has no
   installation credentials or sessions (WI-211).

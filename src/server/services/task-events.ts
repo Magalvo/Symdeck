@@ -15,7 +15,11 @@ export type TaskEventType =
   | "linked"
   | "unlinked"
   | "attachment_added"
-  | "attachment_removed";
+  | "attachment_removed"
+  | "reservation_acquired"
+  | "reservation_taken_over"
+  | "reservation_renewed"
+  | "reservation_released";
 
 export interface TaskEvent {
   taskId: string;

@@ -267,6 +267,20 @@
       "when": 1797249594152,
       "tag": "0037_task_attachment_removals",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797336184519,
+      "tag": "0038_work_item_reservations",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797336377552,
+      "tag": "0039_work_item_reservation_history",
+      "breakpoints": true
     }
   ]
 }

@@ -41,9 +41,24 @@ describe("parseEnv", () => {
     expect(env).toEqual({
       ...base,
       NODE_ENV: "production",
+      WORK_ITEM_REPOSITORIES: {},
       ATTACHMENT_MAX_FILE_BYTES: 10 * 1024 * 1024,
       ATTACHMENT_MAX_PROJECT_BYTES: 1024 * 1024 * 1024,
     });
+  });
+
+  it("validates the work-item repository mapping without exposing its values", () => {
+    const id = "550e8400-e29b-41d4-a716-446655440000";
+    expect(
+      parseEnv({ ...base, WORK_ITEM_REPOSITORIES: JSON.stringify({ symdeck: id }) })
+        .WORK_ITEM_REPOSITORIES,
+    ).toEqual({ symdeck: id });
+    for (const invalid of ["nonsense", '["not-a-project"]', '{"symdeck":"not-a-project"}']) {
+      const error = captureError({ ...base, WORK_ITEM_REPOSITORIES: invalid });
+      expect(error.variables).toEqual(["WORK_ITEM_REPOSITORIES"]);
+      expect(error.message).not.toContain("not-a-project");
+      expect(error.message).not.toContain("nonsense");
+    }
   });
 
   it("defaults NODE_ENV to development", () => {

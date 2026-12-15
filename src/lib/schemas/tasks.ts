@@ -14,6 +14,7 @@ import { personSchema } from "./people";
 import { projectKeySchema, projectParamsSchema, projectRefSchema } from "./projects";
 import { sprintRefSchema } from "./sprints";
 import { versionSchema } from "./version";
+import { workItemHolderSchema } from "./work-item-identity";
 
 export const taskTypeSchema = z.enum(["task", "bug", "story"]).meta({ id: "TaskType" });
 
@@ -148,6 +149,7 @@ export const taskSchema = z
         "The live sub-tasks, in board order, then the backlog; empty for a task with none.",
     }),
     description: z.string().meta({ description: "Markdown." }),
+    workItemReservation: workItemHolderSchema.nullable().optional(),
     links: z.array(taskLinkSchema).meta({
       description:
         "Links to tasks that are not deleted and that the caller may reach (WS-134). Lists " +
