@@ -89,8 +89,13 @@ export async function resolveImportChoices(
   const accountIds = [
     ...new Set(confirmation.accounts.flatMap(({ destinationId }) => destinationId ?? [])),
   ];
+  // Take the strongest lock required by either mapping or granting before the project write.
+  // Concurrent imports acquire all shared teams in the same order.
   const teamIds = [
-    ...new Set(confirmation.teams.flatMap(({ destinationId }) => destinationId ?? [])),
+    ...new Set([
+      ...confirmation.teams.flatMap(({ destinationId }) => destinationId ?? []),
+      ...confirmation.grants.teamIds,
+    ]),
   ];
   const destinationAccounts =
     accountIds.length === 0
@@ -111,7 +116,8 @@ export async function resolveImportChoices(
           .select({ id: teams.id })
           .from(teams)
           .where(inArray(teams.id, teamIds))
-          .for("share");
+          .orderBy(teams.id)
+          .for("no key update");
   if (
     document.project.visibility === "organization" &&
     (confirmation.grants.accountIds.length > 0 || confirmation.grants.teamIds.length > 0)
@@ -169,11 +175,11 @@ function validatePlacements(document: ProjectExport) {
     if (parent === undefined) {
       reject("document.tasks", "A sub-task has an invalid parent or placement.");
     } else if (
-      parent.parentTaskId !== null ||
-      (child.deletedAt === null &&
-        (parent.deletedAt !== null ||
-          child.sprintId !== parent.sprintId ||
-          child.epicId !== parent.epicId))
+      child.deletedAt === null &&
+      (parent.parentTaskId !== null ||
+        parent.deletedAt !== null ||
+        child.sprintId !== parent.sprintId ||
+        child.epicId !== parent.epicId)
     ) {
       reject("document.tasks", "A sub-task has an invalid parent or placement.");
     }
@@ -183,6 +189,29 @@ function validatePlacements(document: ProjectExport) {
       children.set(parent.id, count);
     }
   }
+}
+
+function parentsFirst<T extends { id: string; parentTaskId: string | null }>(
+  rows: readonly T[],
+): T[] {
+  const ordered: T[] = [];
+  const children = new Map<string, T[]>();
+  for (const row of rows) {
+    if (row.parentTaskId === null) {
+      ordered.push(row);
+      continue;
+    }
+    const siblings = children.get(row.parentTaskId);
+    if (siblings) siblings.push(row);
+    else children.set(row.parentTaskId, [row]);
+  }
+  for (const parent of ordered) {
+    const directChildren = children.get(parent.id);
+    if (directChildren) ordered.push(...directChildren);
+  }
+  if (ordered.length !== rows.length)
+    reject("document.tasks", "The task parent references contain a cycle.");
+  return ordered;
 }
 
 function eventValue(
@@ -377,12 +406,7 @@ export async function importProjectData(
       lastReportedAt: dateOrNull(lastReportedAt),
     }),
   );
-  for (const group of [
-    taskRows.filter((task) => task.parentTaskId === null),
-    taskRows.filter((task) => task.parentTaskId !== null),
-  ]) {
-    for (const batch of batches(group)) await tx.insert(tasks).values(batch);
-  }
+  for (const batch of batches(parentsFirst(taskRows))) await tx.insert(tasks).values(batch);
 
   for (const batch of batches(document.taskLabels))
     await tx.insert(taskLabels).values(

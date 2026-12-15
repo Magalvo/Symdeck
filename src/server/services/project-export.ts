@@ -442,7 +442,17 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       newValue: row.newValue,
       createdAt: iso(row.createdAt),
     })),
-    links: { internal, external },
+    links: {
+      internal,
+      external: [
+        ...new Map(
+          external.map((link) => [
+            `${link.taskId}:${link.type}:${link.direction}:${link.otherProjectId}:${link.otherTaskId}`,
+            link,
+          ]),
+        ).values(),
+      ],
+    },
     attachments: attachmentRows.map((row) => ({
       id: row.id,
       taskId: row.taskId,

@@ -32,7 +32,7 @@ import { fileBugReport } from "./bug-reports";
 import { createComment } from "./comments";
 import { createProject, grantDirectProjectAccess } from "./projects";
 import { addTaskLink } from "./task-links";
-import { createTask, deleteTask } from "./tasks";
+import { createTask, deleteTask, getTask, updateTask } from "./tasks";
 import { addTeamMember, createTeam } from "./teams";
 
 function jsonValue(file: string): unknown {
@@ -205,6 +205,17 @@ it("copies attachments, internal links and historical authors while keeping exte
     links: [{ task: { key: "COPY-2" } }],
     externalReferences: [{ otherTaskKey: "EXT-1", otherTaskTitle: "Outside original" }],
   });
+
+  // An intentional live link can coexist with the preserved reference. Export it once.
+  await addTaskLink(actor, "COPY-1", {
+    taskId: external.id,
+    direction: "outgoing",
+    type: "duplicates",
+  });
+  const reexported = projectExportSchema.parse(jsonValue(await exportFile(cookie, destination.id)));
+  expect(reexported.links.external).toMatchObject([
+    { taskId: first?.id, otherTaskId: external.id, createdByAccountId: account.id },
+  ]);
 });
 
 it("round-trips a restricted project with history, a report, a trashed file and no relinked external key", async () => {
@@ -215,7 +226,12 @@ it("round-trips a restricted project with history, a report, a trashed file and 
     visibility: "restricted",
   });
   const task = await createTask(actor, source.id, { title: "Keep me" });
-  const trashed = await createTask(actor, source.id, { title: "Trash me" });
+  const trashed = await createTask(actor, source.id, { title: "Trash me", parentId: task.id });
+  const top = await createTask(actor, source.id, { title: "Top level" });
+  await updateTask(actor, task.id, {
+    assigneeAccountId: account.id,
+    version: (await getTask(actor, task.id)).version,
+  });
   const outside = await createProject(actor, { key: "EXT", name: "Outside" });
   const external = await createTask(actor, outside.id, { title: "Same key elsewhere" });
   await addTaskLink(actor, task.id, {
@@ -227,6 +243,10 @@ it("round-trips a restricted project with history, a report, a trashed file and 
   await uploadAttachment(actor, task.id, "evidence.txt", "text/plain", Buffer.from("hello"));
   await uploadAttachment(actor, trashed.id, "gone.txt", "text/plain", Buffer.from("kept"));
   await deleteTask(actor, trashed.id);
+  await updateTask(actor, task.id, {
+    parentId: top.id,
+    version: (await getTask(actor, task.id)).version,
+  });
   const agent = await createTestAgent({
     name: "QA Bot",
     scopes: ["projects:read", "tasks:read", "reports:write"],
@@ -259,6 +279,8 @@ it("round-trips a restricted project with history, a report, a trashed file and 
   expect(kept?.key).toBe("COPY-1");
   expect(removed?.key).toBe("COPY-2");
   expect(typeof removed?.deletedAt).toBe("string");
+  expect(removed?.parentTaskId).toBe(kept?.id);
+  expect(kept?.parentTaskId).toBe(copied.tasks.find(({ title }) => title === "Top level")?.id);
   expect(copied.links.external).toMatchObject([{ taskId: kept?.id, otherTaskKey: "EXT-1" }]);
   expect(copied.bugReports).toHaveLength(1);
   expect(copied.accounts).toContainEqual({
@@ -291,6 +313,14 @@ it("round-trips a restricted project with history, a report, a trashed file and 
   if (comment?.kind !== "comment") throw new Error("The imported task has no comment.");
   expect(comment.comment.body).toBe("Original comment");
   expect(comment.comment.author).toMatchObject({ name: account.name, historical: true });
+  expect(page.items).toContainEqual(
+    expect.objectContaining({
+      kind: "event",
+      type: "field_changed",
+      field: "assigneeAccountId",
+      newValue: expect.objectContaining({ name: account.name, historical: true }),
+    }),
+  );
   const detail = await taskRoute(apiRequest("GET", "/api/v1/tasks/COPY-1", { cookie }), {
     params: Promise.resolve({ taskId: "COPY-1" }),
   });
@@ -341,6 +371,42 @@ it("keeps a restricted project restricted and applies only confirmed grants", as
   const audit = await getDb().execute(sql`select actor_account_id, entity_id
     from audit_log where action = 'project.imported'`);
   expect([...audit]).toEqual([{ actor_account_id: account.id, entity_id: document.project.id }]);
+});
+
+it("imports into separate projects concurrently when both map and grant the same team", async () => {
+  const { actor, cookie } = await setup();
+  const team = await createTeam(actor, { name: "Shared readers" });
+  const source = await createProject(actor, {
+    key: "LOCKED",
+    name: "Restricted",
+    visibility: "restricted",
+  });
+  await createTask(actor, source.id, { title: "Assigned", assigneeTeamId: team.id });
+  const file = await exportFile(cookie, source.id);
+  const { fingerprint } = previewFingerprint.parse(await (await previewFile(cookie, file)).json());
+  const choices = {
+    teams: [{ sourceId: team.id, destinationId: team.id }],
+    grants: { accountIds: [], teamIds: [team.id] },
+  };
+  const responses = await Promise.all([
+    confirm(cookie, file, fingerprint, "COPY", choices),
+    confirm(cookie, file, fingerprint, "COPY2", choices),
+  ]);
+  expect(responses.map((response) => response.status)).toEqual([201, 201]);
+});
+
+it("refuses conflicting task numbers in a schema-valid export and leaves the destination vacant", async () => {
+  const { actor, source, cookie } = await setup();
+  await createTask(actor, source.id, { title: "First" });
+  await createTask(actor, source.id, { title: "Second" });
+  const document = projectExportSchema.parse(jsonValue(await exportFile(cookie, source.id)));
+  const [first, second] = document.tasks;
+  if (!first || !second) throw new Error("Missing source tasks");
+  document.tasks = [first, { ...second, number: first.number, key: first.key }];
+  const file = JSON.stringify(document);
+  const { fingerprint } = previewFingerprint.parse(await (await previewFile(cookie, file)).json());
+  expect((await confirm(cookie, file, fingerprint)).status).toBe(400);
+  expect((await lookup(cookie, "COPY")).status).toBe(404);
 });
 
 it("revalidates the preview and destination and rolls back a late failure before a retry", async () => {

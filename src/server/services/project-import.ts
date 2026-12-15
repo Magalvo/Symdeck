@@ -17,6 +17,7 @@ import { type Project, projectSchema } from "@/lib/schemas/projects";
 import type { Actor } from "@/server/auth/actor";
 import { requirePermission } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
+import { FOREIGN_KEY_VIOLATION, hasPostgresCode, UNIQUE_VIOLATION } from "@/server/db/errors";
 import { projects } from "@/server/db/schema";
 import { getEnv } from "@/server/env";
 import { forbidden, invalidRequest, payloadTooLarge, projectKeyTaken } from "@/server/http/errors";
@@ -262,66 +263,90 @@ export async function confirmProjectImport(
   }
   attachmentBytes(document);
 
-  return db.transaction(async (tx) => {
-    const choices = await resolveImportChoices(tx, document, confirmation);
-    const source = document.project;
-    const [project] = await tx
-      .insert(projects)
-      .values({
-        key: confirmation.destinationKey,
-        name: source.name,
-        description: source.description,
-        visibility: source.visibility,
-        sprintsEnabled: source.sprintsEnabled,
-        archivedAt: source.archivedAt === null ? null : new Date(source.archivedAt),
-        nextTaskNumber: source.nextTaskNumber,
-        version: source.version,
-        createdAt: new Date(source.createdAt),
-        updatedAt: new Date(source.updatedAt),
-        triageTeamId: choices.team(source.triageTeamId),
-      })
-      .onConflictDoNothing({ target: projects.key })
-      .returning();
-    if (!project) throw projectKeyTaken();
+  return db
+    .transaction(async (tx) => {
+      const choices = await resolveImportChoices(tx, document, confirmation);
+      const source = document.project;
+      const [project] = await tx
+        .insert(projects)
+        .values({
+          key: confirmation.destinationKey,
+          name: source.name,
+          description: source.description,
+          visibility: source.visibility,
+          sprintsEnabled: source.sprintsEnabled,
+          archivedAt: source.archivedAt === null ? null : new Date(source.archivedAt),
+          nextTaskNumber: source.nextTaskNumber,
+          version: source.version,
+          createdAt: new Date(source.createdAt),
+          updatedAt: new Date(source.updatedAt),
+          triageTeamId: choices.team(source.triageTeamId),
+        })
+        .onConflictDoNothing({ target: projects.key })
+        .returning();
+      if (!project) throw projectKeyTaken();
 
-    await importProjectData(tx, project.id, project.key, document, choices);
+      await importProjectData(tx, project.id, project.key, document, choices);
 
-    if (source.visibility === "restricted") {
-      const accountIds = [...new Set([actor.accountId, ...confirmation.grants.accountIds])];
-      await grantProjectAccess(tx, actor, project.id, accountIds, "confirmation.grants.accountIds");
-      for (const teamId of [...new Set(confirmation.grants.teamIds)].sort()) {
-        await grantProjectTeamAccess(actor, project.id, teamId, tx);
+      if (source.visibility === "restricted") {
+        const accountIds = [...new Set([actor.accountId, ...confirmation.grants.accountIds])];
+        await grantProjectAccess(
+          tx,
+          actor,
+          project.id,
+          accountIds,
+          "confirmation.grants.accountIds",
+        );
+        for (const teamId of [...new Set(confirmation.grants.teamIds)].sort()) {
+          await grantProjectTeamAccess(actor, project.id, teamId, tx);
+        }
       }
-    }
 
-    await recordAudit(tx, {
-      actor,
-      action: "project.imported",
-      entity: "project",
-      entityId: project.id,
-      data: { key: project.key, sourceKey: source.key },
+      await recordAudit(tx, {
+        actor,
+        action: "project.imported",
+        entity: "project",
+        entityId: project.id,
+        data: { key: project.key, sourceKey: source.key },
+      });
+      const {
+        id,
+        key,
+        name,
+        description,
+        sprintsEnabled,
+        archivedAt,
+        version,
+        createdAt,
+        updatedAt,
+      } = project;
+      return projectSchema.parse({
+        id,
+        key,
+        name,
+        description,
+        sprintsEnabled,
+        version,
+        archivedAt: archivedAt?.toISOString() ?? null,
+        createdAt: createdAt.toISOString(),
+        updatedAt: updatedAt.toISOString(),
+      });
+    })
+    .catch((failure: unknown) => {
+      // Invalid archive rows can pass structural validation and still violate data constraints.
+      const rejectedData = [
+        UNIQUE_VIOLATION,
+        FOREIGN_KEY_VIOLATION,
+        "23514",
+        "23502",
+        "22003",
+        "22021",
+      ];
+      if (rejectedData.some((code) => hasPostgresCode(failure, code))) {
+        throw invalidRequest([
+          { path: "document", message: "The export contains inconsistent project data." },
+        ]);
+      }
+      throw failure;
     });
-    const {
-      id,
-      key,
-      name,
-      description,
-      sprintsEnabled,
-      archivedAt,
-      version,
-      createdAt,
-      updatedAt,
-    } = project;
-    return projectSchema.parse({
-      id,
-      key,
-      name,
-      description,
-      sprintsEnabled,
-      version,
-      archivedAt: archivedAt?.toISOString() ?? null,
-      createdAt: createdAt.toISOString(),
-      updatedAt: updatedAt.toISOString(),
-    });
-  });
 }

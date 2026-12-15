@@ -114,7 +114,12 @@ function inList(ids: Set<string>): SQL {
   );
 }
 
-async function readNames(executor: Executor, actor: Actor, rows: EventRow[]): Promise<Names> {
+async function readNames(
+  executor: Executor,
+  actor: Actor,
+  projectId: string,
+  rows: EventRow[],
+): Promise<Names> {
   const ids = idsIn(rows);
   const names: Names = {
     accounts: new Map(),
@@ -130,6 +135,10 @@ async function readNames(executor: Executor, actor: Actor, rows: EventRow[]): Pr
       sql`select id, name, kind from accounts where id in (${inList(ids.accounts)})`,
     );
     for (const row of found) names.accounts.set(row.id, row);
+    const historical = await executor.execute<Pick<AccountRef, "id" | "name" | "kind">>(sql`
+      select id, name, kind from imported_project_identities
+      where project_id = ${projectId} and id in (${inList(ids.accounts)})`);
+    for (const row of historical) names.accounts.set(row.id, { ...row, historical: true });
   }
   const named: [keyof Omit<Names, "accounts" | "hiddenTasks">, SQL][] = [
     ["teams", sql`select id, name from teams`],
@@ -275,7 +284,7 @@ export async function listActivity(
     db,
     page.filter((key) => key.kind === "event").map((key) => key.id),
   );
-  const names = await readNames(db, actor, eventRows);
+  const names = await readNames(db, actor, task.projectId, eventRows);
   const events = new Map(eventRows.map((row) => [row.id, toEvent(row, names)]));
 
   const items = page.map((key): ActivityItem => {

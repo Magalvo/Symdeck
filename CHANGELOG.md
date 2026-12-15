@@ -21,6 +21,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- A Manager or Admin can confirm a project import with its attachments, history and
+  explicit access grants. Imported authors are identified in the task detail, and
+  external references keep their original keys and titles (WI-213).
+
 - A person who can create projects can preview a project export before importing it.
   The preview reports a taken destination key, keeps internal links apart from external
   references, and suggests matches for people and teams. Project access is shown

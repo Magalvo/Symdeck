@@ -721,6 +721,53 @@ describe("TaskDetail: comments", () => {
   });
 });
 
+describe("TaskDetail: imported provenance (WS-213)", () => {
+  it("shows imported references as text and badges historical actors without changing local authors", async () => {
+    const historical = {
+      id: ada.id,
+      name: "Original Author",
+      kind: "human",
+      historical: true,
+    } as const;
+    on(
+      ACTIVITY,
+      activity([
+        { ...comment(1, "Imported comment"), author: historical },
+        comment(2, "Local comment"),
+        { ...change(3, { type: "created" }), actor: historical },
+      ]),
+    );
+    await renderTask({
+      canWriteTasks: false,
+      current: {
+        ...base,
+        reporter: historical,
+        externalReferences: [
+          {
+            type: "blocks",
+            direction: "incoming",
+            otherProjectKey: "EXT",
+            otherTaskKey: "EXT-1",
+            otherTaskTitle: "Original outside ticket",
+          },
+        ],
+      },
+    });
+
+    const refs = screen.getByRole("region", { name: "External references" });
+    expect(within(refs).getByText("EXT-1")).toBeVisible();
+    expect(within(refs).getByText("Original outside ticket")).toBeVisible();
+    expect(within(refs).getByText("Is blocked by")).toBeVisible();
+    expect(within(refs).queryByRole("link")).not.toBeInTheDocument();
+    expect(within(details()).getByText("Historical author")).toBeVisible();
+    const history = screen.getByRole("region", { name: "Activity" });
+    expect(within(history).getAllByText("Historical author")).toHaveLength(2);
+    expect(within(history).getByText("Local comment").closest("article")).not.toHaveTextContent(
+      "Historical author",
+    );
+  });
+});
+
 describe("TaskDetail: agents (WS-074)", () => {
   const bot = {
     id: "14141414-1414-4414-8414-141414141414",

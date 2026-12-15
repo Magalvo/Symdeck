@@ -96,7 +96,8 @@ export function LinksSection({
     focusAdd.current = false;
     addButton.current?.focus();
   }, [busy]);
-  if (!editable && task.links.length === 0) return null;
+  const externalReferences = task.externalReferences ?? [];
+  if (!editable && task.links.length === 0 && externalReferences.length === 0) return null;
 
   async function remove(link: TaskLink) {
     const named = { type: link.type, direction: link.direction, taskId: link.task.id };
@@ -166,9 +167,10 @@ export function LinksSection({
           </Dialog>
         )}
       </div>
-      {task.links.length === 0 ? (
+      {task.links.length === 0 && externalReferences.length === 0 && (
         <p className="text-sm text-muted-foreground">{t("taskPage.links.none")}</p>
-      ) : (
+      )}
+      {task.links.length > 0 && (
         <dl className="grid min-w-0 gap-2 text-sm">
           {LINK_GROUPS.map((group) => {
             const shown = task.links.filter(
@@ -211,6 +213,35 @@ export function LinksSection({
             );
           })}
         </dl>
+      )}
+      {externalReferences.length > 0 && (
+        <section aria-labelledby={`${id}-external`} className="grid min-w-0 gap-1">
+          <h4 id={`${id}-external`} className="text-sm font-medium">
+            {t("taskPage.links.externalReferences")}
+          </h4>
+          <ul className="grid min-w-0 gap-1 text-sm">
+            {externalReferences.map((reference, index) => {
+              const reading = LINK_GROUPS.find(
+                ({ type, direction }) =>
+                  reference.type === type && reference.direction === direction,
+              );
+              return (
+                <li
+                  key={`${reference.otherProjectKey}:${reference.otherTaskKey}:${String(index)}`}
+                  className="flex min-w-0 flex-wrap items-baseline gap-x-2 break-words"
+                >
+                  <span className="text-muted-foreground">
+                    {t(reading?.label ?? "taskPage.links.group.relatesTo")}
+                  </span>
+                  <span className="font-mono text-xs text-muted-foreground">
+                    {reference.otherTaskKey}
+                  </span>
+                  <span className="min-w-0">{reference.otherTaskTitle}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
       )}
     </section>
   );

@@ -3,8 +3,10 @@
 export const accountName = {
   en: {
     "accountName.agent": "Agent",
+    "accountName.historical": "Historical author",
   },
   "pt-PT": {
     "accountName.agent": "Agente",
+    "accountName.historical": "Autor histórico",
   },
 } as const;
