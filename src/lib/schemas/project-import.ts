@@ -9,12 +9,12 @@ import { PROJECT_EXPORT_FORMAT, PROJECT_EXPORT_VERSION } from "./project-export"
 import { projectKeySchema, projectVisibilitySchema } from "./projects";
 
 /**
- * The most bytes a preview may read (WS-212). Base64 stores attachment bytes in groups of
- * four characters per three bytes, and the rest of the export document is allowed the
- * project quota again.
+ * The most bytes a preview may read (WS-212). Each attachment is base64 on its own, and a
+ * one-byte file takes four characters, so the worst case is four characters per byte of the
+ * project quota. The rest of the export document is allowed the project quota again.
  */
 export function projectImportBodyLimit(projectBytes: number): number {
-  return 4 * Math.ceil(projectBytes / 3) + projectBytes;
+  return 5 * projectBytes;
 }
 
 /** One byte above the default bound, so the example proxy lets the app answer `413`. */
@@ -55,6 +55,8 @@ export const projectImportPreviewSchema = z
         z.strictObject({
           fromTaskId: z.uuid(),
           toTaskId: z.uuid(),
+          fromTaskKey: z.string(),
+          toTaskKey: z.string(),
           type: z.enum(TASK_LINK_TYPES),
         }),
       ),
@@ -88,7 +90,7 @@ export const projectImportPreviewSchema = z
 
 export type ProjectImportPreview = z.infer<typeof projectImportPreviewSchema>;
 
-const CREATE = {
+const MANAGE = {
   kind: "permission",
   permission: "projects:manage",
   sessionOnly: true,
@@ -108,7 +110,7 @@ export const previewProjectImportContract = {
     "Inspect one project export before creating anything. Reports a taken destination key, " +
     "internal links apart from external references, and suggested matches for people and teams. " +
     "Project grants are reported separately and are not confirmed. Creates no project.",
-  access: CREATE,
+  access: MANAGE,
   request: {
     query: previewProjectImportQuerySchema,
     binary: {

@@ -24,6 +24,15 @@ import { projectKeySchema } from "@/lib/schemas/projects";
 
 type AccountMatch = ProjectImportPreview["identities"]["accounts"][number];
 type TeamMatch = ProjectImportPreview["identities"]["teams"][number];
+type LinkType = ProjectImportPreview["links"]["internal"][number]["type"];
+type LinkDirection = ProjectImportPreview["links"]["external"][number]["direction"];
+
+function linkReading(type: LinkType, direction: LinkDirection) {
+  return (
+    LINK_GROUPS.find((each) => each.type === type && each.direction === direction)?.reading ??
+    "taskPage.links.reading.relatesTo"
+  );
+}
 
 /** Inspect an export before creating a project (WS-212). Nothing is created. */
 export function PreviewImportDialog() {
@@ -180,7 +189,8 @@ function MatchList({
 }
 
 function PreviewResult({ preview }: Readonly<{ preview: ProjectImportPreview }>) {
-  const { t } = useInterfaceLanguage();
+  const { language, t } = useInterfaceLanguage();
+  const bytes = new Intl.NumberFormat(language, { style: "unit", unit: "byte" });
   return (
     <div className="grid gap-3 text-sm">
       <p>
@@ -190,30 +200,36 @@ function PreviewResult({ preview }: Readonly<{ preview: ProjectImportPreview }>)
       </p>
       <section className="grid gap-1" aria-label={t("projects.import.links")}>
         <h3 className="font-medium">{t("projects.import.internal")}</h3>
-        <p>
-          {preview.links.internal.length === 0
-            ? t("projects.import.none")
-            : String(preview.links.internal.length)}
-        </p>
+        {preview.links.internal.length === 0 ? (
+          <p>{t("projects.import.none")}</p>
+        ) : (
+          <ul>
+            {preview.links.internal.map((link) => (
+              <li key={`${link.fromTaskId}:${link.toTaskId}:${link.type}`}>
+                {t("projects.import.internalItem", {
+                  fromTaskKey: link.fromTaskKey,
+                  toTaskKey: link.toTaskKey,
+                  reading: t(linkReading(link.type, "outgoing")),
+                })}
+              </li>
+            ))}
+          </ul>
+        )}
         <h3 className="font-medium">{t("projects.import.external")}</h3>
         {preview.links.external.length === 0 ? (
           <p>{t("projects.import.none")}</p>
         ) : (
           <ul>
-            {preview.links.external.map((link) => {
-              const group = LINK_GROUPS.find(
-                (each) => each.type === link.type && each.direction === link.direction,
-              );
-              return (
-                <li key={`${link.taskId}:${link.type}:${link.direction}:${link.otherTaskKey}`}>
-                  {t("projects.import.externalItem", {
-                    otherProjectKey: link.otherProjectKey,
-                    otherTaskKey: link.otherTaskKey,
-                    reading: t(group?.reading ?? "taskPage.links.reading.relatesTo"),
-                  })}
-                </li>
-              );
-            })}
+            {preview.links.external.map((link) => (
+              <li key={`${link.taskId}:${link.type}:${link.direction}:${link.otherTaskKey}`}>
+                {t("projects.import.externalItem", {
+                  otherProjectKey: link.otherProjectKey,
+                  otherTaskKey: link.otherTaskKey,
+                  otherTaskTitle: link.otherTaskTitle,
+                  reading: t(linkReading(link.type, link.direction)),
+                })}
+              </li>
+            ))}
           </ul>
         )}
       </section>
@@ -230,6 +246,13 @@ function PreviewResult({ preview }: Readonly<{ preview: ProjectImportPreview }>)
         </p>
         <MatchList accounts={preview.grants.accounts} teams={preview.grants.teams} />
       </section>
+      <p>
+        {t("projects.import.storage", {
+          bytes: bytes.format(preview.storage.bytes),
+          limit: bytes.format(preview.storage.limitBytes),
+          perFile: bytes.format(preview.storage.fileLimitBytes),
+        })}
+      </p>
     </div>
   );
 }

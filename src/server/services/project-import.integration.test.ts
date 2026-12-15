@@ -129,6 +129,8 @@ describe("previewProjectImport", () => {
       document.links.internal.map((link) => ({
         fromTaskId: link.fromTaskId,
         toTaskId: link.toTaskId,
+        fromTaskKey: document.tasks.find((task) => task.id === link.fromTaskId)?.key,
+        toTaskKey: document.tasks.find((task) => task.id === link.toTaskId)?.key,
         type: link.type,
       })),
     );

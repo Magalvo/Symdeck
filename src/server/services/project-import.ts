@@ -34,7 +34,7 @@ function decodeBase64(value: string): Buffer | undefined {
   return bytes.toString("base64") === value ? bytes : undefined;
 }
 
-function checkedAttachments(document: ProjectExport): number {
+function attachmentBytes(document: ProjectExport): number {
   const { ATTACHMENT_MAX_FILE_BYTES, ATTACHMENT_MAX_PROJECT_BYTES } = getEnv();
   let total = 0;
   for (const [index, attachment] of document.attachments.entries()) {
@@ -109,7 +109,7 @@ export async function previewProjectImport(
   const documentResult = projectExportSchema.safeParse(parsed);
   if (!documentResult.success) throw invalidRequest(fieldErrors(documentResult.error));
   const document = documentResult.data;
-  const storedBytes = checkedAttachments(document);
+  const storedBytes = attachmentBytes(document);
 
   return db.transaction(async (tx) => {
     const key = destinationKey ?? document.project.key;
@@ -129,6 +129,17 @@ export async function previewProjectImport(
     const teamsByLowerName = await teamsByName(tx, teamNames);
     const accountsById = new Map(document.accounts.map((account) => [account.id, account]));
     const teamsById = new Map(document.teams.map((team) => [team.id, team]));
+    const taskKeys = new Map(document.tasks.map((task) => [task.id, task.key]));
+
+    function taskKey(taskId: string): string {
+      const key = taskKeys.get(taskId);
+      if (key === undefined) {
+        throw invalidRequest([
+          { path: "links.internal", message: "A link names an unknown task." },
+        ]);
+      }
+      return key;
+    }
 
     function accountMatch(sourceAccountId: string) {
       const account = accountsById.get(sourceAccountId);
@@ -176,6 +187,8 @@ export async function previewProjectImport(
         internal: document.links.internal.map((link) => ({
           fromTaskId: link.fromTaskId,
           toTaskId: link.toTaskId,
+          fromTaskKey: taskKey(link.fromTaskId),
+          toTaskKey: taskKey(link.toTaskId),
           type: link.type,
         })),
         external: document.links.external.map((link) => ({

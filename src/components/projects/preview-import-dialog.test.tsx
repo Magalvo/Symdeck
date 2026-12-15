@@ -23,6 +23,8 @@ function preview(taken: boolean): ProjectImportPreview {
         {
           fromTaskId: TASK,
           toTaskId: "3c4d5e6f-7a8b-4c9d-8e1f-2a3b4c5d6e7f",
+          fromTaskKey: "OPA-1",
+          toTaskKey: "OPA-2",
           type: "relates_to",
         },
       ],
@@ -93,8 +95,8 @@ describe("PreviewImportDialog", () => {
     expect(await within(dialog).findByText("Destination key NEW is available.")).toBeVisible();
     const links = within(dialog).getByRole("region", { name: "Links" });
     expect(within(links).getByRole("heading", { name: "Internal links" })).toBeVisible();
-    expect(within(links).getByText("1")).toBeVisible();
-    expect(within(links).getByText("EXT EXT-1 (blocks)")).toBeVisible();
+    expect(within(links).getByText("OPA-1 relates to OPA-2")).toBeVisible();
+    expect(within(links).getByText("EXT EXT-1 (blocks): Outside")).toBeVisible();
     const people = within(dialog).getByRole("region", { name: "People and teams" });
     expect(within(people).getByText("Mina: Leave empty")).toBeVisible();
     expect(within(people).getByText("Ghosts: Leave empty")).toBeVisible();
@@ -106,6 +108,9 @@ describe("PreviewImportDialog", () => {
     ).toBeVisible();
     expect(within(grants).getByText("Mina: Matches an existing identity")).toBeVisible();
     expect(within(grants).getByText("Readers: Matches an existing identity")).toBeVisible();
+    expect(
+      within(dialog).getByText("Files use 16 byte of 1,024 byte. Maximum per file 100 byte."),
+    ).toBeVisible();
     const sent = calls("POST");
     expect(sent[0]?.[0]).toBe("/api/v1/project-imports/preview?destinationKey=NEW");
     expect(sent[0]?.[1]?.body).toBeInstanceOf(Blob);

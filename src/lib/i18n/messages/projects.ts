@@ -45,8 +45,10 @@ export const projects = {
     "projects.import.keyFree": "Destination key {key} is available.",
     "projects.import.links": "Links",
     "projects.import.internal": "Internal links",
+    "projects.import.internalItem": "{fromTaskKey} {reading} {toTaskKey}",
     "projects.import.external": "External references",
-    "projects.import.externalItem": "{otherProjectKey} {otherTaskKey} ({reading})",
+    "projects.import.externalItem":
+      "{otherProjectKey} {otherTaskKey} ({reading}): {otherTaskTitle}",
     "projects.import.none": "None",
     "projects.import.identities": "People and teams",
     "projects.import.grants": "Project access",
@@ -55,6 +57,7 @@ export const projects = {
     "projects.import.restricted":
       "The imported project stays restricted. Confirm who gets access separately from these matches.",
     "projects.import.organization": "The imported project is visible to the organization.",
+    "projects.import.storage": "Files use {bytes} of {limit}. Maximum per file {perFile}.",
     "projects.import.description":
       "Inspect an export before creating a project. Nothing is created.",
     "projects.new.visibilityRequired": "Choose the project visibility.",
@@ -288,8 +291,10 @@ export const projects = {
     "projects.import.keyFree": "A chave de destino {key} está disponível.",
     "projects.import.links": "Ligações",
     "projects.import.internal": "Ligações internas",
+    "projects.import.internalItem": "{fromTaskKey} {reading} {toTaskKey}",
     "projects.import.external": "Referências externas",
-    "projects.import.externalItem": "{otherProjectKey} {otherTaskKey} ({reading})",
+    "projects.import.externalItem":
+      "{otherProjectKey} {otherTaskKey} ({reading}): {otherTaskTitle}",
     "projects.import.none": "Nenhuma",
     "projects.import.identities": "Pessoas e equipas",
     "projects.import.grants": "Acesso ao projeto",
@@ -298,6 +303,8 @@ export const projects = {
     "projects.import.restricted":
       "O projeto importado permanece restrito. Confirme quem tem acesso à parte destas correspondências.",
     "projects.import.organization": "O projeto importado fica visível para a organização.",
+    "projects.import.storage":
+      "Os ficheiros usam {bytes} de {limit}. Máximo por ficheiro {perFile}.",
     "projects.import.description":
       "Inspecione uma exportação antes de criar um projeto. Nada é criado.",
     "projects.new.visibilityRequired": "Escolha a visibilidade do projeto.",

@@ -137,10 +137,9 @@ Whatever proxy you use, it must:
    its 512 KiB limit with a `413` response. For `POST /api/v1/tasks/{taskId}/attachments`,
    use at least 11 MiB with the default 10 MiB file limit. If you raise the file limit,
    raise the upload proxy cap above it. For `POST /api/v1/project-imports/preview`, the
-   file is an export with attachment bytes: the default bound is 2 505 397 592 bytes, and
+   file is an export with attachment bytes: the default bound is 5 368 709 120 bytes, and
    the proxy cap must sit above it. If you raise `ATTACHMENT_MAX_PROJECT_BYTES`, raise
-   this cap above four base64 characters per three bytes of that quota, plus the quota
-   again.
+   this cap above four base64 characters per byte of that quota, plus the quota again.
 4. **Redirect HTTP to HTTPS.**
 
 When `APP_URL` starts with `https://`, Symdeck sends `Strict-Transport-Security` itself;
@@ -198,7 +197,7 @@ server {
     }
 
     location = /api/v1/project-imports/preview {
-        client_max_body_size 2505397593;
+        client_max_body_size 5368709121;
         proxy_pass http://127.0.0.1:3000;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;
