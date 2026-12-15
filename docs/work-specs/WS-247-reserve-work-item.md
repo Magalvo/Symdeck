@@ -1,6 +1,6 @@
 # WS-247 — Create and reserve a work-item in Symdeck
 
-- Status: Approved (by the owner within WT-36 on 2026-12-15)
+- Status: Done
 - Work-item: [WI-247](../work-items/WI-247-reserve-work-item.md)
 - Work-track: [WT-36](../work-tracks/WT-36-work-item-reservations.md)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md), [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md)
@@ -108,8 +108,10 @@ description constraints. WI numbers are positive PostgreSQL integers.
   operations in this work-spec on 2026-12-15.
 - The API can enforce the reservation and project boundary. It relies on the workflow
   client to verify the current WI documents on main before acquisition, as in WT-36.
-- Release and renewal are deliberately fenced by acquisition ID. A client that loses a
-  release response can inspect the reservation before deciding whether to retry.
+- Release and renewal check the acquisition ID. A client that loses a release response
+  can inspect the reservation before deciding whether to retry.
+- The expiry display uses the browser clock. The database clock governs permission to
+  renew, release or take over. Clock skew can affect when the holder disappears from the UI.
 
 ## Deviations
 
@@ -128,12 +130,13 @@ description constraints. WI numbers are positive PostgreSQL integers.
   reservation table unchanged. The event rollback test uses the existing transaction
   argument directly now that task creation accepts it without a cast.
 
+- **Quality gate:** For implementation commit `dab92ab2`, `pnpm check` passed (typecheck,
+  lint and format), `pnpm test` passed all 4,695 tests in 326 files, and `pnpm test:e2e`
+  passed all 198 tests. `pnpm db:check` passed. The GitHub CI [Quality gate](https://github.com/Magalvo/Symdeck/actions/runs/49538455800/job/152524240912)
+  and upgrade rehearsal also passed for that implementation commit. The first local runs identified catalogue
+  and compatibility changes captured in the tests above. A shared dependency junction
+  blocked the first production build; a frozen-lockfile install in the worktree fixed it.
+- **Retrospective:** Start new worktrees with the repository's existing bootstrap when
+  planning an end-to-end run. It already installs dependencies within the worktree.
+
 ## Follow-ups
-
-The retrospective found that a shared dependency junction works for targeted tests
-but Turbopack requires packages resolved within the worktree. The existing bootstrap
-instructions install dependencies locally, which covers this setup.
-
-The expiry display uses the browser clock. The database clock governs permission to
-renew, release or take over. A browser with a skewed clock may clear the holder earlier
-or later than the server.
