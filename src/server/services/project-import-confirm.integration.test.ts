@@ -313,14 +313,11 @@ it("round-trips a restricted project with history, a report, a trashed file and 
   if (comment?.kind !== "comment") throw new Error("The imported task has no comment.");
   expect(comment.comment.body).toBe("Original comment");
   expect(comment.comment.author).toMatchObject({ name: account.name, historical: true });
-  expect(page.items).toContainEqual(
-    expect.objectContaining({
-      kind: "event",
-      type: "field_changed",
-      field: "assigneeAccountId",
-      newValue: expect.objectContaining({ name: account.name, historical: true }),
-    }),
+  const assignment = page.items.find(
+    (item) =>
+      item.kind === "event" && item.type === "field_changed" && item.field === "assigneeAccountId",
   );
+  expect(assignment).toMatchObject({ newValue: { name: account.name, historical: true } });
   const detail = await taskRoute(apiRequest("GET", "/api/v1/tasks/COPY-1", { cookie }), {
     params: Promise.resolve({ taskId: "COPY-1" }),
   });
