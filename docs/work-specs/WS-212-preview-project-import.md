@@ -1,6 +1,6 @@
 # WS-212 — Preview a project import
 
-- Status: Approved (within WT-24)
+- Status: Done (2026-12-15, within WT-24)
 - Work-item: [WI-212](../work-items/WI-212-preview-project-import.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0006](../canonical/0006-operations.md)
 
@@ -12,8 +12,9 @@ project, no grant, no audit row. WI-213 confirms the import.
 
 The file is the export document, including attachment bytes. A JSON body is limited to
 512 KiB (canonical doc 0004, WS-044), which cannot hold those bytes, so this operation is
-a file upload of media type `application/json` with its own bound: the configured project
-attachment quota expanded by base64 (4/3), plus the same quota again for the rest of the
+a file upload of media type `application/json` with its own bound. Each attachment is
+base64 on its own, and a one-byte file takes four characters, so the bound is four
+characters per byte of the project quota, plus the same quota again for the rest of the
 document. The route counts bytes as they arrive and answers `413` past that bound. The
 service then parses the bytes and checks them with `projectExportSchema`.
 
@@ -103,13 +104,14 @@ the project, which is WI-213. A corrupt import that fails halfway is WI-213 as w
 | 4   | integration | A member and an agent are refused, and still no project is created                                                       | only someone who may create projects |
 | 5   | integration | The route accepts the export file and answers the preview                                                                | the public operation                 |
 | 6   | unit        | The dialog sends the file and shows the key, the two link lists, the mapping and the grants                              | a person can inspect the choices     |
-| 7   | unit        | The export bound is the project quota expanded for base64, plus the quota again                                          | the file can carry attachment bytes  |
+| 7   | unit        | The export bound is four base64 characters per byte of quota, plus the quota again                                       | the file can carry attachment bytes  |
 
 ## Risks and open questions
 
-The bound is about two and a third times the project attachment quota (base64 plus the
-document). A full project is already that large on export (WS-211). The example proxy's
-cap for this path sits one byte above the bound so the app can answer `413`.
+The bound is five times the project attachment quota: four base64 characters per byte,
+plus the quota again for the rest of the document. A one-byte attachment is the expensive
+case, because each file is encoded on its own (WS-211). The example proxy's cap for this
+path sits one byte above the bound so the app can answer `413`.
 
 Choosing a different account than the email match, or confirming grants, is the import
 body. This preview only reports the suggestion and the empty option.
@@ -127,6 +129,14 @@ body. This preview only reports the suggestion and the empty option.
   per-file limit. A contract cannot list `413` (WS-158). A preview past the document bound
   uses that shared sentence. A single attachment over the file limit is `400`, and `errors`
   names that attachment.
+- A grant id the file does not contain is `invalid_request`, naming
+  `grants.directAccountIds` or `grants.teamIds`. The export schema does not check that
+  reference.
+- The dialog names each source person or team and says whether that identity matches or
+  stays empty. It does not look up the destination's current name. The destination id is
+  on the response for WI-213.
+- `fieldErrors` and the two identity lookups stay in this service. `route.ts` keeps its
+  own field-error walk.
 
 ## Implementation record
 
@@ -140,10 +150,13 @@ body. This preview only reports the suggestion and the empty option.
   classifies `project-import.previewProjectImport` as not project-scoped.
 - **Quality gate:** typecheck passed. `eslint .` passed with a larger heap after the default
   heap ran out of memory. `prettier --check` passed. Vitest passed: 328 files, 4677 tests.
-  End-to-end passed: 198 tests.
+  End-to-end passed: 198 tests. Review then widened the body bound to four base64 characters
+  per byte, and the dialog lists both link kinds, the external title and the file's storage.
+  On that result, typecheck, `eslint .` with the larger heap and Prettier passed again.
+  Vitest passed again: 328 files, 4677 tests. End-to-end passed again: 198 tests.
 
 ## Follow-ups
 
-- The derived `413` sentence for a binary upload still describes the per-file limit. Naming
-  the preview's document bound would change that sentence for every file upload, so it stays.
-  The index note, if one is wanted, is a separate commit on `main`.
+- `pnpm check` runs ESLint in Node's default heap, which runs out of memory on this tree.
+  WS-211 hit the same limit. Raising the heap for that script belongs in its own item. The
+  index note is a separate commit on `main`.
