@@ -75,6 +75,8 @@ describe("problemSchema", () => {
       "unauthenticated",
       "unsupported_media_type",
       "version_conflict",
+      "work_item_reservation_lost",
+      "work_item_reserved",
     ]);
   });
 

@@ -31,6 +31,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also next:** WT-24 (project export and import), approved on 2026-12-14. WI-211
   (export a complete project) is done. Next is WI-212 (preview a project import), then
   WI-213 (import a complete project). The first export and import include attachments.
+- **Also next:** [WT-36](work-tracks/WT-36-work-item-reservations.md) (work-item reservations),
+  approved on 2026-12-15. Start with [WI-247](work-items/WI-247-reserve-work-item.md)
+  (create and reserve a work-item in Symdeck).
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields

@@ -113,6 +113,12 @@ import {
   updateTeamContract,
 } from "@/lib/schemas/teams";
 import { getTriageContract, updateTriageContract } from "@/lib/schemas/triage";
+import {
+  acquireWorkItemContract,
+  inspectWorkItemContract,
+  releaseWorkItemContract,
+  renewWorkItemContract,
+} from "@/lib/schemas/work-item-reservations";
 
 import type { EndpointContract } from "./contract";
 
@@ -175,6 +181,10 @@ export const contracts: readonly EndpointContract[] = [
   listAllTasksContract,
   listBacklogContract,
   createTaskContract,
+  acquireWorkItemContract,
+  inspectWorkItemContract,
+  renewWorkItemContract,
+  releaseWorkItemContract,
   getTaskContract,
   updateTaskContract,
   moveTaskContract,

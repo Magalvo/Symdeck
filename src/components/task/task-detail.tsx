@@ -62,6 +62,30 @@ export interface TaskDetailProps {
   accountId: string;
 }
 
+function ReservationHolder({ holder }: { holder: NonNullable<Task["workItemReservation"]> }) {
+  const { t } = useInterfaceLanguage();
+  const deadline = Date.parse(holder.expiresAt);
+  const [expired, setExpired] = useState(() => Date.now() >= deadline);
+  useEffect(() => {
+    const timeout = window.setTimeout(
+      () => {
+        setExpired(true);
+      },
+      Math.max(0, deadline - Date.now()),
+    );
+    return () => {
+      window.clearTimeout(timeout);
+    };
+  }, [deadline]);
+
+  if (expired) return null;
+  return (
+    <p className="text-sm text-muted-foreground">
+      {t("taskPage.reservedBy", { name: holder.name })}
+    </p>
+  );
+}
+
 interface Loaded {
   task: Task;
   columns: Column[];
@@ -119,6 +143,7 @@ export function TaskDetail({
   // The sprint options, and the task's own sprint, read again on a sprint change (WS-241).
   const sprintReads = useNewestRead();
   const sprintOfTaskReads = useNewestRead();
+  const reservationReads = useNewestRead();
 
   const archived = project.archivedAt !== null;
   const editable = canWriteTasks && !archived && !deleted;
@@ -195,7 +220,20 @@ export function TaskDetail({
 
   function setTask(task: Task) {
     live.current.version = task.version;
-    setData((current) => (current === null ? current : { ...current, task }));
+    setData((current) =>
+      current === null
+        ? current
+        : {
+            ...current,
+            task: {
+              ...task,
+              workItemReservation:
+                task.workItemReservation === undefined
+                  ? current.task.workItemReservation
+                  : task.workItemReservation,
+            },
+          },
+    );
   }
 
   /** Marks a write of this screen running or done; a version heard of meanwhile is read then. */
@@ -356,10 +394,11 @@ export function TaskDetail({
 
   /**
    * The task's sub-tasks changed: its own `task.updated` with the version held (WS-133
-   * section 7), or an event of one of its sub-tasks. Only `subtasks` and `subtaskList` are
-   * taken, so the form and its unsaved edits are untouched (WS-135 section 5).
+   * section 7), or an event of one of its sub-tasks. A same-version event can also carry
+   * a reservation change (WS-247). Refresh these fields without touching form edits.
    */
   function refreshSubtasks() {
+    const isNewestReservation = reservationReads.start();
     callApi(getTaskContract, { params: { taskId: taskKey } }).then(
       (current) => {
         setData((held) =>
@@ -370,6 +409,9 @@ export function TaskDetail({
                   ...held.task,
                   subtasks: current.subtasks,
                   subtaskList: current.subtaskList,
+                  workItemReservation: isNewestReservation()
+                    ? current.workItemReservation
+                    : held.task.workItemReservation,
                 },
               }
             : held,
@@ -381,6 +423,7 @@ export function TaskDetail({
 
   /** Reads the task again after an event or a reconnect, and shows what it finds. */
   function refresh() {
+    const isNewestReservation = reservationReads.start();
     callApi(getTaskContract, { params: { taskId: taskKey } }).then(
       (current) => {
         if (current.deletedAt !== null) {
@@ -388,11 +431,26 @@ export function TaskDetail({
           setMessage(t("taskPage.status.deleted"));
           return;
         }
+        const freshestReservation = isNewestReservation();
+        if (freshestReservation) {
+          setData((held) =>
+            held?.task.id === current.id
+              ? {
+                  ...held,
+                  task: { ...held.task, workItemReservation: current.workItemReservation },
+                }
+              : held,
+          );
+        }
         if (live.current.busy) {
           live.current.pending = Math.max(live.current.pending, current.version);
           return;
         }
-        if (isNewer(live.current.version, current.version)) changedElsewhere(current);
+        if (isNewer(live.current.version, current.version)) {
+          changedElsewhere(
+            freshestReservation ? current : { ...current, workItemReservation: undefined },
+          );
+        }
       },
       (failure: unknown) => {
         if (failure instanceof ApiFailure && failure.status === 404) {
@@ -621,6 +679,12 @@ export function TaskDetail({
             </AlertDialog>
           )}
         </div>
+        {!deleted && task.workItemReservation && (
+          <ReservationHolder
+            key={`${task.workItemReservation.accountId}:${task.workItemReservation.expiresAt}`}
+            holder={task.workItemReservation}
+          />
+        )}
         {archived && <p className="text-sm text-muted-foreground">{t("taskPage.archived")}</p>}
       </header>
       {status}

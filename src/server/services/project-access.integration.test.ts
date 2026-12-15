@@ -65,6 +65,12 @@ import {
   updateTask,
 } from "./tasks";
 import { getTriage, updateTriage } from "./triage";
+import {
+  acquireWorkItem,
+  inspectWorkItem,
+  releaseWorkItem,
+  renewWorkItem,
+} from "./work-item-reservations";
 
 const SERVICES_ROOT = path.join(process.cwd(), "src/server/services");
 const UNKNOWN = "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f";
@@ -83,6 +89,11 @@ interface Fixture {
 
 type ScopedCall = (actor: Actor, target: Fixture) => Promise<unknown>;
 
+function workItem(target: Fixture) {
+  return { projectId: target.project.key, repositoryId: "symdeck", workItemNumber: 247 };
+}
+const reservationKey = { sessionId: UNKNOWN, acquisitionId: UNKNOWN };
+
 /**
  * Every service function that acts inside a project, with a call that reaches the target
  * project through it (WS-073 section 3). Adding a project-scoped service function means
@@ -95,6 +106,13 @@ const PROJECT_SCOPED: Record<string, ScopedCall> = {
   "projects.claimTaskNumber": (actor, f) =>
     getDb().transaction((tx) => claimTaskNumber(tx, actor, f.project.key)),
   "projects.getProject": (actor, f) => getProject(actor, f.project.key),
+  "work-item-reservations.acquireWorkItem": (actor, f) =>
+    acquireWorkItem(actor, workItem(f), { sessionId: UNKNOWN, title: "Work item" }),
+  "work-item-reservations.inspectWorkItem": (actor, f) => inspectWorkItem(actor, workItem(f)),
+  "work-item-reservations.renewWorkItem": (actor, f) =>
+    renewWorkItem(actor, workItem(f), reservationKey),
+  "work-item-reservations.releaseWorkItem": (actor, f) =>
+    releaseWorkItem(actor, workItem(f), reservationKey),
   "project-export.exportProject": (actor, f) => exportProject(actor, f.project.id),
   "projects.updateProject": (actor, f) =>
     updateProject(actor, f.project.id, { name: "Renamed", version: f.project.version }),
@@ -284,6 +302,8 @@ const NOT_PROJECT_SCOPED: Record<string, string> = {
   "task-filter.taskFilterWhere":
     "internal: called by listTasks and listBacklog, which have checked",
   "tasks.findLiveTask": "internal: returns the task's project, which its callers check",
+  "work-item-holder.findWorkItemHolder":
+    "internal: called after the service has checked task access",
   "tasks.answerTask": "internal: called by addTaskLink, which has checked (WS-134)",
   "tasks.matchesTask": "internal: a SQL condition on a task reference",
   "task-links.insertLink": "internal: called by addTaskLink and fileBugReport, which have checked",
@@ -334,6 +354,7 @@ async function fingerprint(): Promise<Record<string, string>> {
     "comments",
     "task_attachments",
     "task_events",
+    "work_item_reservations",
     "audit_log",
     "labels",
     "task_labels",

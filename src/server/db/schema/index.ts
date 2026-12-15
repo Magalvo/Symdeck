@@ -22,3 +22,4 @@ export { taskLinks } from "./task-links";
 export { tasks } from "./tasks";
 export { teamMembers, teams } from "./teams";
 export { verification } from "./verification";
+export { workItemReservations } from "./work-item-reservations";

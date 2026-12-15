@@ -152,6 +152,10 @@ function defaultError(code: ProblemCode): ApiError {
       return errors.attachmentQuotaExceeded();
     case "project_archived":
       return errors.projectArchived();
+    case "work_item_reserved":
+      return errors.workItemReserved();
+    case "work_item_reservation_lost":
+      return errors.workItemReservationLost();
     case "team_name_taken":
       return errors.teamNameTaken();
     case "agent_name_taken":

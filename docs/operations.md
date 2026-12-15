@@ -119,6 +119,20 @@ but cannot drop or alter tables, `TRUNCATE`, or change the audit log or the task
 Keep `.env.production` with your backups: a restored database is no use without the
 passwords and `BETTER_AUTH_SECRET`.
 
+### Work-item reservations
+
+Set the optional app variable `WORK_ITEM_REPOSITORIES` when worker agents share
+work-item reservations. Give it a JSON object mapping stable repository IDs to project
+UUIDs, for example `'{"symdeck":"550e8400-e29b-41d4-a716-446655440000"}'`. Use the same
+case-sensitive repository ID in each client. IDs use letters, digits, dots, underscores or
+hyphens, and start with a letter or digit. The project is the one where the first
+acquisition creates the task. Restart the app after changing its configuration.
+
+Worker agents need `tasks:write` and access to that project to acquire, renew or release.
+A task reader can inspect the reservation with their task read access. The API uses the
+same project grants as task access. Keep the mapping stable once a repository has linked
+tasks.
+
 ## Reverse proxy and HTTPS
 
 Whatever proxy you use, it must:

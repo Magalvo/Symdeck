@@ -21,7 +21,16 @@ import {
   todo,
   uiLabel,
 } from "@/components/board/test-data";
-import { bodyOf, calls, fetchMock, hold, installFetch, on, problem } from "@/components/fake-api";
+import {
+  bodyOf,
+  calls,
+  fetchMock,
+  hold,
+  installFetch,
+  on,
+  problem,
+  urlOf,
+} from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { InterfaceLanguageProvider } from "@/components/interface-language";
 import { FakeSource } from "@/hooks/fake-event-source";
@@ -216,6 +225,24 @@ beforeEach(() => {
 });
 
 describe("TaskDetail: what it shows", () => {
+  it("shows a timed work-item reservation separately from the human assignee", async () => {
+    const current = {
+      ...base,
+      workItemReservation: {
+        accountId: grace.id,
+        name: "Build Agent",
+        expiresAt: new Date(Date.now() + 1000).toISOString(),
+      },
+    };
+    await renderTask({ current });
+    expect(screen.getByText("Reserved by Build Agent")).toBeVisible();
+    expect(within(details()).getByText("Ada Lovelace")).toBeVisible();
+    await waitFor(
+      () => expect(screen.queryByText("Reserved by Build Agent")).not.toBeInTheDocument(),
+      { timeout: 2500 },
+    );
+    expect(within(details()).getByText("Ada Lovelace")).toBeVisible();
+  });
   it("shows key, title, type, column, team, person, epic, reporter, times and the description", async () => {
     await renderTask({
       current: { ...base, epic: { id: launch.id, title: "Launch" } },
@@ -842,6 +869,41 @@ describe("TaskDetail: live (WS-049 section 3)", () => {
   function reads(url: string): number {
     return calls("GET").filter(([called]) => called === url).length;
   }
+
+  it("keeps a released reservation cleared when a previous holder response arrives late", async () => {
+    const held = {
+      ...base,
+      workItemReservation: {
+        accountId: grace.id,
+        name: "Build Agent",
+        expiresAt: new Date(Date.now() + 60_000).toISOString(),
+      },
+    };
+    await renderLive({ current: held });
+    const fallback = fetchMock.getMockImplementation();
+    if (!fallback) throw new Error("Missing fetch fake");
+    const slow = Promise.withResolvers<Response>();
+    let intercepted = false;
+    fetchMock.mockImplementation((...args) => {
+      if (!intercepted && urlOf(args[0]) === "/api/v1/tasks/OPA-1") {
+        intercepted = true;
+        return slow.promise;
+      }
+      return fallback(...args);
+    });
+    send("task.updated", { version: base.version });
+    on(TASK, json({ ...base, workItemReservation: null }));
+    send("task.updated", { version: base.version });
+    await waitFor(() =>
+      expect(screen.queryByText("Reserved by Build Agent")).not.toBeInTheDocument(),
+    );
+    expect(intercepted).toBe(true);
+    await act(async () => {
+      slow.resolve(Response.json(held));
+      await slow.promise;
+    });
+    expect(screen.queryByText("Reserved by Build Agent")).not.toBeInTheDocument();
+  });
 
   it("shows a newer version at once when nothing is unsaved, and says so", async () => {
     await renderLive();
