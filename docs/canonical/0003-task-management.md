@@ -255,6 +255,16 @@ makes the retained files readable again to authorized people.
 Project export and import include those files from the first version under
 [WT-24](../work-tracks/WT-24-project-portability.md).
 
+### Work-item reservations
+
+[WT-36](../work-tracks/WT-36-work-item-reservations.md) binds a repository and WI number
+to one task. An authorized worker agent can provision the task and acquire its reservation
+in one transaction. One session holds a reservation at a time. The server expires it
+after 30 minutes from acquisition or renewal. An active reservation does not affect the
+task's individual or team assignee. Task detail shows the active agent and expiry.
+Acquisition, renewal, release and takeover are attributed to the acting agent in task
+history. Task trash retains the work-item link for restoration.
+
 ## 10. Delivery phases
 
 This replaces the work-track order in `docs/README.md`.

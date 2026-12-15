@@ -1,6 +1,6 @@
 # WS-247 — Create and reserve a work-item in Symdeck
 
-- Status: Proposed
+- Status: Approved (by the owner within WT-36 on 2026-12-15)
 - Work-item: [WI-247](../work-items/WI-247-reserve-work-item.md)
 - Work-track: [WT-36](../work-tracks/WT-36-work-item-reservations.md)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md), [0002](../canonical/0002-realtime-sync.md), [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md)
@@ -104,11 +104,8 @@ description constraints. WI numbers are positive PostgreSQL integers.
 
 ## Risks and open questions
 
-- **Owner approval required.** WT-36 approves reservation behaviour. It leaves the
-  persistence shape, repository mapping and concrete API contract open. This work-spec
-  proposes one reservation table, an installation mapping and the four authenticated
-  operations above. As an alternative, the mapping could be stored in PostgreSQL and
-  managed through an admin API. That would add administration scope beyond WI-247.
+- The owner approved the reservation table, installation mapping and four authenticated
+  operations in this work-spec on 2026-12-15.
 - The API can enforce the reservation and project boundary. It relies on the workflow
   client to verify the current WI documents on main before acquisition, as in WT-36.
 - Release and renewal are deliberately fenced by acquisition ID. A client that loses a
@@ -118,4 +115,25 @@ description constraints. WI numbers are positive PostgreSQL integers.
 
 ## Implementation record
 
+- **Red:** The concurrent API test failed because the reservation operation was absent.
+  Lifecycle tests then failed on missing inspection and renewal and on the incomplete
+  activity catalogue. The task detail test failed before it displayed the current holder.
+- **Review:** The spec review caught a mismatch in acquisition and release responses.
+  The API and integration assertions now follow the approved contract. Both review axes
+  caught an older detail response restoring a cleared holder. Reservation updates now
+  use the newest response and the regression test covers the delayed answer. The holder
+  is hidden on live deletion. The WI changelog entry is confined to Unreleased.
+- **Existing tests:** The problem catalogue tests cover both new codes. The project-access
+  suite classifies the four new scoped services and checks that denied calls leave the
+  reservation table unchanged. The event rollback test uses the existing transaction
+  argument directly now that task creation accepts it without a cast.
+
 ## Follow-ups
+
+The retrospective found that a shared dependency junction works for targeted tests
+but Turbopack requires packages resolved within the worktree. The existing bootstrap
+instructions install dependencies locally, which covers this setup.
+
+The expiry display uses the browser clock. The database clock governs permission to
+renew, release or take over. A browser with a skewed clock may clear the holder earlier
+or later than the server.

@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import type { ProjectEvent } from "@/lib/schemas/events";
 import { createTestAccount, failAuditFor, testActor } from "@/server/auth/testing";
-import { type Database, getDb } from "@/server/db/client";
+import { getDb } from "@/server/db/client";
 import { tasks } from "@/server/db/schema";
 
 import { createColumn, deleteColumn, listColumns, moveColumn, updateColumn } from "./columns";
@@ -439,9 +439,8 @@ describe("a refused or rolled-back write sends nothing", () => {
 
     const sent = await eventsOfRefused(() =>
       getDb().transaction(async (tx) => {
-        // Services take the client, whose `transaction` a drizzle transaction also has (it
-        // opens a savepoint); only the pool handle `$client` is missing, which they never use.
-        await createTask(actor, "OPA", { title: "Undone" }, tx as unknown as Database);
+        // Task creation can run within an outer transaction using a savepoint.
+        await createTask(actor, "OPA", { title: "Undone" }, tx);
         throw new Error("rolled back");
       }),
     );

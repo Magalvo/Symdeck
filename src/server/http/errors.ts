@@ -111,6 +111,14 @@ export function notFound(detail?: string): ApiError {
   return fromCatalogue("not_found", { detail });
 }
 
+export function workItemReservationLost(): ApiError {
+  return fromCatalogue("work_item_reservation_lost");
+}
+
+export function workItemReserved(): ApiError {
+  return fromCatalogue("work_item_reserved");
+}
+
 export function conflict(detail: string): ApiError {
   return fromCatalogue("conflict", { detail });
 }

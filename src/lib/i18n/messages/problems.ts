@@ -23,6 +23,8 @@ const en = {
   "problems.version_conflict": "Someone changed this meanwhile. Reload to see their change.",
   "problems.project_key_taken": "Another project has this key.",
   "problems.project_archived": "The project is archived.",
+  "problems.work_item_reserved": "Another session holds this work-item reservation.",
+  "problems.work_item_reservation_lost": "This session no longer holds the work-item reservation.",
   "problems.attachment_quota_exceeded": "This file exceeds the remaining project storage.",
   "problems.last_done_column": "A project needs at least one Done column.",
   "problems.team_in_use":
@@ -74,6 +76,8 @@ const ptPT = {
     "Outra pessoa alterou isto entretanto. Recarregue para ver a alteração.",
   "problems.project_key_taken": "Outro projeto já tem esta chave.",
   "problems.project_archived": "O projeto está arquivado.",
+  "problems.work_item_reserved": "Outra sessão tem a reserva deste work-item.",
+  "problems.work_item_reservation_lost": "Esta sessão já não tem a reserva deste work-item.",
   "problems.attachment_quota_exceeded": "Este ficheiro excede o espaço livre do projeto.",
   "problems.last_done_column":
     "Um projeto precisa de pelo menos uma coluna da categoria Concluído.",

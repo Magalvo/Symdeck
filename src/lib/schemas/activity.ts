@@ -32,6 +32,10 @@ export const ACTIVITY_EVENT_TYPES = [
   "unlinked",
   "attachment_added",
   "attachment_removed",
+  "reservation_acquired",
+  "reservation_taken_over",
+  "reservation_renewed",
+  "reservation_released",
 ] as const;
 
 /** "`a`, `b` and `c`", or with "or". */
