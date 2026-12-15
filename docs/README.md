@@ -160,6 +160,7 @@ an index commit when a work-track is approved or done, or when what comes next c
 | [WT-33](work-tracks/WT-33-failures-say-what-happened.md)        | Failures say what happened                              |
 | [WT-34](work-tracks/WT-34-newer-reads-win.md)                   | Newer reads win                                         |
 | [WT-35](work-tracks/WT-35-safe-upgrade.md)                      | A safe upgrade                                          |
+| [WT-36](work-tracks/WT-36-work-item-reservations.md)            | Work-item reservations                                  |
 
 WT-07 to WT-10 come from canonical doc 0003; WT-07 to WT-10 are listed above, and WT-07
 to WT-09 are done. WT-11, the MCP server (doc 0005), and WT-12, production deployment and
@@ -415,6 +416,9 @@ operations (doc 0006), are done.
 | [WI-244](work-items/WI-244-upgrade-guide-safe-paths.md)         | The upgrade guide migrates only when asked to                     | [WS-244](work-specs/WS-244-upgrade-guide-safe-paths.md)         |
 | [WI-245](work-items/WI-245-health-probe-leaves-no-query.md)     | A health probe leaves no query behind                             | [WS-245](work-specs/WS-245-health-probe-leaves-no-query.md)     |
 | [WI-246](work-items/WI-246-revoke-create-on-public.md)          | The runtime role cannot create in `public`                        | [WS-246](work-specs/WS-246-revoke-create-on-public.md)          |
+| [WI-247](work-items/WI-247-reserve-work-item.md)                | Create and reserve a work-item in Symdeck                         | [WS-247](work-specs/WS-247-reserve-work-item.md)                |
+| [WI-248](work-items/WI-248-resume-work-item.md)                 | Resume a work-item in another session                             | [WS-248](work-specs/WS-248-resume-work-item.md)                 |
+| [WI-249](work-items/WI-249-enforce-work-item-reservation.md)    | Require a reservation before implementation                       | [WS-249](work-specs/WS-249-enforce-work-item-reservation.md)    |
 
 ## Follow-ups
 
