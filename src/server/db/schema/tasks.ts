@@ -18,6 +18,7 @@ import { accounts } from "./accounts";
 import { byteOrderedText } from "./collated-text";
 import { columns } from "./columns";
 import { epics } from "./epics";
+import { importedProjectIdentities } from "./imported-project-identities";
 import { projects } from "./projects";
 import { sprints } from "./sprints";
 import { teams } from "./teams";
@@ -65,9 +66,16 @@ export const tasks = pgTable(
     // The task's sprint, of its project (WT-10 decisions 3 and 5, WS-141); the service checks
     // the project. `restrict`: deleting a planned sprint first unschedules its tasks.
     sprintId: uuid("sprint_id").references(() => sprints.id, { onDelete: "restrict" }),
-    reporterAccountId: uuid("reporter_account_id")
-      .notNull()
-      .references(() => accounts.id, { onDelete: "restrict" }),
+    importedReporterId: uuid("imported_reporter_id").references(
+      () => importedProjectIdentities.id,
+      { onDelete: "restrict" },
+    ),
+    reporterAccountId: uuid("reporter_account_id").references(() => accounts.id, {
+      onDelete: "restrict",
+    }),
+    importedDeleterId: uuid("imported_deleter_id").references(() => importedProjectIdentities.id, {
+      onDelete: "restrict",
+    }),
     version: integer("version").notNull().default(1),
     // Soft delete (WT-03 decision 12), used from WI-032.
     deletedAt: timestamp("deleted_at", { withTimezone: true }),
@@ -81,6 +89,10 @@ export const tasks = pgTable(
   },
   (table) => [
     check("tasks_type_check", sql`${table.type} in ('task', 'bug', 'story')`),
+    check(
+      "tasks_reporter_present",
+      sql`num_nonnulls(${table.reporterAccountId}, ${table.importedReporterId}) = 1`,
+    ),
     check("tasks_version_positive", sql`${table.version} >= 1`),
     check(
       "tasks_severity_check",

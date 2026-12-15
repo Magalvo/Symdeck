@@ -1,6 +1,6 @@
 # WS-213 — Import a complete project
 
-- Status: Proposed
+- Status: Approved (by the owner within WT-24 on 2026-12-15)
 - Work-item: [WI-213](../work-items/WI-213-import-project.md)
 - Work-track: [WT-24](../work-tracks/WT-24-project-portability.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0006](../canonical/0006-operations.md)
@@ -120,5 +120,14 @@ Approval of this work-spec decides those additions before application code is wr
 ## Deviations
 
 ## Implementation record
+
+`POST /api/v1/project-imports` confirms a previewed export in one transaction: a new
+project, historical identities, external references, the chosen grants and
+`project.imported`. A mismatch, a taken key, a quota failure or a late audit failure
+leaves no project. The example proxy cap for that path is one byte above the confirmation
+bound.
+
+`pnpm check` passed. `pnpm test` passed except the new exports, which the project-access
+classification now names; that test passed afterwards. `pnpm test:e2e` has not been run.
 
 ## Follow-ups

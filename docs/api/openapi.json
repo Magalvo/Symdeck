@@ -4360,6 +4360,111 @@
         }
       }
     },
+    "/api/v1/project-imports": {
+      "post": {
+        "summary": "Import a complete project",
+        "description": "Creates a project from a previewed export with explicit identity mappings and grants.\n\nRequires the `projects:manage` permission.\n\nNot available to API tokens.",
+        "x-opanel-permission": "projects:manage",
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The imported project.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Project"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The export, preview fingerprint, mapping, grants or attachment storage is invalid.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid credentials were sent.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The actor lacks the permission or scope.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "- `project_key_taken`: Another project has that key.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The file exceeds the configured per-file limit.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The media type is unsupported or does not match the file.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "An unexpected error on the server. Nothing of it is in the response.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/projects/{projectId}/triage": {
       "get": {
         "summary": "Get a project's triage settings",
@@ -16040,6 +16145,10 @@
           "name": {
             "type": "string"
           },
+          "historical": {
+            "type": "boolean",
+            "const": true
+          },
           "kind": {
             "description": "`agent` for an AI agent account.",
             "$ref": "#/components/schemas/AccountKind"
@@ -17372,6 +17481,10 @@
             "type": "number",
             "const": 1
           },
+          "fingerprint": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
           "source": {
             "type": "object",
             "properties": {
@@ -17725,6 +17838,7 @@
         "required": [
           "format",
           "version",
+          "fingerprint",
           "source",
           "destinationKey",
           "links",
@@ -18937,6 +19051,47 @@
                 "type": "null"
               }
             ]
+          },
+          "externalReferences": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "blocks",
+                    "duplicates",
+                    "regression_of",
+                    "relates_to"
+                  ]
+                },
+                "direction": {
+                  "type": "string",
+                  "enum": [
+                    "outgoing",
+                    "incoming"
+                  ]
+                },
+                "otherTaskKey": {
+                  "type": "string"
+                },
+                "otherTaskTitle": {
+                  "type": "string"
+                },
+                "otherProjectKey": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "type",
+                "direction",
+                "otherTaskKey",
+                "otherTaskTitle",
+                "otherProjectKey"
+              ],
+              "additionalProperties": false
+            }
           },
           "links": {
             "type": "array",

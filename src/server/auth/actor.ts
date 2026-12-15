@@ -96,7 +96,7 @@ export function requireProjectAccess(actor: Actor, projectId: string): void {
 }
 
 /** Members delete only tasks they reported; Managers and Admins any (doc 0003 section 3). */
-export function canDeleteTask(actor: Actor, task: { reporterId: string }): boolean {
+export function canDeleteTask(actor: Actor, task: { reporterId: string | null }): boolean {
   if (can(actor, "tasks:delete_any")) return true;
   return can(actor, "tasks:delete_own") && task.reporterId === actor.accountId;
 }

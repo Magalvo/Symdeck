@@ -22,12 +22,15 @@ const ISO_MS = sql`'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'`;
 const ISO_US = sql`'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'`;
 
 const COMMENT_SELECT = sql`
-  select c.id, c.task_id, c.kind, c.author_account_id, a.name as author_name, a.kind as author_kind,
+  select c.id, c.task_id, c.kind, coalesce(a.id, ia.id) as author_account_id,
+    coalesce(a.name, ia.name) as author_name, coalesce(a.kind, ia.kind) as author_kind,
+    ia.id is not null as author_historical,
     c.body,
     to_char(c.created_at at time zone 'utc', ${ISO_MS}) as created_at,
     to_char(c.created_at at time zone 'utc', ${ISO_US}) as cursor_time
   from comments c
-  left join accounts a on a.id = c.author_account_id`;
+  left join accounts a on a.id = c.author_account_id
+  left join imported_project_identities ia on ia.id = c.imported_author_id`;
 
 interface CommentRow extends Record<string, unknown> {
   id: string;
@@ -36,6 +39,7 @@ interface CommentRow extends Record<string, unknown> {
   author_account_id: string | null;
   author_name: string | null;
   author_kind: AccountKind | null;
+  author_historical: boolean;
   body: string;
   created_at: string;
   cursor_time: string;
@@ -53,6 +57,7 @@ function toComment(row: CommentRow): Comment {
             id: row.author_account_id,
             name: row.author_name ?? "",
             kind: row.author_kind ?? "human",
+            ...(row.author_historical ? { historical: true as const } : {}),
           },
     body: row.body,
     createdAt: row.created_at,

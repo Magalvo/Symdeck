@@ -1,12 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { calls, installFetch, on } from "@/components/fake-api";
+import { calls, installFetch, on, problem } from "@/components/fake-api";
 import { InterfaceLanguageProvider } from "@/components/interface-language";
 import type { ProjectImportPreview } from "@/lib/schemas/project-import";
 
 import { PreviewImportDialog } from "./preview-import-dialog";
+
+const push = vi.fn();
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 
 const ACCOUNT = "0f8b6c1e-3a52-4d7b-9a51-0c1f1c2d3e4f";
 const TEAM = "1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d";
@@ -16,6 +19,7 @@ function preview(taken: boolean): ProjectImportPreview {
   return {
     format: "symdeck.project-export",
     version: 1,
+    fingerprint: "a".repeat(64),
     source: { key: "OPA", name: "Portable", visibility: "restricted" },
     destinationKey: { value: taken ? "OPA" : "NEW", taken },
     links: {
@@ -70,6 +74,19 @@ function preview(taken: boolean): ProjectImportPreview {
 
 beforeEach(() => {
   installFetch();
+  push.mockClear();
+  on("GET /api/v1/people?limit=100", () =>
+    Response.json({
+      items: [{ id: ACCOUNT, name: "Mina", active: true }],
+      nextCursor: null,
+    }),
+  );
+  on("GET /api/v1/teams?limit=100", () =>
+    Response.json({
+      items: [{ id: TEAM, name: "Readers", memberCount: 1, createdAt: "2026-12-15T00:00:00Z" }],
+      nextCursor: null,
+    }),
+  );
 });
 
 describe("PreviewImportDialog", () => {
@@ -131,6 +148,87 @@ describe("PreviewImportDialog", () => {
     expect(
       await within(dialog).findByText("This key is taken. Choose a different destination key."),
     ).toBeVisible();
+  });
+
+  it("confirms separate mapping and grants and opens the destination, but replacing the file clears the preview", async () => {
+    on("POST /api/v1/project-imports/preview?destinationKey=NEW", () =>
+      Response.json(preview(false)),
+    );
+    on("POST /api/v1/project-imports", () =>
+      Response.json(
+        {
+          id: TASK,
+          key: "NEW",
+          name: "Portable",
+          description: "",
+          archivedAt: null,
+          sprintsEnabled: false,
+          version: 1,
+          createdAt: "2026-12-15T00:00:00Z",
+          updatedAt: "2026-12-15T00:00:00Z",
+        },
+        { status: 201 },
+      ),
+    );
+    const user = userEvent.setup();
+    render(<PreviewImportDialog />);
+    await user.click(screen.getByRole("button", { name: "Preview import" }));
+    const file = screen.getByLabelText("Export file");
+    await user.upload(file, new File(["{}"], "first.json", { type: "application/json" }));
+    await user.type(screen.getByLabelText("Destination key"), "NEW");
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    expect(await screen.findByRole("button", { name: "Import project" })).toBeVisible();
+    await user.upload(
+      file,
+      new File(['{"changed":true}'], "changed.json", { type: "application/json" }),
+    );
+    expect(screen.queryByRole("button", { name: "Import project" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    await user.selectOptions(await screen.findByLabelText("Mina"), ACCOUNT);
+    await user.selectOptions(screen.getByLabelText("Team access"), TEAM);
+    await user.click(screen.getByRole("button", { name: "Import project" }));
+    const sent = calls("POST").find(([url]) => url === "/api/v1/project-imports")?.[1]?.body;
+    expect(sent).toBeInstanceOf(Blob);
+    if (!(sent instanceof Blob)) throw new Error("Missing confirmation upload");
+    expect(JSON.parse(await sent.text())).toEqual({
+      document: { changed: true },
+      confirmation: {
+        fingerprint: "a".repeat(64),
+        destinationKey: "NEW",
+        accounts: [{ sourceId: ACCOUNT, destinationId: ACCOUNT }],
+        teams: [{ sourceId: TEAM, destinationId: null }],
+        grants: { accountIds: [], teamIds: [TEAM] },
+      },
+    });
+    expect(push).toHaveBeenCalledWith("/projects/NEW");
+  });
+
+  it("shows a confirmation failure and keeps the chosen mapping", async () => {
+    on("POST /api/v1/project-imports/preview?destinationKey=NEW", () =>
+      Response.json(preview(false)),
+    );
+    on(
+      "POST /api/v1/project-imports",
+      problem(400, "invalid_request", [
+        { path: "confirmation.fingerprint", message: "Preview this export before confirming." },
+      ]),
+    );
+    const user = userEvent.setup();
+    render(<PreviewImportDialog />);
+    await user.click(screen.getByRole("button", { name: "Preview import" }));
+    await user.upload(
+      screen.getByLabelText("Export file"),
+      new File(["{}"], "first.json", { type: "application/json" }),
+    );
+    await user.type(screen.getByLabelText("Destination key"), "NEW");
+    await user.click(screen.getByRole("button", { name: "Preview" }));
+    await user.selectOptions(await screen.findByLabelText("Mina"), ACCOUNT);
+    await user.click(screen.getByRole("button", { name: "Import project" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not import the project.");
+    expect(screen.getByLabelText("Mina")).toHaveValue(ACCOUNT);
+    expect(push).not.toHaveBeenCalled();
   });
 
   it("writes the dialog in Portuguese", async () => {

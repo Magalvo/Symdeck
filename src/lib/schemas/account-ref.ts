@@ -10,6 +10,7 @@ export const accountRefSchema = z
   .strictObject({
     id: z.uuid(),
     name: z.string(),
+    historical: z.literal(true).optional(),
     kind: accountKindSchema.meta({ description: "`agent` for an AI agent account." }),
   })
   .meta({ id: "AccountRef" });

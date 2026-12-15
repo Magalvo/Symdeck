@@ -15,7 +15,7 @@ describe("auditActionSchema", () => {
   });
 
   it("includes the actions of WT-02 and of WS-026, WS-028, WS-029, WS-033, WS-075 and WS-087", () => {
-    expect(AUDIT_ACTIONS).toHaveLength(54);
+    expect(AUDIT_ACTIONS).toHaveLength(55);
     // A person's own hidden columns of a board (WS-227).
     expect(AUDIT_ACTIONS).toContain("account.hidden_columns_changed");
     // Direct project access grants and revocations (WS-206).
@@ -70,6 +70,7 @@ describe("auditActionSchema", () => {
       "project.archived",
       "project.unarchived",
       "project.exported",
+      "project.imported",
     ]);
     expect(AUDIT_ACTIONS).toContain("account.invitation_revoked");
     expect(AUDIT_ACTIONS.filter((action) => action.startsWith("team."))).toEqual([

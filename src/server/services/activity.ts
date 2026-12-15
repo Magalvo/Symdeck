@@ -41,6 +41,7 @@ interface EventRow extends Record<string, unknown> {
   actor_id: string | null;
   actor_name: string | null;
   actor_kind: AccountKind | null;
+  actor_historical: boolean;
   created_at: string;
 }
 
@@ -199,7 +200,12 @@ function toEvent(row: EventRow, names: Names): ActivityEvent {
     actor:
       row.actor_id === null
         ? null
-        : { id: row.actor_id, name: row.actor_name ?? "", kind: row.actor_kind ?? "human" },
+        : {
+            id: row.actor_id,
+            name: row.actor_name ?? "",
+            kind: row.actor_kind ?? "human",
+            ...(row.actor_historical ? { historical: true as const } : {}),
+          },
     createdAt: row.created_at,
   };
 }
@@ -208,10 +214,12 @@ async function readEvents(executor: Executor, ids: string[]): Promise<EventRow[]
   if (ids.length === 0) return [];
   return executor.execute<EventRow>(sql`
     select e.id::text as id, e.type, e.field, e.old_value, e.new_value,
-      a.id as actor_id, a.name as actor_name, a.kind as actor_kind,
+      coalesce(a.id, ia.id) as actor_id, coalesce(a.name, ia.name) as actor_name,
+      coalesce(a.kind, ia.kind) as actor_kind, ia.id is not null as actor_historical,
       to_char(e.created_at at time zone 'utc', ${ISO_MS}) as created_at
     from task_events e
     left join accounts a on a.id = e.actor_account_id
+    left join imported_project_identities ia on ia.id = e.imported_actor_id
     where e.id in (${sql.join(
       ids.map((id) => sql`${id}::bigint`),
       sql`, `,

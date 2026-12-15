@@ -5,8 +5,12 @@ import type { EndpointContract } from "@/lib/openapi/contract";
 import { accountKindSchema } from "./account-ref";
 import { DEFAULT_ATTACHMENT_PROJECT_BYTES } from "./attachments";
 import { TASK_LINK_TYPES } from "./bug-reports";
-import { PROJECT_EXPORT_FORMAT, PROJECT_EXPORT_VERSION } from "./project-export";
-import { projectKeySchema, projectVisibilitySchema } from "./projects";
+import {
+  PROJECT_EXPORT_FORMAT,
+  PROJECT_EXPORT_VERSION,
+  projectExportSchema,
+} from "./project-export";
+import { projectKeySchema, projectSchema, projectVisibilitySchema } from "./projects";
 
 /**
  * The most bytes a preview may read (WS-212). Each attachment is base64 on its own, and a
@@ -17,9 +21,16 @@ export function projectImportBodyLimit(projectBytes: number): number {
   return 5 * projectBytes;
 }
 
-/** One byte above the default bound, so the example proxy lets the app answer `413`. */
+/** One byte above the default preview bound, so the example proxy lets the app answer `413`. */
 export const DEFAULT_PROJECT_IMPORT_PROXY_BYTES =
   projectImportBodyLimit(DEFAULT_ATTACHMENT_PROJECT_BYTES) + 1;
+
+/** Confirmation carries the export plus at most 512 KiB of choices (WS-213). */
+export const PROJECT_IMPORT_CONFIRMATION_BYTES = 512 * 1024;
+
+/** One byte above the default confirmation bound. */
+export const DEFAULT_PROJECT_IMPORT_CONFIRM_PROXY_BYTES =
+  projectImportBodyLimit(DEFAULT_ATTACHMENT_PROJECT_BYTES) + PROJECT_IMPORT_CONFIRMATION_BYTES + 1;
 
 export const projectImportMediaType = z.enum(["application/json"]);
 
@@ -41,6 +52,7 @@ export const projectImportPreviewSchema = z
   .strictObject({
     format: z.literal(PROJECT_EXPORT_FORMAT),
     version: z.literal(PROJECT_EXPORT_VERSION),
+    fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
     source: z.strictObject({
       key: projectKeySchema,
       name: z.string(),
@@ -129,5 +141,46 @@ export const previewProjectImportContract = {
         "`errors` names the part.",
       problem: true,
     },
+  },
+} as const satisfies EndpointContract;
+
+const mappingSchema = z.strictObject({ sourceId: z.uuid(), destinationId: z.uuid().nullable() });
+export const projectImportConfirmationSchema = z.strictObject({
+  fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
+  destinationKey: projectKeySchema,
+  accounts: z.array(mappingSchema),
+  teams: z.array(mappingSchema),
+  grants: z.strictObject({ accountIds: z.array(z.uuid()), teamIds: z.array(z.uuid()) }),
+});
+export type ProjectImportConfirmation = z.infer<typeof projectImportConfirmationSchema>;
+
+export const projectImportPayloadSchema = z.strictObject({
+  document: projectExportSchema,
+  confirmation: projectImportConfirmationSchema,
+});
+
+export const confirmProjectImportContract = {
+  method: "post",
+  path: "/api/v1/project-imports",
+  summary: "Import a complete project",
+  description:
+    "Creates a project from a previewed export with explicit identity mappings and grants.",
+  access: MANAGE,
+  request: {
+    binary: {
+      mediaType: projectImportMediaType,
+      defaultMaxBytes:
+        projectImportBodyLimit(DEFAULT_ATTACHMENT_PROJECT_BYTES) +
+        PROJECT_IMPORT_CONFIRMATION_BYTES,
+    },
+  },
+  responses: {
+    201: { description: "The imported project.", schema: projectSchema },
+    400: {
+      description:
+        "The export, preview fingerprint, mapping, grants or attachment storage is invalid.",
+      problem: true,
+    },
+    409: { problems: ["project_key_taken"] },
   },
 } as const satisfies EndpointContract;

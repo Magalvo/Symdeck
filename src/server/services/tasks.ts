@@ -104,7 +104,8 @@ function taskSelect(extra: SQL = sql``, { description = false } = {}): SQL {
     sc.done as subtasks_done, sc.total as subtasks_total,
     tm.name as team_name,
     a.name as assignee_name, a.disabled_at is null as assignee_active,
-    r.id as reporter_id, r.name as reporter_name, r.kind as reporter_kind,
+    coalesce(r.id, ir.id) as reporter_id, coalesce(r.name, ir.name) as reporter_name,
+    coalesce(r.kind, ir.kind) as reporter_kind, t.reporter_account_id, ir.id is not null as reporter_historical,
     t.severity, t.fingerprint, t.occurrences,
     to_char(t.last_reported_at at time zone 'utc', ${ISO_MS}) as last_reported_at,
     t.priority, to_char(t.due_date, 'YYYY-MM-DD') as due_date,
@@ -122,7 +123,8 @@ function taskSelect(extra: SQL = sql``, { description = false } = {}): SQL {
   from tasks t
   join projects p on p.id = t.project_id
   left join columns c on c.id = t.column_id
-  join accounts r on r.id = t.reporter_account_id
+  left join accounts r on r.id = t.reporter_account_id
+  left join imported_project_identities ir on ir.id = t.imported_reporter_id
   left join teams tm on tm.id = t.assignee_team_id
   left join accounts a on a.id = t.assignee_account_id
   left join epics e on e.id = t.epic_id
@@ -171,6 +173,8 @@ interface SummaryRow extends Record<string, unknown> {
   reporter_id: string;
   reporter_name: string;
   reporter_kind: AccountKind;
+  reporter_account_id: string | null;
+  reporter_historical: boolean;
   severity: Severity | null;
   fingerprint: string | null;
   occurrences: number;
@@ -227,7 +231,12 @@ function toSummary(row: SummaryRow): TaskSummary {
       row.sprint_id === null
         ? null
         : { id: row.sprint_id, name: row.sprint_name ?? "", state: row.sprint_state ?? "planned" },
-    reporter: { id: row.reporter_id, name: row.reporter_name, kind: row.reporter_kind },
+    reporter: {
+      id: row.reporter_id,
+      name: row.reporter_name,
+      kind: row.reporter_kind,
+      ...(row.reporter_historical ? { historical: true as const } : {}),
+    },
     severity: row.severity,
     fingerprint: row.fingerprint,
     occurrences: row.occurrences,
@@ -263,6 +272,7 @@ function toTask(row: TaskRow, links: TaskLink[], subtaskList: TaskSummary[]): Ta
     links,
     subtaskList,
     workItemReservation: null,
+    externalReferences: [],
   };
 }
 
@@ -307,11 +317,20 @@ async function loadLinks(executor: Executor, actor: Actor, taskId: string): Prom
   }));
 }
 
+async function loadExternalReferences(executor: Executor, taskId: string) {
+  return executor.execute<NonNullable<Task["externalReferences"]>[number]>(sql`
+    select type, direction, other_task_key as "otherTaskKey",
+      other_task_title as "otherTaskTitle", other_project_key as "otherProjectKey"
+    from imported_task_references where task_id = ${taskId}
+    order by created_at, id`);
+}
+
 /** A task's full answer: its row, the links the actor may see, and its sub-tasks. */
 async function withLinks(executor: Executor, actor: Actor, row: TaskRow): Promise<Task> {
   return {
     ...toTask(row, await loadLinks(executor, actor, row.id), await loadSubtasks(executor, row.id)),
     workItemReservation: await findWorkItemHolder(executor, row.id),
+    externalReferences: await loadExternalReferences(executor, row.id),
   };
 }
 
@@ -1336,7 +1355,7 @@ export async function deleteTask(actor: Actor, ref: string, db: Database = getDb
     await lockWritableProject(tx, actor, found.project_id, { missing: taskNotFound() });
     const task = await findTask(tx, found.id, { lock: sql`for update of t` });
     if (!task) throw taskNotFound();
-    if (!canDeleteTask(actor, { reporterId: task.reporter_id })) throw forbidden();
+    if (!canDeleteTask(actor, { reporterId: task.reporter_account_id })) throw forbidden();
     // A parent goes only once its sub-tasks are deleted or detached (WT-09 decision 5).
     const subtasks = await liveSubtasks(tx, task.id);
     if (subtasks > 0) throw hasSubtasks(subtasks);

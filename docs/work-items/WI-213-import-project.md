@@ -1,9 +1,9 @@
 # WI-213 — Import a complete project
 
-- Status: Approved (with WT-24)
+- Status: In progress
 - Work-track: [WT-24](../work-tracks/WT-24-project-portability.md)
 - Depends on: [WI-212](../work-items/WI-212-preview-project-import.md)
-- Work-spec: WS-213 (during implementation)
+- Work-spec: [WS-213](../work-specs/WS-213-import-project.md)
 
 ## What to build
 

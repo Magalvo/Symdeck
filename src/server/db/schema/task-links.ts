@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, index, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { accounts } from "./accounts";
+import { importedProjectIdentities } from "./imported-project-identities";
 import { tasks } from "./tasks";
 
 // Links between tasks (canonical doc 0003 section 7). WT-06 created the table with the one
@@ -17,6 +18,9 @@ export const taskLinks = pgTable(
       .notNull()
       .references(() => tasks.id, { onDelete: "restrict" }),
     type: text("type").notNull(),
+    importedCreatorId: uuid("imported_creator_id").references(() => importedProjectIdentities.id, {
+      onDelete: "restrict",
+    }),
     createdBy: uuid("created_by").references(() => accounts.id, { onDelete: "restrict" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },

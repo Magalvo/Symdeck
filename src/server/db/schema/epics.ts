@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, date, index, integer, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { accounts } from "./accounts";
+import { importedProjectIdentities } from "./imported-project-identities";
 import { projects } from "./projects";
 
 // Epics group a project's tasks (canonical doc 0003 section 4, WT-03 decision 18). They are
@@ -19,6 +20,9 @@ export const epics = pgTable(
     startDate: date("start_date", { mode: "string" }),
     targetDate: date("target_date", { mode: "string" }),
     version: integer("version").notNull().default(1),
+    importedCreatorId: uuid("imported_creator_id").references(() => importedProjectIdentities.id, {
+      onDelete: "restrict",
+    }),
     createdBy: uuid("created_by").references(() => accounts.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
