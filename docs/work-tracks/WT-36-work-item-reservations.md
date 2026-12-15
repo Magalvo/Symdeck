@@ -61,9 +61,12 @@ choose another item. A shared remote branch lets a later session resume publishe
    state before acting.
 5. **Pull requests.** Selection checks the Git remote for an existing open PR on the WI
    branch, including when its link has yet to reach Symdeck. If the check is unavailable,
-   automatic selection skips that WI. A WI with an open PR requires an explicit takeover
-   and a confirmed reservation. The successor reuses the branch and PR. The merge to
-   main determines completion.
+   automatic selection skips that WI. A WI with an open PR requires an explicit takeover.
+   The same acquisition rules apply: another session receives a conflict while the current
+   reservation is active. The holder keeps its reservation and may renew or release it.
+   After release or expiry, the successor acquires a new reservation and reuses the branch
+   and PR. The previous acquisition cannot renew or release the successor's reservation.
+   The merge to main determines completion.
 6. **Workflow.** WI-249 adds the requirement to the implementation instructions and
    updates the project constitution after explicit owner approval for that edit. Agents
    access the same Symdeck API and Git remote from their own environments.
