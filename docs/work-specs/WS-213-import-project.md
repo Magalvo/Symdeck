@@ -1,6 +1,6 @@
 # WS-213 — Import a complete project
 
-- Status: Approved (by the owner within WT-24 on 2026-12-15)
+- Status: Done
 - Work-item: [WI-213](../work-items/WI-213-import-project.md)
 - Work-track: [WT-24](../work-tracks/WT-24-project-portability.md)
 - Canonical docs: [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0006](../canonical/0006-operations.md)
@@ -113,9 +113,8 @@ original authors of imported activity.
 
 ## Risks and open questions
 
-The approved work-track defines the required outcomes. It leaves the confirmation
-request, historical identity model and persistence and display of external references open.
-Approval of this work-spec decides those additions before application code is written.
+The owner approved the confirmation request, historical identity model and storage and
+display of external references before application code was written.
 
 ## Deviations
 
@@ -127,7 +126,24 @@ project, historical identities, external references, the chosen grants and
 leaves no project. The example proxy cap for that path is one byte above the confirmation
 bound.
 
-`pnpm check` passed. `pnpm test` passed except the new exports, which the project-access
-classification now names; that test passed afterwards. `pnpm test:e2e` has not been run.
+- **Red:** The first integration test failed at the missing confirmation route. The
+  task data test then failed because the new project contained no tasks. The task detail
+  test failed because external references were absent from the UI.
+- **Review:** Invalid relational data now returns a validation problem, and concurrent
+  imports lock shared teams in a consistent order. The importer validates filenames
+  with the common attachment schema and preserves the parent chain of trashed tasks.
+  Activity resolves imported identity names within the project, and re-export writes
+  matching external references once when a live link has since been added.
+- **Browser:** The full Playwright run passed all 199 tests, including a new journey
+  that confirms a restricted project import and reads the external reference and
+  historical author on the resulting task.
+- **Local quality gate:** `pnpm test` passed all 4,717 tests in 330 files. The first run
+  timed out in the docs index while other checks were running. It passed in isolation and
+  in the full rerun. `pnpm check` passed typecheck, lint and formatting. `pnpm db:check`
+  confirmed the migration snapshots.
+- **GitHub CI:** The [Quality gate](https://github.com/Magalvo/Symdeck/actions/runs/49587457479/job/152701387555)
+  and the upgrade rehearsal passed on `8e349ac3`.
+- **Retrospective:** The browser journey and task detail test now cover the gap between
+  returning provenance in the API and showing it to the person reading the task.
 
 ## Follow-ups
