@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   boolean,
   check,
   index,
@@ -12,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { accounts } from "./accounts";
+import { importedProjectIdentities } from "./imported-project-identities";
 import { teams } from "./teams";
 
 // A project and its board (canonical doc 0003, WT-03 decisions 2 to 4 and 7). Projects are
@@ -30,6 +32,10 @@ export const projects = pgTable(
     nextTaskNumber: integer("next_task_number").notNull().default(1),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
     version: integer("version").notNull().default(1),
+    importedCreatorId: uuid("imported_creator_id").references(
+      (): AnyPgColumn => importedProjectIdentities.id,
+      { onDelete: "restrict" },
+    ),
     createdBy: uuid("created_by").references(() => accounts.id, { onDelete: "set null" }),
     // Where a bug goes when no rule names a team for its layer (WT-06 decision 2). A team
     // named here cannot be deleted (`team_in_use`).

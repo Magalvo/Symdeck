@@ -36,6 +36,7 @@ export const AUDIT_ACTIONS = [
   "project.archived",
   "project.unarchived",
   "project.exported",
+  "project.imported",
   "column.created",
   "column.updated",
   "column.moved",

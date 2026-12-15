@@ -10,6 +10,8 @@ export { comments } from "./comments";
 export { credentials } from "./credentials";
 export { epics } from "./epics";
 export { hiddenBoardColumns } from "./hidden-board-columns";
+export { importedProjectIdentities } from "./imported-project-identities";
+export { importedTaskReferences } from "./imported-task-references";
 export { labels, taskLabels } from "./labels";
 export { projectDirectGrants, projects, projectTeamGrants } from "./projects";
 export { rateLimits } from "./rate-limits";

@@ -72,7 +72,10 @@ import {
   recoverProjectAccessContract,
 } from "@/lib/schemas/project-access-recovery";
 import { exportProjectContract } from "@/lib/schemas/project-export";
-import { previewProjectImportContract } from "@/lib/schemas/project-import";
+import {
+  confirmProjectImportContract,
+  previewProjectImportContract,
+} from "@/lib/schemas/project-import";
 import {
   archiveProjectContract,
   createProjectContract,
@@ -162,6 +165,7 @@ export const contracts: readonly EndpointContract[] = [
   unarchiveProjectContract,
   exportProjectContract,
   previewProjectImportContract,
+  confirmProjectImportContract,
   getTriageContract,
   updateTriageContract,
   submitBugReportContract,

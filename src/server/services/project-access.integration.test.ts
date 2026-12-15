@@ -253,8 +253,14 @@ const NOT_PROJECT_SCOPED: Record<string, string> = {
   "profile.updateSelf": "the caller's own account",
   "profile.changeOwnPassword": "the caller's own account",
   "projects.createProject": "no project yet; needs projects:manage, which no agent holds",
+  "project-import.confirmProjectImport":
+    "no project yet; a human with projects:manage creates one from a previewed file (WS-213)",
   "project-import.previewProjectImport":
     "no project yet; a human with projects:manage inspects a file (WS-212)",
+  "project-import-data.importProjectData":
+    "internal: called by confirmProjectImport, which has checked",
+  "project-import-data.resolveImportChoices":
+    "internal: called by confirmProjectImport, which has checked",
   "rate-limit.consumeRateLimit": "infrastructure",
   "rate-limit.purgeExpiredRateLimits": "infrastructure",
   "rate-limit.signInKeys": "infrastructure",
@@ -269,6 +275,8 @@ const NOT_PROJECT_SCOPED: Record<string, string> = {
   "projects.getProjectAccess": "human Managers and Admins only, with project reachability",
   "projects.listRecoverableProjects": "human Admins only: minimal recovery metadata",
   "projects.recoverProjectAccess": "human Admins only: grant to an eligible Manager",
+  "projects.grantProjectAccess":
+    "internal: called by an authorized grant or import, which has checked",
   "projects.grantDirectProjectAccess": "human Managers and Admins only, with project reachability",
   "projects.revokeDirectProjectAccess": "human Managers and Admins only, with project reachability",
   "projects.listProjectTeamGrants": "human Managers and Admins only, with project reachability",

@@ -43,9 +43,10 @@ Agreed with the owner in WS-005: this doc is written at the start of WT-02.
 - JSON operations accept `application/json` and reject bodies larger than 512 KiB (WS-044).
   Attachment uploads accept the media types in their contract and have a configurable
   limit (WS-209). The project-import preview accepts the export file as `application/json`
-  bytes with its own bound, because the file carries attachment bytes (WS-212). For all
-  three, an unsupported media type returns `415`, and the server counts bytes as they
-  arrive to enforce the `413` limit.
+  bytes with its own bound, because the file carries attachment bytes (WS-212).
+  Confirmation, `POST /api/v1/project-imports`, accepts that file again plus a confirmation
+  object of at most 512 KiB (WS-213). For all of these, an unsupported media type returns
+  `415`, and the server counts bytes as they arrive to enforce the `413` limit.
 - Field names are `camelCase`. Enum values are lower `snake_case` strings (`in_progress`).
 - A successful response for one resource is the resource object itself, not wrapped in an
   envelope. This matches the bug report responses already defined in doc 0001.

@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { accounts } from "./accounts";
+import { importedProjectIdentities } from "./imported-project-identities";
 import { projects } from "./projects";
 
 // Sprints of a project (canonical doc 0003 section 6, WT-10 decision 3, WS-140). One active
@@ -39,6 +40,9 @@ export const sprints = pgTable(
     completedTasks: integer("completed_tasks"),
     unestimated: integer("unestimated"),
     version: integer("version").notNull().default(1),
+    importedCreatorId: uuid("imported_creator_id").references(() => importedProjectIdentities.id, {
+      onDelete: "restrict",
+    }),
     createdBy: uuid("created_by").references(() => accounts.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),

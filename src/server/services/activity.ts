@@ -41,6 +41,7 @@ interface EventRow extends Record<string, unknown> {
   actor_id: string | null;
   actor_name: string | null;
   actor_kind: AccountKind | null;
+  actor_historical: boolean;
   created_at: string;
 }
 
@@ -113,7 +114,12 @@ function inList(ids: Set<string>): SQL {
   );
 }
 
-async function readNames(executor: Executor, actor: Actor, rows: EventRow[]): Promise<Names> {
+async function readNames(
+  executor: Executor,
+  actor: Actor,
+  projectId: string,
+  rows: EventRow[],
+): Promise<Names> {
   const ids = idsIn(rows);
   const names: Names = {
     accounts: new Map(),
@@ -129,6 +135,10 @@ async function readNames(executor: Executor, actor: Actor, rows: EventRow[]): Pr
       sql`select id, name, kind from accounts where id in (${inList(ids.accounts)})`,
     );
     for (const row of found) names.accounts.set(row.id, row);
+    const historical = await executor.execute<Pick<AccountRef, "id" | "name" | "kind">>(sql`
+      select id, name, kind from imported_project_identities
+      where project_id = ${projectId} and id in (${inList(ids.accounts)})`);
+    for (const row of historical) names.accounts.set(row.id, { ...row, historical: true });
   }
   const named: [keyof Omit<Names, "accounts" | "hiddenTasks">, SQL][] = [
     ["teams", sql`select id, name from teams`],
@@ -199,7 +209,12 @@ function toEvent(row: EventRow, names: Names): ActivityEvent {
     actor:
       row.actor_id === null
         ? null
-        : { id: row.actor_id, name: row.actor_name ?? "", kind: row.actor_kind ?? "human" },
+        : {
+            id: row.actor_id,
+            name: row.actor_name ?? "",
+            kind: row.actor_kind ?? "human",
+            ...(row.actor_historical ? { historical: true as const } : {}),
+          },
     createdAt: row.created_at,
   };
 }
@@ -208,10 +223,12 @@ async function readEvents(executor: Executor, ids: string[]): Promise<EventRow[]
   if (ids.length === 0) return [];
   return executor.execute<EventRow>(sql`
     select e.id::text as id, e.type, e.field, e.old_value, e.new_value,
-      a.id as actor_id, a.name as actor_name, a.kind as actor_kind,
+      coalesce(a.id, ia.id) as actor_id, coalesce(a.name, ia.name) as actor_name,
+      coalesce(a.kind, ia.kind) as actor_kind, ia.id is not null as actor_historical,
       to_char(e.created_at at time zone 'utc', ${ISO_MS}) as created_at
     from task_events e
     left join accounts a on a.id = e.actor_account_id
+    left join imported_project_identities ia on ia.id = e.imported_actor_id
     where e.id in (${sql.join(
       ids.map((id) => sql`${id}::bigint`),
       sql`, `,
@@ -267,7 +284,7 @@ export async function listActivity(
     db,
     page.filter((key) => key.kind === "event").map((key) => key.id),
   );
-  const names = await readNames(db, actor, eventRows);
+  const names = await readNames(db, actor, task.projectId, eventRows);
   const events = new Map(eventRows.map((row) => [row.id, toEvent(row, names)]));
 
   const items = page.map((key): ActivityItem => {

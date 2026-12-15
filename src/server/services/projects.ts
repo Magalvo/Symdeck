@@ -340,7 +340,7 @@ export async function createProject(
   });
 }
 
-async function grantProjectAccess(
+export async function grantProjectAccess(
   tx: Pick<Database, "execute" | "insert">,
   actor: Actor,
   projectId: string,
@@ -536,7 +536,7 @@ export async function grantProjectTeamAccess(
   actor: Actor,
   ref: string,
   teamId: string,
-  db: Database = getDb(),
+  db: Pick<Database, "transaction"> = getDb(),
 ): Promise<TeamRef> {
   return db.transaction(async (tx) => {
     const team = await lockTeamForProjectGrant(tx, actor, teamId);

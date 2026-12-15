@@ -253,7 +253,14 @@ Explicit file removal releases project quota and records the actor in task histo
 Trashing a ticket retains its remaining files and their quota. Restoring the ticket
 makes the retained files readable again to authorized people.
 Project export and import include those files from the first version under
-[WT-24](../work-tracks/WT-24-project-portability.md).
+[WT-24](../work-tracks/WT-24-project-portability.md). An import creates a new project.
+People and teams already at the destination are mapped only onto live assignments and
+routing. A historical action keeps a project-scoped identity: the source name and kind,
+with no login and no access, even when a destination account has the same email. A link
+whose other end was outside the export stays an external reference, the original key and
+title, and is never resolved by looking up a destination key. The import is one
+transaction. The audit log records the person who imported it and the destination project,
+not the export itself.
 
 ### Work-item reservations
 

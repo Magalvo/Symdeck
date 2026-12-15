@@ -17,6 +17,8 @@ import {
   columns,
   comments,
   epics,
+  importedProjectIdentities,
+  importedTaskReferences,
   labels,
   projectDirectGrants,
   projects,
@@ -140,6 +142,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
         taskId: comments.taskId,
         kind: comments.kind,
         authorAccountId: comments.authorAccountId,
+        importedAuthorId: comments.importedAuthorId,
         body: comments.body,
         createdAt: comments.createdAt,
       })
@@ -152,6 +155,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
         id: taskEvents.id,
         taskId: taskEvents.taskId,
         actorAccountId: taskEvents.actorAccountId,
+        importedActorId: taskEvents.importedActorId,
         type: taskEvents.type,
         field: taskEvents.field,
         oldValue: taskEvents.oldValue,
@@ -209,6 +213,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       fromTaskId: taskLinks.fromTaskId,
       toTaskId: taskLinks.toTaskId,
       createdBy: taskLinks.createdBy,
+      importedCreatorId: taskLinks.importedCreatorId,
       createdAt: taskLinks.createdAt,
       fromProjectId: fromTask.projectId,
       toProjectId: toTask.projectId,
@@ -228,7 +233,18 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
     .orderBy(asc(taskLinks.createdAt), asc(taskLinks.fromTaskId), asc(taskLinks.toTaskId));
 
   const internal = [];
-  const external = [];
+  const storedReferences = await tx
+    .select()
+    .from(importedTaskReferences)
+    .where(eq(importedTaskReferences.projectId, projectId))
+    .orderBy(asc(importedTaskReferences.createdAt), asc(importedTaskReferences.id));
+  const external = storedReferences.map(
+    ({ id: _id, projectId: _projectId, importedCreatorId, createdAt, ...row }) => ({
+      ...row,
+      createdByAccountId: importedCreatorId,
+      createdAt: iso(createdAt),
+    }),
+  );
   for (const link of linkRows) {
     const createdAt = iso(link.createdAt);
     if (link.fromProjectId === projectId && link.toProjectId === projectId) {
@@ -236,7 +252,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
         fromTaskId: link.fromTaskId,
         toTaskId: link.toTaskId,
         type: link.type,
-        createdByAccountId: link.createdBy,
+        createdByAccountId: link.createdBy ?? link.importedCreatorId,
         createdAt,
       });
       continue;
@@ -251,7 +267,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       otherTaskTitle: fromHere ? link.toTitle : link.fromTitle,
       otherProjectId: fromHere ? link.toProjectId : link.fromProjectId,
       otherProjectKey: fromHere ? link.toProjectKey : link.fromProjectKey,
-      createdByAccountId: link.createdBy,
+      createdByAccountId: link.createdBy ?? link.importedCreatorId,
       createdAt,
     });
   }
@@ -264,7 +280,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
   for (const row of epicRows) if (row.createdBy) accountIds.add(row.createdBy);
   for (const row of sprintRows) if (row.createdBy) accountIds.add(row.createdBy);
   for (const row of taskRows) {
-    accountIds.add(row.reporterAccountId);
+    if (row.reporterAccountId) accountIds.add(row.reporterAccountId);
     if (row.assigneeAccountId) accountIds.add(row.assigneeAccountId);
     if (row.deletedBy) accountIds.add(row.deletedBy);
     if (row.assigneeTeamId) teamIds.add(row.assigneeTeamId);
@@ -275,9 +291,10 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
     if (row.field === "assigneeAccountId") addNamedId(accountIds, row.oldValue, row.newValue);
     if (row.field === "assigneeTeamId") addNamedId(teamIds, row.oldValue, row.newValue);
   }
-  for (const row of attachmentRows) accountIds.add(row.uploaderAccountId);
+  for (const row of attachmentRows)
+    if (row.uploaderAccountId) accountIds.add(row.uploaderAccountId);
   for (const row of linkRows) if (row.createdBy) accountIds.add(row.createdBy);
-  for (const row of reportRows) accountIds.add(row.agentAccountId);
+  for (const row of reportRows) if (row.agentAccountId) accountIds.add(row.agentAccountId);
   for (const row of ruleRows) teamIds.add(row.teamId);
 
   const accountRows =
@@ -302,6 +319,16 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
           .where(inArray(teams.id, [...teamIds]))
           .orderBy(asc(teams.id));
 
+  const historical = await tx
+    .select({
+      id: importedProjectIdentities.id,
+      name: importedProjectIdentities.name,
+      kind: importedProjectIdentities.kind,
+    })
+    .from(importedProjectIdentities)
+    .where(eq(importedProjectIdentities.projectId, projectId))
+    .orderBy(asc(importedProjectIdentities.id));
+
   return {
     format: PROJECT_EXPORT_FORMAT,
     version: PROJECT_EXPORT_VERSION,
@@ -316,7 +343,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       nextTaskNumber: project.nextTaskNumber,
       triageTeamId: project.triageTeamId,
       version: project.version,
-      createdByAccountId: project.createdBy,
+      createdByAccountId: project.createdBy ?? project.importedCreatorId,
       createdAt: iso(project.createdAt),
       updatedAt: iso(project.updatedAt),
     },
@@ -337,7 +364,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       startDate: row.startDate,
       targetDate: row.targetDate,
       version: row.version,
-      createdByAccountId: row.createdBy,
+      createdByAccountId: row.createdBy ?? row.importedCreatorId,
       createdAt: iso(row.createdAt),
       updatedAt: iso(row.updatedAt),
     })),
@@ -365,7 +392,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       completedTasks: row.completedTasks,
       unestimated: row.unestimated,
       version: row.version,
-      createdByAccountId: row.createdBy,
+      createdByAccountId: row.createdBy ?? row.importedCreatorId,
       createdAt: iso(row.createdAt),
       updatedAt: iso(row.updatedAt),
     })),
@@ -390,10 +417,10 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       priority: row.priority,
       dueDate: row.dueDate,
       storyPoints: numberOrNull(row.storyPoints),
-      reporterAccountId: row.reporterAccountId,
+      reporterAccountId: row.reporterAccountId ?? row.importedReporterId,
       version: row.version,
       deletedAt: isoOrNull(row.deletedAt),
-      deletedByAccountId: row.deletedBy,
+      deletedByAccountId: row.deletedBy ?? row.importedDeleterId,
       createdAt: iso(row.createdAt),
       updatedAt: iso(row.updatedAt),
     })),
@@ -401,21 +428,31 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       id: row.id,
       taskId: row.taskId,
       kind: row.kind,
-      authorAccountId: row.authorAccountId,
+      authorAccountId: row.authorAccountId ?? row.importedAuthorId,
       body: row.body,
       createdAt: iso(row.createdAt),
     })),
     events: eventRows.map((row) => ({
       id: row.id,
       taskId: row.taskId,
-      actorAccountId: row.actorAccountId,
+      actorAccountId: row.actorAccountId ?? row.importedActorId,
       type: row.type,
       field: row.field,
       oldValue: row.oldValue,
       newValue: row.newValue,
       createdAt: iso(row.createdAt),
     })),
-    links: { internal, external },
+    links: {
+      internal,
+      external: [
+        ...new Map(
+          external.map((link) => [
+            `${link.taskId}:${link.type}:${link.direction}:${link.otherProjectId}:${link.otherTaskId}`,
+            link,
+          ]),
+        ).values(),
+      ],
+    },
     attachments: attachmentRows.map((row) => ({
       id: row.id,
       taskId: row.taskId,
@@ -423,13 +460,13 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       mediaType: row.mediaType,
       sizeBytes: row.sizeBytes,
       createdAt: iso(row.createdAt),
-      uploaderAccountId: row.uploaderAccountId,
+      uploaderAccountId: row.uploaderAccountId ?? row.importedUploaderId,
       bytesBase64: Buffer.from(row.bytes).toString("base64"),
     })),
     routingRules: ruleRows.map((row) => ({ originLayer: row.originLayer, teamId: row.teamId })),
     bugReports: reportRows.map((row) => ({
       id: row.id,
-      agentAccountId: row.agentAccountId,
+      agentAccountId: row.agentAccountId ?? row.importedAgentId,
       taskId: row.taskId,
       outcome: row.outcome,
       originLayer: row.originLayer,
@@ -444,12 +481,7 @@ async function buildExport(tx: Tx, project: typeof projects.$inferSelect) {
       directAccountIds: directRows.map((row) => row.accountId),
       teamIds: teamGrantRows.map((row) => row.teamId),
     },
-    accounts: accountRows.map((row) => ({
-      id: row.id,
-      name: row.name,
-      email: row.email,
-      kind: row.kind,
-    })),
+    accounts: [...accountRows, ...historical.map((identity) => ({ ...identity, email: null }))],
     teams: teamRows,
   };
 }

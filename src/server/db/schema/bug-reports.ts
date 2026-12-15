@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { accounts } from "./accounts";
+import { importedProjectIdentities } from "./imported-project-identities";
 import { projects } from "./projects";
 import { tasks } from "./tasks";
 
@@ -26,7 +27,10 @@ export const bugReports = pgTable(
     projectId: uuid("project_id")
       .notNull()
       .references(() => projects.id, { onDelete: "restrict" }),
-    agentAccountId: uuid("agent_account_id").notNull(),
+    importedAgentId: uuid("imported_agent_id").references(() => importedProjectIdentities.id, {
+      onDelete: "restrict",
+    }),
+    agentAccountId: uuid("agent_account_id"),
     accountKind: text("account_kind").notNull().default("agent"),
     taskId: uuid("task_id")
       .notNull()
@@ -47,6 +51,15 @@ export const bugReports = pgTable(
       columns: [table.agentAccountId, table.accountKind],
       foreignColumns: [accounts.id, accounts.kind],
     }).onDelete("restrict"),
+    foreignKey({
+      name: "bug_reports_imported_agent_fk",
+      columns: [table.importedAgentId, table.accountKind],
+      foreignColumns: [importedProjectIdentities.id, importedProjectIdentities.kind],
+    }).onDelete("restrict"),
+    check(
+      "bug_reports_reporter_present",
+      sql`num_nonnulls(${table.agentAccountId}, ${table.importedAgentId}) = 1`,
+    ),
     check("bug_reports_account_kind_check", sql`${table.accountKind} = 'agent'`),
     check("bug_reports_outcome_check", sql`${table.outcome} in ('created', 'deduplicated')`),
     check(

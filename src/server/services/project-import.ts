@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { eq, sql } from "drizzle-orm";
 import type { z } from "zod";
 
@@ -5,13 +7,24 @@ import type { FieldError } from "@/lib/schemas/problem";
 import type { ProjectExport } from "@/lib/schemas/project-export";
 import { projectExportSchema } from "@/lib/schemas/project-export";
 import type { ProjectImportPreview } from "@/lib/schemas/project-import";
-import { projectImportPreviewSchema } from "@/lib/schemas/project-import";
+import {
+  PROJECT_IMPORT_CONFIRMATION_BYTES,
+  projectImportBodyLimit,
+  projectImportPayloadSchema,
+  projectImportPreviewSchema,
+} from "@/lib/schemas/project-import";
+import { type Project, projectSchema } from "@/lib/schemas/projects";
 import type { Actor } from "@/server/auth/actor";
 import { requirePermission } from "@/server/auth/actor";
 import { type Database, getDb } from "@/server/db/client";
+import { FOREIGN_KEY_VIOLATION, hasPostgresCode, UNIQUE_VIOLATION } from "@/server/db/errors";
 import { projects } from "@/server/db/schema";
 import { getEnv } from "@/server/env";
-import { forbidden, invalidRequest } from "@/server/http/errors";
+import { forbidden, invalidRequest, payloadTooLarge, projectKeyTaken } from "@/server/http/errors";
+
+import { recordAudit } from "./audit";
+import { importProjectData, resolveImportChoices } from "./project-import-data";
+import { grantProjectAccess, grantProjectTeamAccess } from "./projects";
 
 type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
@@ -100,13 +113,7 @@ export async function previewProjectImport(
   if (actor.kind !== "human") throw forbidden();
   requirePermission(actor, "projects:manage");
 
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
-  } catch {
-    throw invalidRequest(undefined, "The export file is not valid JSON.");
-  }
-  const documentResult = projectExportSchema.safeParse(parsed);
+  const documentResult = projectExportSchema.safeParse(parseJson(bytes));
   if (!documentResult.success) throw invalidRequest(fieldErrors(documentResult.error));
   const document = documentResult.data;
   const storedBytes = attachmentBytes(document);
@@ -177,6 +184,7 @@ export async function previewProjectImport(
     return projectImportPreviewSchema.parse({
       format: document.format,
       version: document.version,
+      fingerprint: fingerprint(document),
       source: {
         key: document.project.key,
         name: document.project.name,
@@ -216,4 +224,129 @@ export async function previewProjectImport(
       },
     });
   });
+}
+
+function parseJson(bytes: Uint8Array): unknown {
+  try {
+    return JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+  } catch {
+    throw invalidRequest(undefined, "The export file is not valid JSON.");
+  }
+}
+
+function fingerprint(document: ProjectExport): string {
+  return createHash("sha256").update(JSON.stringify(document)).digest("hex");
+}
+
+export async function confirmProjectImport(
+  actor: Actor,
+  bytes: Uint8Array,
+  db: Database = getDb(),
+): Promise<Project> {
+  if (actor.kind !== "human") throw forbidden();
+  requirePermission(actor, "projects:manage");
+
+  const parsed = projectImportPayloadSchema.safeParse(parseJson(bytes));
+  if (!parsed.success) throw invalidRequest(fieldErrors(parsed.error));
+  const { document, confirmation } = parsed.data;
+  if (
+    Buffer.byteLength(JSON.stringify(confirmation)) > PROJECT_IMPORT_CONFIRMATION_BYTES ||
+    Buffer.byteLength(JSON.stringify(document)) >
+      projectImportBodyLimit(getEnv().ATTACHMENT_MAX_PROJECT_BYTES)
+  ) {
+    throw payloadTooLarge();
+  }
+  if (fingerprint(document) !== confirmation.fingerprint) {
+    throw invalidRequest([
+      { path: "confirmation.fingerprint", message: "Preview this export before confirming." },
+    ]);
+  }
+  attachmentBytes(document);
+
+  return db
+    .transaction(async (tx) => {
+      const choices = await resolveImportChoices(tx, document, confirmation);
+      const source = document.project;
+      const [project] = await tx
+        .insert(projects)
+        .values({
+          key: confirmation.destinationKey,
+          name: source.name,
+          description: source.description,
+          visibility: source.visibility,
+          sprintsEnabled: source.sprintsEnabled,
+          archivedAt: source.archivedAt === null ? null : new Date(source.archivedAt),
+          nextTaskNumber: source.nextTaskNumber,
+          version: source.version,
+          createdAt: new Date(source.createdAt),
+          updatedAt: new Date(source.updatedAt),
+          triageTeamId: choices.team(source.triageTeamId),
+        })
+        .onConflictDoNothing({ target: projects.key })
+        .returning();
+      if (!project) throw projectKeyTaken();
+
+      await importProjectData(tx, project.id, project.key, document, choices);
+
+      if (source.visibility === "restricted") {
+        const accountIds = [...new Set([actor.accountId, ...confirmation.grants.accountIds])];
+        await grantProjectAccess(
+          tx,
+          actor,
+          project.id,
+          accountIds,
+          "confirmation.grants.accountIds",
+        );
+        for (const teamId of [...new Set(confirmation.grants.teamIds)].sort()) {
+          await grantProjectTeamAccess(actor, project.id, teamId, tx);
+        }
+      }
+
+      await recordAudit(tx, {
+        actor,
+        action: "project.imported",
+        entity: "project",
+        entityId: project.id,
+        data: { key: project.key, sourceKey: source.key },
+      });
+      const {
+        id,
+        key,
+        name,
+        description,
+        sprintsEnabled,
+        archivedAt,
+        version,
+        createdAt,
+        updatedAt,
+      } = project;
+      return projectSchema.parse({
+        id,
+        key,
+        name,
+        description,
+        sprintsEnabled,
+        version,
+        archivedAt: archivedAt?.toISOString() ?? null,
+        createdAt: createdAt.toISOString(),
+        updatedAt: updatedAt.toISOString(),
+      });
+    })
+    .catch((failure: unknown) => {
+      // Invalid archive rows can pass structural validation and still violate data constraints.
+      const rejectedData = [
+        UNIQUE_VIOLATION,
+        FOREIGN_KEY_VIOLATION,
+        "23514",
+        "23502",
+        "22003",
+        "22021",
+      ];
+      if (rejectedData.some((code) => hasPostgresCode(failure, code))) {
+        throw invalidRequest([
+          { path: "document", message: "The export contains inconsistent project data." },
+        ]);
+      }
+      throw failure;
+    });
 }

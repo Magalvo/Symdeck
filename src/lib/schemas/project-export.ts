@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { EndpointContract } from "@/lib/openapi/contract";
 
 import { accountKindSchema } from "./account-ref";
-import { attachmentMediaType } from "./attachments";
+import { attachmentMediaType, attachmentSchema } from "./attachments";
 import {
   BUG_REPORT_OUTCOMES,
   routedLayerSchema,
@@ -169,7 +169,7 @@ const exportExternalLinkSchema = z.strictObject({
 const exportAttachmentSchema = z.strictObject({
   id,
   taskId: id,
-  filename: z.string(),
+  filename: attachmentSchema.shape.filename,
   mediaType: attachmentMediaType,
   sizeBytes: z.int().positive(),
   createdAt: when,

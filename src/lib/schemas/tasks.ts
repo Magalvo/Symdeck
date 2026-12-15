@@ -150,6 +150,17 @@ export const taskSchema = z
     }),
     description: z.string().meta({ description: "Markdown." }),
     workItemReservation: workItemHolderSchema.nullable().optional(),
+    externalReferences: z
+      .array(
+        z.strictObject({
+          type: z.enum(TASK_LINK_TYPES),
+          direction: z.enum(["outgoing", "incoming"]),
+          otherTaskKey: z.string(),
+          otherTaskTitle: z.string(),
+          otherProjectKey: z.string(),
+        }),
+      )
+      .optional(),
     links: z.array(taskLinkSchema).meta({
       description:
         "Links to tasks that are not deleted and that the caller may reach (WS-134). Lists " +

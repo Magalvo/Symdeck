@@ -12,6 +12,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { accounts } from "./accounts";
+import { importedProjectIdentities } from "./imported-project-identities";
 import { tasks } from "./tasks";
 
 const bytea = customType<{ data: Buffer; driverData: Buffer }>({ dataType: () => "bytea" });
@@ -25,9 +26,11 @@ export const taskAttachments = pgTable(
     mediaType: text("media_type").notNull(),
     sizeBytes: integer("size_bytes").notNull(),
     bytes: bytea("bytes").notNull(),
-    uploaderAccountId: uuid("uploader_account_id")
-      .notNull()
-      .references(() => accounts.id),
+    importedUploaderId: uuid("imported_uploader_id").references(
+      () => importedProjectIdentities.id,
+      { onDelete: "restrict" },
+    ),
+    uploaderAccountId: uuid("uploader_account_id").references(() => accounts.id),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
@@ -36,6 +39,10 @@ export const taskAttachments = pgTable(
       columns: [table.taskId, table.projectId],
       foreignColumns: [tasks.id, tasks.projectId],
     }),
+    check(
+      "task_attachments_uploader_present",
+      sql`num_nonnulls(${table.uploaderAccountId}, ${table.importedUploaderId}) = 1`,
+    ),
     index("task_attachments_task_idx").on(table.taskId, table.createdAt, table.id),
     index("task_attachments_project_idx").on(table.projectId),
     check(

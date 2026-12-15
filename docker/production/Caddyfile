@@ -11,10 +11,13 @@
 	# Above the app's own limits, so the app answers its 413 for bodies between the two,
 	# and nothing larger reaches it. The preview bound is four base64 characters per byte
 	# of the default project quota, plus that quota again, plus one byte (WS-212).
+	# Confirmation adds at most 512 KiB for the choices (WS-213).
 	@attachments path_regexp ^/api/v1/tasks/[^/]+/attachments$
 	@preview path /api/v1/project-imports/preview
+	@confirm path /api/v1/project-imports
 	@ordinary {
 		not path /api/v1/project-imports/preview
+		not path /api/v1/project-imports
 		not path_regexp ^/api/v1/tasks/[^/]+/attachments$
 	}
 	request_body @attachments {
@@ -22,6 +25,9 @@
 	}
 	request_body @preview {
 		max_size {$OPANEL_PROJECT_IMPORT_PROXY_BYTES:5368709121}
+	}
+	request_body @confirm {
+		max_size {$OPANEL_PROJECT_IMPORT_CONFIRM_PROXY_BYTES:5369233409}
 	}
 	request_body @ordinary {
 		max_size 1MB

@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { check, index, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { accounts } from "./accounts";
+import { importedProjectIdentities } from "./imported-project-identities";
 import { tasks } from "./tasks";
 
 // Comments on tasks (WS-034). `kind` and a nullable author come from WT-03 decision 19: a
@@ -15,6 +16,9 @@ export const comments = pgTable(
       .notNull()
       .references(() => tasks.id, { onDelete: "restrict" }),
     kind: text("kind").notNull().default("user"),
+    importedAuthorId: uuid("imported_author_id").references(() => importedProjectIdentities.id, {
+      onDelete: "restrict",
+    }),
     authorAccountId: uuid("author_account_id").references(() => accounts.id, {
       onDelete: "restrict",
     }),
@@ -25,7 +29,8 @@ export const comments = pgTable(
     check("comments_kind_check", sql`${table.kind} in ('user', 'system')`),
     check(
       "comments_author_kind",
-      sql`${table.kind} <> 'user' or ${table.authorAccountId} is not null`,
+      sql`case when ${table.kind} = 'user' then num_nonnulls(${table.authorAccountId}, ${table.importedAuthorId}) = 1
+        else num_nonnulls(${table.authorAccountId}, ${table.importedAuthorId}) <= 1 end`,
     ),
     index("comments_task_idx").on(table.taskId, table.createdAt, table.id),
   ],

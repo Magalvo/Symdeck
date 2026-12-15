@@ -160,6 +160,7 @@ export const taskPage = {
     "taskPage.subtasks.unassigned": "Unassigned",
 
     "taskPage.links.heading": "Links",
+    "taskPage.links.externalReferences": "External references",
     "taskPage.links.add": "Add link",
     "taskPage.links.none": "No links yet.",
     "taskPage.links.remove": "Remove",
@@ -375,6 +376,7 @@ export const taskPage = {
     "taskPage.subtasks.unassigned": "Sem atribuição",
 
     "taskPage.links.heading": "Ligações",
+    "taskPage.links.externalReferences": "Referências externas",
     "taskPage.links.add": "Adicionar ligação",
     "taskPage.links.none": "Ainda sem ligações.",
     "taskPage.links.remove": "Remover",

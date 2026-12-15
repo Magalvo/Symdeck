@@ -30,6 +30,8 @@ export interface TaskEvent {
   field?: TaskHistoryField;
   oldValue?: unknown;
   newValue?: unknown;
+  importedActorId?: string | null;
+  importedAt?: string;
 }
 
 /**
@@ -50,6 +52,8 @@ export async function recordTaskEvents(
     events.map((event) => ({
       task_id: event.taskId,
       actor_account_id: event.actor?.accountId ?? null,
+      imported_actor_id: event.importedActorId ?? null,
+      imported_at: event.importedAt ?? null,
       type: event.type,
       field: event.field ?? null,
       old_value: event.oldValue ?? null,
@@ -57,12 +61,13 @@ export async function recordTaskEvents(
     })),
   );
   await executor.execute(sql`
-    insert into task_events (task_id, actor_account_id, type, field, old_value, new_value)
-    select v.task_id, v.actor_account_id, v.type, v.field, v.old_value, v.new_value
+    insert into task_events (task_id, actor_account_id, imported_actor_id, type, field, old_value, new_value, created_at)
+    select v.task_id, v.actor_account_id, v.imported_actor_id, v.type, v.field, v.old_value, v.new_value,
+      coalesce(v.imported_at, now())
     from rows from (
-      jsonb_to_recordset(${rows}::jsonb) as (task_id uuid, actor_account_id uuid, type text,
-        field text, old_value jsonb, new_value jsonb)
-    ) with ordinality as v(task_id, actor_account_id, type, field, old_value, new_value, n)
+      jsonb_to_recordset(${rows}::jsonb) as (task_id uuid, actor_account_id uuid, imported_actor_id uuid, imported_at timestamptz,
+        type text, field text, old_value jsonb, new_value jsonb)
+    ) with ordinality as v(task_id, actor_account_id, imported_actor_id, imported_at, type, field, old_value, new_value, n)
     order by v.n`);
 }
 

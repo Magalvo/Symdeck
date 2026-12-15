@@ -348,6 +348,7 @@ interface BugReportRow extends Record<string, unknown> {
   payload: unknown;
   agent_id: string;
   agent_name: string;
+  agent_historical: boolean;
   created_at: string;
   cursor_time: string;
 }
@@ -358,7 +359,12 @@ function toBugReport(row: BugReportRow): BugReport {
   return {
     id: row.id,
     taskId: row.task_id,
-    agent: { id: row.agent_id, name: row.agent_name, kind: "agent" },
+    agent: {
+      id: row.agent_id,
+      name: row.agent_name,
+      kind: "agent",
+      ...(row.agent_historical ? { historical: true as const } : {}),
+    },
     outcome: row.outcome,
     originLayer: row.origin_layer,
     confidence: row.confidence,
@@ -398,10 +404,12 @@ export async function listBugReports(
     select r.id, r.task_id, r.outcome, r.origin_layer,
       round(r.confidence::numeric, 6)::float8 as confidence,
       r.severity, r.fingerprint, r.run_id, r.payload,
-      a.id as agent_id, a.name as agent_name,
+      coalesce(a.id, ia.id) as agent_id, coalesce(a.name, ia.name) as agent_name,
+      ia.id is not null as agent_historical,
       to_char(r.created_at at time zone 'utc', ${ISO_MS}) as created_at,
       to_char(r.created_at at time zone 'utc', ${ISO_US}) as cursor_time
-    from bug_reports r join accounts a on a.id = r.agent_account_id
+    from bug_reports r left join accounts a on a.id = r.agent_account_id
+    left join imported_project_identities ia on ia.id = r.imported_agent_id
     where r.task_id = ${task.id} ${before}
     order by r.created_at desc, r.id desc
     limit ${query.limit + 1}`);
