@@ -272,6 +272,13 @@ task's individual or team assignee. Task detail shows the active agent and expir
 Acquisition, renewal, release and takeover are attributed to the acting agent in task
 history. Task trash retains the work-item link for restoration.
 
+A session works the reservation with the repository command `node --run work-item`
+([WS-248](../work-specs/WS-248-resume-work-item.md)). It renews every 5 minutes and stops
+publishing when it cannot confirm the reservation. To pause, it pushes the branch
+`wi-NNN-<slug>`, comments a checkpoint with progress and the next action on the task, then
+releases. The next session derives the same branch from the work-item doc on `main`, so it
+resumes published work even when no checkpoint was recorded.
+
 ## 10. Delivery phases
 
 This replaces the work-track order in `docs/README.md`.

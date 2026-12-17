@@ -7,7 +7,11 @@ const alias = {
   "@": fileURLToPath(new URL("./src", import.meta.url)),
 };
 
-const integrationTests = "src/**/*.integration.test.ts";
+/** Integration tests need PostgreSQL; the workflow command of WS-248 has one in `scripts/`. */
+const integrationTests = [
+  "src/**/*.integration.test.ts",
+  "scripts/**/*.integration.test.ts",
+] as const;
 
 /** The `.ts` unit tests that need a DOM, so run under jsdom with the `.tsx` ones (WS-097). */
 export const DOM_TEST_FILES = ["src/components/board/keyboard.test.ts"] as const;
@@ -29,7 +33,7 @@ export default defineConfig({
           environment: "node",
           setupFiles: ["./vitest.setup.ts"],
           include: ["src/**/*.test.ts", "scripts/**/*.test.ts"],
-          exclude: [integrationTests, ...DOM_TEST_FILES],
+          exclude: [...integrationTests, ...DOM_TEST_FILES],
         },
       },
       // Components, and the few `.ts` files that need a DOM, under jsdom.
@@ -51,7 +55,7 @@ export default defineConfig({
           // The test lock first, so its teardown runs after the databases are dropped (WS-203).
           globalSetup: ["./vitest.machine-lock.global.ts", "./vitest.integration.global.ts"],
           setupFiles: ["./vitest.integration.setup.ts"],
-          include: [integrationTests],
+          include: [...integrationTests],
           maxWorkers: INTEGRATION_WORKERS,
           // Vitest runs projects with different `maxWorkers` in different groups: this one
           // starts once the unit, ui and mcp projects are done.

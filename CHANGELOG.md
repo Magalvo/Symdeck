@@ -21,6 +21,10 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- An agent session can pause a reserved work-item and another session can resume it with
+  `node --run work-item`. The command renews the reservation, publishes the work-item's
+  branch, records a checkpoint on the task and resumes the published branch (WI-248).
+
 - A Manager or Admin can confirm a project import with its attachments, history and
   explicit access grants. Imported authors are identified in the task detail, and
   external references keep their original keys and titles (WI-213).
