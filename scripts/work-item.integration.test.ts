@@ -6,6 +6,9 @@ import { join } from "node:path";
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import * as reservationRoute from "@/app/api/v1/projects/[projectId]/work-items/[repositoryId]/[workItemNumber]/reservation/route";
+import { POST as createProject } from "@/app/api/v1/projects/route";
+import * as commentsRoute from "@/app/api/v1/tasks/[taskId]/comments/route";
 import { commentPageSchema } from "@/lib/schemas/comments";
 import { projectSchema } from "@/lib/schemas/projects";
 import {
@@ -18,9 +21,6 @@ import {
 } from "@/server/auth/testing";
 import { getDb } from "@/server/db/client";
 
-import * as reservationRoute from "../src/app/api/v1/projects/[projectId]/work-items/[repositoryId]/[workItemNumber]/reservation/route";
-import { POST as createProject } from "../src/app/api/v1/projects/route";
-import * as commentsRoute from "../src/app/api/v1/tasks/[taskId]/comments/route";
 import { workItemDeps } from "./work-item";
 import { readState, runWorkItem } from "./work-item-session";
 

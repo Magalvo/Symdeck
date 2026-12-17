@@ -1,6 +1,6 @@
 # WS-248 — Resume a work-item in another session
 
-- Status: Approved (within WT-36)
+- Status: Done
 - Work-item: [WI-248](../work-items/WI-248-resume-work-item.md)
 - Work-track: [WT-36](../work-tracks/WT-36-work-item-reservations.md)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md), [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0005](../canonical/0005-mcp-server.md), [0011](../canonical/0011-product-name.md)
@@ -60,7 +60,7 @@ one. When the published branch has commits after the note's commit, or no note e
 | --------------------------------------------------- | ---------------------------------------------------------------------- |
 | `scripts/work-item.ts`                              | create: the command, its configuration and its API and Git adapters    |
 | `scripts/work-item-session.ts`                      | create: the session logic, with the API, Git, clock and state injected |
-| `scripts/work-item.test.ts`                         | create: unit tests of renewal and refusal                              |
+| `scripts/work-item-session.test.ts`                 | create: unit tests of renewal, refusal and recovery                    |
 | `scripts/work-item.integration.test.ts`             | create: two sessions, real API and PostgreSQL, a bare Git remote       |
 | `vitest.config.ts`, `scripts/vitest-config.test.ts` | modify: integration tests may also live in `scripts/`                  |
 | `package.json`                                      | modify: the `work-item` script                                         |
@@ -104,13 +104,54 @@ comment list and creation operations.
   not in the MCP server, because doc 0005 keeps the server stateless and without Git.
   The owner may move it at review.
 - The heartbeat relies on the agent's environment keeping a background process alive.
-  When it dies, `status` still shows `held` until a command contacts Symdeck. `publish`
-  and `pause` reconfirm first, so nothing is published on a stale state.
+  When it dies, `status` reports `unconfirmed` once the last known expiry has passed.
+  `publish` and `pause` reconfirm first, so nothing is published on a stale state.
 - A `git push` already sent may complete after the reservation is lost (WT-36 decision
   4). `start` always fetches and reads the remote before checking out.
 
 ## Deviations
 
+None change behaviour, scope or an existing test. These fill choices the text above left
+open:
+
+- An acquisition that stays unanswered after three attempts keeps its session UUID in
+  `symdeck-work-item.json.pending`, beside the state file. The next `start` resends it,
+  so a lost response never locks the session out (WT-36 decision 3).
+- `start` again for the work-item this worktree holds reconfirms that acquisition instead
+  of acquiring a new one. It refuses a dirty worktree and a local branch that has diverged
+  from the published one. If the branch cannot be checked out, for example because another
+  worktree has it, `start` releases a fresh acquisition at once.
+- `pause` records the checkpoint's commit in the state file. If its release goes
+  unanswered (exit 3), running `pause` again only releases, with no second note or push.
+  A release answered `work_item_reservation_lost` after the checkpoint counts as done.
+- Every renewal failure other than lost, including a 5xx through a proxy, counts as
+  unconfirmed. The heartbeat keeps trying until the last known expiry passes.
+- `status` reports a `held` state past its expiry as `unconfirmed`.
+- A checkpoint is a comment that starts with the heading and names a branch and a full
+  commit. `start` says whether the published branch has commits after it or no longer
+  contains it.
+- The API adapter repeats the shape of the MCP adapter (`mcp/src/api.ts`) and the token
+  pattern of `mcp/src/config.ts`. `mcp/` is a package of its own (doc 0005 section 7),
+  so the command does not import from it.
+
 ## Implementation record
 
+- **Red:** the unit tests of renewal and refusal failed on the missing module. The
+  integration tests then failed on `start`, which was not yet written.
+- **Review** (`/code-review` against `origin/main`). The spec axis found four problems.
+  Each now has a unit test that failed first:
+  - an unanswered acquisition retried with a new session;
+  - a lost release response that `pause` could not finish;
+  - a heartbeat that died on a 5xx;
+  - a failed checkout that kept the reservation.
+    The standards axis asked for Zod parsing of the arguments, `@/` imports, the test named
+    after its module, and clearer names (`reservationParams`, `keyOf`, `gitOrStop`,
+    `label`); all are done. It also flagged duplication with the MCP package, answered in
+    Deviations.
+- **Existing tests changed:** `scripts/vitest-config.test.ts` gains a case for
+  integration tests in `scripts/`.
+- **Quality gate:** recorded in the pull request.
+
 ## Follow-ups
+
+None.
