@@ -133,6 +133,9 @@ A task reader can inspect the reservation with their task read access. The API u
 same project grants as task access. Keep the mapping stable once a repository has linked
 tasks.
 
+A contributor agent working this repository's own work-items uses the command in
+[docs/agents/work-item-reservations.md](agents/work-item-reservations.md) (WS-248).
+
 ## Reverse proxy and HTTPS
 
 Whatever proxy you use, it must:

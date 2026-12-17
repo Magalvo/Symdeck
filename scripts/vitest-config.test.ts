@@ -41,6 +41,12 @@ describe("vitest.config.ts (WS-097)", () => {
     expect(DOM_TEST_FILES).toEqual(["src/components/board/keyboard.test.ts"]);
   });
 
+  it("runs the integration files of src and scripts against the database, never as unit tests", () => {
+    const integration = ["src/**/*.integration.test.ts", "scripts/**/*.integration.test.ts"];
+    expect(project("integration").include).toEqual(integration);
+    expect(project("unit").exclude).toEqual(expect.arrayContaining(integration));
+  });
+
   it("runs integration files in parallel on a fixed number of workers", () => {
     const integration = project("integration");
     expect(integration.fileParallelism).not.toBe(false);
