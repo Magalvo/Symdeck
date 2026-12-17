@@ -169,4 +169,21 @@ open:
 
 ## Follow-ups
 
-None.
+From `/retro`, proposals for the environment, most severe first. Each needs a work-item
+before it is acted on:
+
+1. **The local gate is not repeatable on one Windows machine.** Two full runs failed
+   different, unrelated tests: Vitest timeouts in `docs-index`, `agent-skills` and
+   `task-detail`, and 3, then 6, end-to-end specs. Each passed when run alone, and no
+   other worktree was running tests. The parallel `unit`, `ui` and `integration` projects
+   saturate the machine on their own. Proposal: a local gate mode with fewer Vitest
+   workers, or a longer `testTimeout` for the file-scanning doc tests (seen, not
+   measured).
+2. **Network writes in client code need a rule for the unanswered case.** The spec
+   review, not the implementation, found that an unanswered acquisition or release
+   locked the session out. Proposal: a `CODING_STANDARDS.md` judgement rule for clients
+   of `/api/v1` outside the browser. A write that gets no answer is resent with the same
+   key, or resumed by running the command again, and a test covers it.
+3. **WI-249 should point at the command.** Its instructions should name
+   `docs/agents/work-item-reservations.md` and `node --run work-item`, so the next
+   session does not rediscover where the client lives (the track left it open).
