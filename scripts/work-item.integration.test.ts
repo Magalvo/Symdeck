@@ -174,7 +174,8 @@ async function expireReservation() {
   );
 }
 
-describe("work-item command across sessions (WS-248)", () => {
+// Each case runs some 40 git processes; under a full gate they take longer than 5 s.
+describe("work-item command across sessions (WS-248)", { timeout: 60_000 }, () => {
   it("pauses with a checkpoint, and another session resumes the published branch", async () => {
     const { session } = await setup();
     const a = await session("Agent A");

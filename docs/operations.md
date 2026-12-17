@@ -133,23 +133,8 @@ A task reader can inspect the reservation with their task read access. The API u
 same project grants as task access. Keep the mapping stable once a repository has linked
 tasks.
 
-An agent session in a clone of the repository uses `node --run work-item -- <command>`
-(WS-248). Set `OPANEL_URL` and `OPANEL_TOKEN` as for the MCP server, with
-`OPANEL_WORK_ITEM_PROJECT` (the project ID or key) and `OPANEL_WORK_ITEM_REPOSITORY` (the
-repository ID above). The token also needs `comments:write`, for the checkpoint notes.
-
-| Command                                 | What it does                                                                                     |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `start WI-NNN`                          | Acquires the reservation and checks out `wi-NNN-<slug>`, the published branch when there is one. |
-| `heartbeat`                             | Renews every 5 minutes; run it in the background while working.                                  |
-| `status`                                | Fails unless the reservation is confirmed held. Stop working while it fails.                     |
-| `renew`                                 | Renews once, to reconfirm.                                                                       |
-| `publish`                               | Reconfirms, then pushes the branch to `origin`.                                                  |
-| `pause --progress <text> --next <text>` | Publishes, records a checkpoint on the task, then releases.                                      |
-
-The acquisition is kept in the worktree's Git directory, never in the repository. Exit
-code 2 means another session holds the work-item or this one lost it; 3 means Symdeck did
-not answer, so the reservation is unconfirmed.
+A contributor agent working this repository's own work-items uses the command in
+[docs/agents/work-item-reservations.md](agents/work-item-reservations.md) (WS-248).
 
 ## Reverse proxy and HTTPS
 

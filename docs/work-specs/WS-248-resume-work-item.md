@@ -56,17 +56,17 @@ one. When the published branch has commits after the note's commit, or no note e
 
 ## Files
 
-| Path                                                | Change                                                                 |
-| --------------------------------------------------- | ---------------------------------------------------------------------- |
-| `scripts/work-item.ts`                              | create: the command, its configuration and its API and Git adapters    |
-| `scripts/work-item-session.ts`                      | create: the session logic, with the API, Git, clock and state injected |
-| `scripts/work-item-session.test.ts`                 | create: unit tests of renewal, refusal and recovery                    |
-| `scripts/work-item.integration.test.ts`             | create: two sessions, real API and PostgreSQL, a bare Git remote       |
-| `vitest.config.ts`, `scripts/vitest-config.test.ts` | modify: integration tests may also live in `scripts/`                  |
-| `package.json`                                      | modify: the `work-item` script                                         |
-| `docs/operations.md`                                | modify: the command and its variables under "Work-item reservations"   |
-| `docs/canonical/0003-task-management.md`            | modify: the recovery flow in "Work-item reservations"                  |
-| `CHANGELOG.md`                                      | modify: the Unreleased line                                            |
+| Path                                                          | Change                                                                 |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `scripts/work-item.ts`                                        | create: the command, its configuration and its API and Git adapters    |
+| `scripts/work-item-session.ts`                                | create: the session logic, with the API, Git, clock and state injected |
+| `scripts/work-item-session.test.ts`                           | create: unit tests of renewal, refusal and recovery                    |
+| `scripts/work-item.integration.test.ts`                       | create: two sessions, real API and PostgreSQL, a bare Git remote       |
+| `vitest.config.ts`, `scripts/vitest-config.test.ts`           | modify: integration tests may also live in `scripts/`                  |
+| `package.json`                                                | modify: the `work-item` script                                         |
+| `docs/agents/work-item-reservations.md`, `docs/operations.md` | create: the command and its variables; modify: a pointer to it         |
+| `docs/canonical/0003-task-management.md`                      | modify: the recovery flow in "Work-item reservations"                  |
+| `CHANGELOG.md`                                                | modify: the Unreleased line                                            |
 
 ## Data model changes
 
@@ -150,7 +150,15 @@ open:
     Deviations.
 - **Existing tests changed:** `scripts/vitest-config.test.ts` gains a case for
   integration tests in `scripts/`.
-- **Quality gate:** recorded in the pull request.
+- **Quality gate:** the first run on the merged branch (`354dad31`) passed `pnpm check`.
+  `pnpm test` failed in 4 of 4,730 tests:
+  - the guide check refused the command's client variables in `docs/operations.md`. Its
+    usage moved to `docs/agents/work-item-reservations.md`, and the guide keeps a pointer;
+  - the two integration cases passed the 5 s default under load. They run some 40 git
+    processes each and now allow 60 s;
+  - `scripts/agent-skills.test.ts` test 3 timed out under the same load.
+    `pnpm test:e2e` failed 3 unrelated specs (links, live pages, restricted projects) under
+    the same load. The rerun is recorded in the pull request.
 
 ## Follow-ups
 
