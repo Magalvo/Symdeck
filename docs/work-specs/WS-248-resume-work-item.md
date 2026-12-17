@@ -158,7 +158,14 @@ open:
     processes each and now allow 60 s;
   - `scripts/agent-skills.test.ts` test 3 timed out under the same load.
     `pnpm test:e2e` failed 3 unrelated specs (links, live pages, restricted projects) under
-    the same load. The rerun is recorded in the pull request.
+    the same load.
+    The second run (`b43ab65c`) passed `pnpm check`. `pnpm test` passed 4,728 of 4,730;
+    `scripts/docs-index.test.ts` timed out and one `task-detail.test.tsx` case failed.
+    `pnpm test:e2e` failed 6 specs, a different set from the first run. None touches this
+    change, and each passed when run alone: both Vitest files, `links-flow`, the whole of
+    `projects.spec.ts`, and the other specs in a group run.
+    This change's own 12 tests passed in both runs once their timeout allowed for Git. The
+    GitHub CI quality gate is the clean run.
 
 ## Follow-ups
 
