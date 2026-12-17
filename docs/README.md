@@ -28,12 +28,10 @@ an index commit when a work-track is approved or done, or when what comes next c
   done; WI-176 (a cloud session is ready on its own, pull request #199) is merged and
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
-- **Also next:** WT-24 (project export and import), approved on 2026-12-14. WI-211
-  (export a complete project) is done. Next is WI-212 (preview a project import), then
-  WI-213 (import a complete project). The first export and import include attachments.
 - **Also next:** [WT-36](work-tracks/WT-36-work-item-reservations.md) (work-item reservations),
-  approved on 2026-12-15. Start with [WI-247](work-items/WI-247-reserve-work-item.md)
-  (create and reserve a work-item in Symdeck).
+  approved on 2026-12-15. WI-247 (create and reserve a work-item in Symdeck) is done. Next
+  is [WI-248](work-items/WI-248-resume-work-item.md) (resume a work-item in another
+  session), then WI-249 (enforce the reservation).
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -56,8 +54,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WT-26 (ticket attachments, WI-209 and WI-210, 2026-12-14). WI-211 (export a
-  complete project, WT-24, 2026-12-14). WT-35 (a safe upgrade, WI-244 to WI-246, 2026-12-13, from the operations
+- **Done:** WT-24 (project export and import, WI-211 to WI-213, 2026-12-15; the first
+  export and import include attachments). WT-26 (ticket attachments, WI-209 and WI-210,
+  2026-12-14). WT-35 (a safe upgrade, WI-244 to WI-246, 2026-12-13, from the operations
   follow-ups of the 2026-12-12 triage: B13, `run --rm --no-deps`, the upgrade guide's
   missing case and the health probe; the owner chose it as what the next release over
   `1.0.0-rc.1` needs first). WT-34 (newer reads win, WI-241 to WI-243, 2026-12-13, from the follow-up
@@ -436,7 +435,7 @@ Product proposals from the owner (2026-12-09), in suggested urgency order:
    handle version compatibility and map members and teams. This is the highest priority
    because it reduces the risk of losing project data or being unable to move it. See
    [operations and recovery](canonical/0006-operations.md) for whole-install backups.
-   Export is WI-211, done 2026-12-14. Import continues as WI-212, then WI-213.
+   Done as WT-24 (WI-211 to WI-213, 2026-12-15).
 2. **High — Configure project visibility.** Let each project be visible to all organization
    members or limited to an authorized audience. Define which people or teams can be granted
    access and enforce that visibility across project lists, search, direct links, the API
