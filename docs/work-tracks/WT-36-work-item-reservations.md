@@ -1,6 +1,6 @@
 # WT-36 — Work-item reservations
 
-- Status: Approved (by the owner on 2026-12-15)
+- Status: Done (2026-12-18, WI-247 to WI-249; approved by the owner on 2026-12-15)
 - Canonical docs: [0001](../canonical/0001-ai-qa-agents-and-triage.md), [0003](../canonical/0003-task-management.md), [0004](../canonical/0004-api-conventions.md), [0005](../canonical/0005-mcp-server.md)
 
 ## Goal
@@ -101,7 +101,7 @@ docs as the source for approval, dependencies and completion.
 
 ## Exit criteria
 
-- [ ] Two sessions racing for a work-item produce one task and one active reservation.
-- [ ] A different session can resume published progress after release or expiry.
-- [ ] An open PR requires explicit takeover and is reused through merge.
-- [ ] The work-item acceptance tests and project quality gate pass.
+- [x] Two sessions racing for a work-item produce one task and one active reservation.
+- [x] A different session can resume published progress after release or expiry.
+- [x] An open PR requires explicit takeover and is reused through merge.
+- [x] The work-item acceptance tests and project quality gate pass.
