@@ -29,9 +29,10 @@ an index commit when a work-track is approved or done, or when what comes next c
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
 - **Also next:** [WT-36](work-tracks/WT-36-work-item-reservations.md) (work-item reservations),
-  approved on 2026-12-15. WI-247 (create and reserve a work-item in Symdeck) is done. Next
-  is [WI-248](work-items/WI-248-resume-work-item.md) (resume a work-item in another
-  session), then WI-249 (enforce the reservation).
+  approved on 2026-12-15. WI-247 (create and reserve a work-item in Symdeck) and
+  [WI-248](work-items/WI-248-resume-work-item.md) (resume a work-item in another session)
+  are done. Next is [WI-249](work-items/WI-249-enforce-work-item-reservation.md) (require a
+  reservation before implementation).
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -54,7 +55,8 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WT-24 (project export and import, WI-211 to WI-213, 2026-12-15; the first
+- **Done:** WI-248 (resume a work-item in another session, WT-36, 2026-12-17). WT-24
+  (project export and import, WI-211 to WI-213, 2026-12-15; the first
   export and import include attachments). WT-26 (ticket attachments, WI-209 and WI-210,
   2026-12-14). WT-35 (a safe upgrade, WI-244 to WI-246, 2026-12-13, from the operations
   follow-ups of the 2026-12-12 triage: B13, `run --rm --no-deps`, the upgrade guide's
