@@ -13,6 +13,7 @@ import {
 
 import {
   type ApiResult,
+  type PullRequestState,
   readState,
   runWorkItem,
   type SessionDeps,
@@ -90,6 +91,7 @@ function deps(
     },
     stateFile,
     config: { project: "OPA", repository: "symdeck" },
+    pullRequest: () => Promise.resolve("none"),
     out: (line) => lines.push(line),
     sleep: (ms) => {
       sleeps.push(ms);
@@ -267,5 +269,159 @@ describe("work-item recovery from unanswered steps (WS-248 review)", () => {
     const session = deps([], { start: Date.UTC(2026, 11, 17, 12, 31) });
     expect(await runWorkItem(["status"], session.deps)).toBe(3);
     expect(session.lines.join("\n")).toContain("unconfirmed");
+  });
+});
+
+const reserved = {
+  ok: false,
+  error: {
+    kind: "problem",
+    code: "work_item_reserved",
+    status: 409,
+    title: "Conflict",
+    detail: "Held.",
+    requestId: "r",
+  },
+} as const;
+const seen = {
+  ok: true,
+  value: { taskId: held.taskId, holder: { name: "Other", expiresAt: held.expiresAt } },
+} as const;
+
+function workItemDoc(
+  number: number,
+  slug: string,
+  status: string,
+  depends: string,
+): [string, string] {
+  const name = `WI-${String(number).padStart(3, "0")}-${slug}`;
+  return [
+    `docs/work-items/${name}.md`,
+    `# ${name} — ${slug}\n\n- Status: ${status}\n- Depends on: ${depends}\n`,
+  ];
+}
+
+/** A catalog of work-item docs on `origin/main`, with a pull-request answer per branch. */
+function selection(
+  docs: Record<string, string>,
+  answers: ApiResult<unknown>[],
+  pulls: Record<string, PullRequestState> = {},
+) {
+  const session = deps(answers);
+  const gitCalls: string[][] = [];
+  session.deps.git = (args) => {
+    gitCalls.push(args);
+    const answer = (stdout: string, code = 0) =>
+      Promise.resolve({ code, stdout: `${stdout}\n`, stderr: code === 0 ? "" : "refused" });
+    if (args[0] === "ls-tree") return answer(Object.keys(docs).join("\n"));
+    if (args[0] === "show") {
+      const file = (args[1] ?? "").replace(/^origin\/main:/, "");
+      const body = docs[file];
+      return body === undefined ? answer("missing", 128) : answer(body);
+    }
+    if (args[0] === "switch" && readState(stateFile) === undefined) {
+      return answer("checked out before the reservation", 128);
+    }
+    if (args[0] === "rev-parse" && args.includes("--verify")) return answer("", 1);
+    if (args[0] === "rev-parse") return answer(COMMIT);
+    return answer("");
+  };
+  session.deps.pullRequest = (branch) => Promise.resolve(pulls[branch] ?? "none");
+  session.deps.api.everyPage = () => Promise.resolve({ ok: true, value: [] } as never);
+  return { deps: session.deps, lines: session.lines, calls: session.calls, gitCalls };
+}
+
+describe("work-item selection (WS-249)", () => {
+  const docs = Object.fromEntries([
+    workItemDoc(248, "done", "Done", "none"),
+    workItemDoc(249, "next", "Approved (with WT-36)", "WI-248"),
+    workItemDoc(250, "later", "Approved (with WT-36)", "none (builds on WI-123)"),
+    workItemDoc(216, "proposed", "Proposed", "none"),
+    workItemDoc(251, "blocked", "Approved (with WT-36)", "WI-216"),
+  ]);
+  const branch = "wi-249-next";
+
+  it("acquires the lowest Approved item whose dependencies are Done, and checks out only then", async () => {
+    const session = selection(docs, [acquired]);
+
+    expect(await runWorkItem(["select"], session.deps)).toBe(0);
+
+    expect(readState(stateFile)?.workItem).toBe(249);
+    const acquireAt = session.calls.findIndex((call) => call.contract === acquireWorkItemContract);
+    const switchAt = session.gitCalls.findIndex((args) => args[0] === "switch");
+    expect(acquireAt).toBeGreaterThanOrEqual(0);
+    expect(switchAt).toBeGreaterThan(-1);
+    expect(session.gitCalls[switchAt]).toEqual([
+      "switch",
+      "--create",
+      branch,
+      "--no-track",
+      "origin/main",
+    ]);
+    expect(session.gitCalls.slice(0, switchAt).some((args) => args[0] === "switch")).toBe(false);
+  });
+
+  it("moves to the next eligible item when another session holds the first", async () => {
+    const session = selection(docs, [reserved, seen, acquired]);
+
+    expect(await runWorkItem(["select"], session.deps)).toBe(0);
+
+    expect(readState(stateFile)?.workItem).toBe(250);
+    expect(session.lines.join("\n")).toContain("Other holds WI-249");
+    expect(session.gitCalls.filter((args) => args[0] === "switch")).toEqual([
+      ["switch", "--create", "wi-250-later", "--no-track", "origin/main"],
+    ]);
+  });
+
+  it("counts a dependency range and treats a missing dependency doc as not Done", async () => {
+    const ranged = Object.fromEntries([
+      workItemDoc(247, "first", "Done", "none"),
+      workItemDoc(248, "second", "Done", "none"),
+      workItemDoc(252, "range", "Approved (with WT-36)", "WI-247 to WI-248"),
+      workItemDoc(253, "gap", "Approved (with WT-36)", "WI-999"),
+    ]);
+    const session = selection(ranged, [acquired]);
+
+    expect(await runWorkItem(["select"], session.deps)).toBe(0);
+
+    expect(readState(stateFile)?.workItem).toBe(252);
+  });
+
+  it("stops when an acquisition goes unanswered instead of taking the next item", async () => {
+    const session = selection(docs, [unreachable, unreachable, unreachable]);
+
+    expect(await runWorkItem(["select"], session.deps)).toBe(3);
+
+    expect(readState(stateFile)).toBeUndefined();
+    expect(
+      session.calls.map(
+        (call) => (call.input as { params: { workItemNumber: string } }).params.workItemNumber,
+      ),
+    ).toEqual(["249", "249", "249"]);
+  });
+
+  it("skips an open pull request and one it cannot check, and start refuses both", async () => {
+    const open = selection(docs, [acquired], { [branch]: "open", "wi-250-later": "unknown" });
+    expect(await runWorkItem(["select"], open.deps)).toBe(1);
+    expect(readState(stateFile)).toBeUndefined();
+    expect(open.lines.join("\n")).toContain("takeover WI-249");
+    expect(open.lines.join("\n")).toContain("WI-250");
+    expect(open.gitCalls.some((args) => args[0] === "switch")).toBe(false);
+
+    const refused = selection(docs, []);
+    refused.deps.pullRequest = () => Promise.resolve("open");
+    expect(await runWorkItem(["start", "WI-249"], refused.deps)).toBe(1);
+    expect(refused.calls).toEqual([]);
+
+    const unchecked = selection(docs, []);
+    unchecked.deps.pullRequest = () => Promise.resolve("unknown");
+    expect(await runWorkItem(["start", "WI-249"], unchecked.deps)).toBe(1);
+    expect(unchecked.calls).toEqual([]);
+
+    const taken = selection(docs, [acquired, { ok: true, value: [] }]);
+    taken.deps.pullRequest = () => Promise.resolve("open");
+    expect(await runWorkItem(["takeover", "WI-249"], taken.deps)).toBe(0);
+    expect(taken.lines.join("\n")).toContain("Reuse the open pull request");
+    expect(taken.lines.join("\n")).toContain("Completion is its merge to main");
   });
 });

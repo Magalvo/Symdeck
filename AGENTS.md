@@ -123,7 +123,11 @@ comes next, and follow-ups.
    becomes `Approved`, each item `Approved (with WT-NN)`.
 6. **Build each item** in a fresh session, `/implement WI-NNN`, from the frontier (items
    whose `Depends on:` items are `Done`). Several sessions may work the frontier at once, one
-   item each (hard rule 10). The session
+   item each (hard rule 10). Before checking out the item's branch, the session reserves it
+   with `node --run work-item` (`docs/agents/work-item-reservations.md`). `select` takes an
+   Approved item with no open pull request and moves on when another session holds one; it
+   skips an item whose pull request state it cannot check. An open pull request is continued
+   only with `takeover`, and the item is done when that pull request merges. The session
    writes the work-spec, marks it `Approved (within WT-NN)` and builds it test-first at
    the track's seams (section 5). It marks the work-spec `Proposed` and stops for the
    owner if it needs what the track did not decide: a schema change, an API contract

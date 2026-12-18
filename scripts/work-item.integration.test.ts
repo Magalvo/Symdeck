@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 import { sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -107,6 +107,8 @@ async function setup() {
   const project = projectSchema.parse(await response.json());
   configuration.repositories = { symdeck: project.id };
 
+  const pulls = new Map<string, "open" | "none" | "unknown">();
+
   /** A session: its own clone of the remote, agent account and output. */
   async function session(name: string) {
     const account = await createTestAgent({
@@ -130,6 +132,7 @@ async function setup() {
       fetch: dispatch,
       out: (line) => lines.push(line),
     });
+    deps.pullRequest = (branch) => Promise.resolve(pulls.get(branch) ?? "none");
     return {
       cwd,
       lines,
@@ -144,7 +147,28 @@ async function setup() {
       },
     };
   }
-  return { session };
+  return { session, pulls };
+}
+
+function publishDocs(files: Record<string, string>) {
+  const seed = join(root, `docs-${String(Object.keys(files).length)}`);
+  git(root, "clone", join(root, "remote.git"), seed);
+  for (const [file, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(seed, file)), { recursive: true });
+    writeFileSync(join(seed, file), body);
+  }
+  git(seed, "add", ".");
+  git(seed, "commit", "-m", "docs: eligible work-items");
+  git(seed, "push", "origin", "HEAD:refs/heads/main");
+}
+
+function workItemFile(number: number, slug: string, status: string, depends: string) {
+  const name = `WI-${String(number).padStart(3, "0")}-${slug}`;
+  return {
+    branch: name.toLowerCase(),
+    file: `docs/work-items/${name}.md`,
+    body: `# ${name} — ${slug}\n\n- Status: ${status}\n- Depends on: ${depends}\n`,
+  };
 }
 
 function remoteBranches(): Record<string, string> {
@@ -157,11 +181,15 @@ function remoteBranches(): Record<string, string> {
   );
 }
 
-async function holder(token: string) {
+async function holder(token: string, number = 248) {
   const response = await reservationRoute.GET(
-    bearerRequest("/api/v1/projects/OPA/work-items/symdeck/248/reservation", token),
+    bearerRequest(`/api/v1/projects/OPA/work-items/symdeck/${String(number)}/reservation`, token),
     {
-      params: Promise.resolve({ projectId: "OPA", repositoryId: "symdeck", workItemNumber: "248" }),
+      params: Promise.resolve({
+        projectId: "OPA",
+        repositoryId: "symdeck",
+        workItemNumber: String(number),
+      }),
     },
   );
   expect(response.status).toBe(200);
@@ -236,5 +264,90 @@ describe("work-item command across sessions (WS-248)", { timeout: 60_000 }, () =
     expect(a.state()?.status).toBe("lost");
     expect(remoteBranches()[BRANCH]).toBe(commit);
     expect((await holder(b.token)).holder?.name).toBe("Agent B");
+  });
+});
+
+describe("work-item takeover (WS-249)", { timeout: 60_000 }, () => {
+  const next = workItemFile(
+    249,
+    "enforce-work-item-reservation",
+    "Approved (with WT-36)",
+    "WI-248",
+  );
+  const later = workItemFile(250, "another-work-item", "Approved (with WT-36)", "none");
+
+  function publishFrontier() {
+    const done = workItemFile(248, "resume-work-item", "Done", "none");
+    publishDocs({
+      [done.file]: done.body,
+      [next.file]: next.body,
+      [later.file]: later.body,
+    });
+  }
+
+  it("conflicts while another session holds the item, and that session can still renew", async () => {
+    publishFrontier();
+    const { session } = await setup();
+    const a = await session("Agent A");
+    const b = await session("Agent B");
+    expect(await a.run("start", "WI-249")).toBe(0);
+
+    expect(await b.run("takeover", "WI-249")).toBe(2);
+
+    expect(git(b.cwd, "rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
+    expect(b.state()).toBeUndefined();
+    expect(await a.run("renew")).toBe(0);
+    expect((await holder(a.token, 249)).holder?.name).toBe("Agent A");
+  });
+
+  it("reuses the published branch after expiry, and the previous session cannot renew or release", async () => {
+    publishFrontier();
+    const { session } = await setup();
+    const a = await session("Agent A");
+    expect(await a.run("start", "WI-249")).toBe(0);
+    const commit = a.commit("first.txt");
+    expect(await a.run("publish")).toBe(0);
+    await expireReservation();
+
+    const b = await session("Agent B");
+    expect(await b.run("takeover", "WI-249")).toBe(0);
+
+    expect(git(b.cwd, "rev-parse", "--abbrev-ref", "HEAD")).toBe(next.branch);
+    expect(git(b.cwd, "rev-parse", "HEAD")).toBe(commit);
+    expect(b.lines.join("\n")).toContain("No open pull request on this branch");
+    expect(b.lines.join("\n")).toContain("Completion is the merge to main");
+    expect(Object.keys(remoteBranches()).sort()).toEqual(["main", next.branch].sort());
+    expect(await a.run("renew")).toBe(2);
+    expect(await a.run("pause", "--progress", "Late", "--next", "No")).toBe(2);
+    expect((await holder(b.token, 249)).holder?.name).toBe("Agent B");
+  });
+
+  it("reuses the published branch after the holder releases it", async () => {
+    publishFrontier();
+    const { session } = await setup();
+    const a = await session("Agent A");
+    expect(await a.run("start", "WI-249")).toBe(0);
+    const commit = a.commit("first.txt");
+    expect(await a.run("pause", "--progress", "Paused", "--next", "Continue")).toBe(0);
+
+    const b = await session("Agent B");
+    expect(await b.run("takeover", "WI-249")).toBe(0);
+
+    expect(git(b.cwd, "rev-parse", "--abbrev-ref", "HEAD")).toBe(next.branch);
+    expect(git(b.cwd, "rev-parse", "HEAD")).toBe(commit);
+    expect(Object.keys(remoteBranches()).sort()).toEqual(["main", next.branch].sort());
+  });
+
+  it("skips an open pull request and takes the next free item", async () => {
+    publishFrontier();
+    const { session, pulls } = await setup();
+    pulls.set(next.branch, "open");
+    const a = await session("Agent A");
+
+    expect(await a.run("select")).toBe(0);
+
+    expect(a.state()?.workItem).toBe(250);
+    expect(git(a.cwd, "rev-parse", "--abbrev-ref", "HEAD")).toBe(later.branch);
+    expect(a.lines.join("\n")).toContain("takeover WI-249");
   });
 });

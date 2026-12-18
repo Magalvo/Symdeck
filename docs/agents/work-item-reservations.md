@@ -16,14 +16,16 @@ Run `node --run work-item -- <command>` in the session's worktree. Set:
 
 ## Commands
 
-| Command                                 | What it does                                                                                     |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `start WI-NNN`                          | Acquires the reservation and checks out `wi-NNN-<slug>`, the published branch when there is one. |
-| `heartbeat`                             | Renews every 5 minutes; run it in the background while working.                                  |
-| `status`                                | Fails unless the reservation is confirmed held. Stop working while it fails.                     |
-| `renew`                                 | Renews once, to reconfirm.                                                                       |
-| `publish`                               | Reconfirms, then pushes the branch to `origin`.                                                  |
-| `pause --progress <text> --next <text>` | Publishes, records a checkpoint on the task, then releases.                                      |
+| Command                                 | What it does                                                                                                                                                                                                                            |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `select`                                | Reserves the lowest Approved work-item on `origin/main` whose dependencies are Done and which has no open pull request, then checks out its branch. Skips an item another session holds, or whose pull request state cannot be checked. |
+| `start WI-NNN`                          | Acquires that reservation and checks out `wi-NNN-<slug>`, the published branch when there is one. Refuses when an open pull request cannot be ruled out.                                                                                |
+| `takeover WI-NNN`                       | The explicit handover. A conflict while another session holds the reservation; after release or expiry, a new reservation on the existing branch and pull request. Completion is the merge to `main`.                                   |
+| `heartbeat`                             | Renews every 5 minutes; run it in the background while working.                                                                                                                                                                         |
+| `status`                                | Fails unless the reservation is confirmed held. Stop working while it fails.                                                                                                                                                            |
+| `renew`                                 | Renews once, to reconfirm.                                                                                                                                                                                                              |
+| `publish`                               | Reconfirms, then pushes the branch to `origin`.                                                                                                                                                                                         |
+| `pause --progress <text> --next <text>` | Publishes, records a checkpoint on the task, then releases.                                                                                                                                                                             |
 
 Exit code 2 means another session holds the work-item or this one lost it. Exit code 3
 means Symdeck did not answer, so the reservation is unconfirmed: stop implementing and

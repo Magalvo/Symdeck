@@ -35,9 +35,13 @@ Each new doc starts from the `_TEMPLATE.md` in its directory.
 ## The frontier
 
 The work-items ready to build: `Approved` items whose `Depends on:` items are all `Done`.
-A session takes one, sets it `In progress`, writes its work-spec and builds it
-(`/implement WI-NNN`). An item is closed when its pull request is merged: its work-item
-and work-spec become `Done`.
+A session takes one with `node --run work-item -- select`
+([work-item reservations](work-item-reservations.md)), which reserves it before checking
+out its branch and moves on when another session holds it. An item with an open pull
+request, or whose pull request state cannot be checked, is not selected; `takeover WI-NNN`
+continues that branch and pull request. The session sets the item `In progress`, writes
+its work-spec and builds it (`/implement WI-NNN`). An item is closed when its pull request
+merges: its work-item and work-spec become `Done`.
 
 ## `/implement-spec` here
 

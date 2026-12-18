@@ -21,6 +21,11 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Added
 
+- An agent session selects its next work-item with `node --run work-item -- select`, which
+  reserves an approved item before checking out its branch and skips one that has an open
+  pull request. `takeover` continues that branch and pull request after the reservation is
+  free (WI-249).
+
 - An agent session can pause a reserved work-item and another session can resume it with
   `node --run work-item`. The command renews the reservation, publishes the work-item's
   branch, records a checkpoint on the task and resumes the published branch (WI-248).
