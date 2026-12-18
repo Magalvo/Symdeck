@@ -28,11 +28,6 @@ an index commit when a work-track is approved or done, or when what comes next c
   done; WI-176 (a cloud session is ready on its own, pull request #199) is merged and
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
-- **Also next:** [WT-36](work-tracks/WT-36-work-item-reservations.md) (work-item reservations),
-  approved on 2026-12-15. WI-247 (create and reserve a work-item in Symdeck) and
-  [WI-248](work-items/WI-248-resume-work-item.md) (resume a work-item in another session)
-  are done. Next is [WI-249](work-items/WI-249-enforce-work-item-reservation.md) (require a
-  reservation before implementation).
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -55,7 +50,9 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WI-248 (resume a work-item in another session, WT-36, 2026-12-17). WT-24
+- **Done:** [WT-36](work-tracks/WT-36-work-item-reservations.md) (work-item reservations,
+  WI-247 to WI-249, 2026-12-18; sessions reserve, resume and take over a work-item with
+  `node --run work-item`, guide in `docs/agents/work-item-reservations.md`). WT-24
   (project export and import, WI-211 to WI-213, 2026-12-15; the first
   export and import include attachments). WT-26 (ticket attachments, WI-209 and WI-210,
   2026-12-14). WT-35 (a safe upgrade, WI-244 to WI-246, 2026-12-13, from the operations
@@ -1623,3 +1620,23 @@ From WI-210 (remove attachments, 2026-12-14; the "Follow-ups" of WS-210):
   candidates. `scripts/changelog.ts` checks section shape and does not check that a
   work-item's new line appears only under Unreleased. A check for that would have caught
   it. Read, not run.
+
+From WI-248 and WI-249 (work-item reservations, WT-36 done 2026-12-18; WS-248 and WS-249
+"Follow-ups"):
+
+- WS-248 retro: the local gate is not repeatable on one Windows machine. Two full runs failed
+  different, unrelated tests (Vitest timeouts in `docs-index`, `agent-skills` and
+  `task-detail`; 3, then 6, end-to-end specs), each passing alone, with no other worktree
+  testing. Proposal: a local gate mode with fewer Vitest workers, or a longer `testTimeout`
+  for the file-scanning doc tests. Seen, not measured.
+- WS-249 retro: `pnpm check` runs ESLint out of memory at the default heap (about 2 GB), as
+  also seen on WI-211 and WI-212; a re-run with `--max-old-space-size=8192` passes.
+  Proposal: the check script raises ESLint's heap. Run.
+- WS-248 retro: the spec review, not the implementation, found that an unanswered
+  acquisition or release locked the session out. Proposal: a `CODING_STANDARDS.md`
+  judgement rule for clients of `/api/v1` outside the browser: a write that gets no answer
+  is resent with the same key, or resumed by running the command again, and a test covers
+  it. Read, not run.
+- WS-248 decision for the owner: the work-item command lives in `scripts/`, not the MCP
+  server, because doc 0005 keeps that server stateless and without Git (a risk recorded in
+  WS-248). Read, not run.
