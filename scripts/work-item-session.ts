@@ -1,6 +1,6 @@
-// WS-248: a session's side of a work-item reservation (WT-36 decision 4). It renews,
-// publishes the WI branch, records a checkpoint on the task and releases, and resumes the
-// published branch in another session. It calls `/api/v1` and Git through `SessionDeps`.
+// WS-248 and WS-249: a session's side of a work-item reservation (WT-36 decisions 4 to 6).
+// It renews, publishes, pauses and resumes, and `select` / `takeover` choose what to work
+// on. It calls `/api/v1` and Git through `SessionDeps`.
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { parseArgs } from "node:util";
 
@@ -54,6 +54,9 @@ export interface ReservationConfig {
   repository: string;
 }
 
+/** Whether the work-item branch has an open pull request. `unknown` when the check did not answer. */
+export type PullRequestState = "open" | "none" | "unknown";
+
 export interface SessionDeps {
   api: SessionApi;
   /** Runs `git` with `args` in the session's worktree. */
@@ -65,6 +68,8 @@ export interface SessionDeps {
   sleep: (ms: number) => Promise<void>;
   now: () => number;
   randomUUID: () => string;
+  /** The open pull request on a branch, from the Git host rather than the task. */
+  pullRequest: (branch: string) => Promise<PullRequestState>;
 }
 
 const stateSchema = z.object({
@@ -108,6 +113,80 @@ function updateState(file: string, state: WorkItemState, change: Partial<WorkIte
 
 function label(workItem: number): string {
   return `WI-${String(workItem).padStart(3, "0")}`;
+}
+
+/** One work-item doc on `origin/main`, as `select` reads it (WS-249). */
+interface ListedWorkItem {
+  workItem: number;
+  branch: string;
+  title: string;
+  status: string;
+  dependencies: number[];
+}
+
+/** The body of one `- Name:` field, including indented continuation lines. */
+function field(body: string, name: string): string {
+  const lines = body.split("\n");
+  const start = lines.findIndex((line) => line.startsWith(`- ${name}:`));
+  if (start < 0) return "";
+  const collected = [lines[start]?.slice(`- ${name}:`.length) ?? ""];
+  for (let index = start + 1; index < lines.length; index += 1) {
+    const line = lines[index] ?? "";
+    if (line.startsWith("- ") || line.startsWith("#")) break;
+    collected.push(line);
+  }
+  return collected.join("\n").trim();
+}
+
+/**
+ * The WI numbers a `Depends on:` line names. A line that starts with `none` names none,
+ * even when the rest mentions a WI. `WI-N to WI-M` names every number in the range.
+ */
+function dependenciesOf(body: string): number[] {
+  const text = field(body, "Depends on");
+  if (text === "" || /^none\b/i.test(text)) return [];
+  const numbers = new Set<number>();
+  const rest = text.replace(/WI-(\d+)\s+to\s+WI-(\d+)/gi, (_match, from: string, to: string) => {
+    const low = Math.min(Number(from), Number(to));
+    const high = Math.max(Number(from), Number(to));
+    for (let number = low; number <= high; number += 1) numbers.add(number);
+    return " ";
+  });
+  for (const found of rest.matchAll(/WI-(\d+)/gi)) {
+    const number = Number(found[1]);
+    if (number >= 1 && number <= 2147483647) numbers.add(number);
+  }
+  return [...numbers];
+}
+
+function parseListed(file: string, body: string): ListedWorkItem | undefined {
+  const matched = /^docs\/work-items\/(WI-(\d+)-.+)\.md$/.exec(file);
+  if (!matched?.[1] || !matched[2]) return undefined;
+  const heading = body.split("\n")[0] ?? "";
+  const title = heading.replace(/^#\s+/, "").trim();
+  const workItem = Number(matched[2]);
+  if (!heading.startsWith("# ") || title === "" || workItem < 1 || workItem > 2147483647) {
+    return undefined;
+  }
+  return {
+    workItem,
+    branch: matched[1].toLowerCase(),
+    title,
+    status: field(body, "Status"),
+    dependencies: dependenciesOf(body),
+  };
+}
+
+/** Approved items whose every dependency is Done, lowest number first (WT-36 decision 1). */
+function eligibleWorkItems(docs: readonly ListedWorkItem[]): ListedWorkItem[] {
+  const status = new Map(docs.map((doc) => [doc.workItem, doc.status]));
+  return docs
+    .filter(
+      (doc) =>
+        doc.status.startsWith("Approved") &&
+        doc.dependencies.every((number) => status.get(number)?.startsWith("Done") === true),
+    )
+    .sort((left, right) => left.workItem - right.workItem);
 }
 
 function reservationParams(config: ReservationConfig, workItem: number) {
@@ -318,25 +397,38 @@ async function pause(deps: SessionDeps, args: string[]): Promise<number> {
   return EXIT.ok;
 }
 
+async function workItemFiles(deps: SessionDeps): Promise<string[]> {
+  const listing = await gitOrStop(deps, [
+    "ls-tree",
+    "--name-only",
+    "origin/main",
+    "docs/work-items/",
+  ]);
+  return listing.split("\n").filter((file) => /^docs\/work-items\/WI-\d+-.+\.md$/.test(file));
+}
+
+/** Every parseable work-item doc on `origin/main`. */
+async function listWorkItems(deps: SessionDeps): Promise<ListedWorkItem[]> {
+  const docs: ListedWorkItem[] = [];
+  for (const file of await workItemFiles(deps)) {
+    const parsed = parseListed(file, await gitOrStop(deps, ["show", `origin/main:${file}`]));
+    if (parsed) docs.push(parsed);
+    else deps.out(`${file} was skipped: it has no title heading.`);
+  }
+  return docs;
+}
+
 /** The WI doc on `origin/main`: its branch and task title (WS-248, "Identity"). */
 async function workItemDoc(deps: SessionDeps, workItem: number) {
   const prefix = `docs/work-items/${label(workItem)}-`;
-  const files = (
-    await gitOrStop(deps, ["ls-tree", "--name-only", "origin/main", "docs/work-items/"])
-  )
-    .split("\n")
-    .filter((file) => file.startsWith(prefix) && file.endsWith(".md"));
+  const files = (await workItemFiles(deps)).filter((file) => file.startsWith(prefix));
   const [file] = files;
-  if (file === undefined || files.length > 1) {
+  if (file === undefined || files.length !== 1) {
     throw new Stop(EXIT.failed, `origin/main has no single work-item doc ${prefix}*.md.`);
   }
-  const heading = (await gitOrStop(deps, ["show", `origin/main:${file}`])).split("\n")[0] ?? "";
-  const title = heading.replace(/^#\s+/, "").trim();
-  if (!heading.startsWith("# ") || title === "") {
-    throw new Stop(EXIT.failed, `${file} has no title heading.`);
-  }
-  const slug = file.slice("docs/work-items/".length, -".md".length).toLowerCase();
-  return { branch: slug, title };
+  const doc = parseListed(file, await gitOrStop(deps, ["show", `origin/main:${file}`]));
+  if (!doc) throw new Stop(EXIT.failed, `${file} has no title heading.`);
+  return doc;
 }
 
 /**
@@ -465,31 +557,84 @@ const workItemArgument = z
   .transform((value) => Number(value.slice(3)))
   .pipe(z.int().max(2147483647));
 
-async function start(deps: SessionDeps, argument: string | undefined): Promise<number> {
-  const parsed = workItemArgument.safeParse(argument);
-  if (!parsed.success) throw new Stop(EXIT.failed, USAGE);
-  const workItem = parsed.data;
-  const existing = readState(deps.stateFile);
-  if (existing && existing.workItem !== workItem && existing.status !== "lost") {
-    throw new Stop(
+function beginMessage(existing: WorkItemState | undefined): Stop | undefined {
+  if (existing && existing.status !== "lost") {
+    return new Stop(
       EXIT.failed,
       `This worktree holds ${label(existing.workItem)}. Pause it before starting another.`,
     );
   }
+  return undefined;
+}
+
+async function reportHeld(deps: SessionDeps, state: WorkItemState, published: boolean) {
+  const head = await gitOrStop(deps, ["rev-parse", "HEAD"]);
+  deps.out(
+    `Holding ${label(state.workItem)} (task ${state.taskId}) until ${state.expiresAt}, on ` +
+      `${state.branch} at ${head}: ` +
+      (published ? "resumed the published branch." : "a new branch from origin/main."),
+  );
+  await reportCheckpoint(deps, state, published);
+  deps.out("Keep `heartbeat` running in the background while you work.");
+}
+
+function takeoverNote(pull: PullRequestState): string {
+  if (pull === "open") {
+    return "Reuse the open pull request on this branch. Completion is its merge to main. Do not open another.";
+  }
+  if (pull === "unknown") {
+    return (
+      "The pull request state could not be checked. If one is open, reuse it and do not open " +
+      "another. Completion is the merge to main."
+    );
+  }
+  return "No open pull request on this branch. Completion is the merge to main.";
+}
+
+/** Refuses `start` when an open pull request cannot be ruled out (WT-36 decision 5). */
+async function pullRequestForStart(
+  deps: SessionDeps,
+  doc: ListedWorkItem,
+  mode: "start" | "takeover",
+): Promise<PullRequestState> {
+  const pull = await deps.pullRequest(doc.branch);
+  if (mode === "takeover" || pull === "none") return pull;
+  const name = label(doc.workItem);
+  throw new Stop(
+    EXIT.failed,
+    pull === "open"
+      ? `${name} has an open pull request. Continue it with \`takeover ${name}\`.`
+      : `The pull request state of ${name} could not be checked, so start will not take it. ` +
+          `Continue an open pull request with \`takeover ${name}\`.`,
+  );
+}
+
+async function start(
+  deps: SessionDeps,
+  argument: string | undefined,
+  mode: "start" | "takeover",
+): Promise<number> {
+  const parsed = workItemArgument.safeParse(argument);
+  if (!parsed.success) throw new Stop(EXIT.failed, USAGE);
+  const workItem = parsed.data;
+  const existing = readState(deps.stateFile);
+  const blocked = existing?.workItem === workItem ? undefined : beginMessage(existing);
+  if (blocked) throw blocked;
   if ((await gitOrStop(deps, ["status", "--porcelain"])) !== "") {
     throw new Stop(EXIT.failed, "Commit or remove the uncommitted changes first.");
   }
   await gitOrStop(deps, ["fetch", "--prune", "origin"]);
   const doc = await workItemDoc(deps, workItem);
+  const pull = await pullRequestForStart(deps, doc, mode);
   // A start again in the same session reconfirms its acquisition rather than replacing it.
-  const resumed = existing?.workItem === workItem && existing.status !== "lost";
-  const state = resumed ? await renew(deps, existing) : await acquire(deps, workItem, doc);
+  const held = existing?.workItem === workItem && existing.status !== "lost" ? existing : undefined;
+  const state = held ? await renew(deps, held) : await acquire(deps, workItem, doc);
   let published: boolean;
   try {
     published = await checkOut(deps, state.branch);
   } catch (error) {
     // A fresh acquisition this session cannot work on is handed back at once.
-    if (!resumed) {
+    if (!held) {
       await deps.api.call(releaseWorkItemContract, {
         params: reservationParams(deps.config, workItem),
         body: keyOf(state),
@@ -498,27 +643,81 @@ async function start(deps: SessionDeps, argument: string | undefined): Promise<n
     }
     throw error;
   }
-  const head = await gitOrStop(deps, ["rev-parse", "HEAD"]);
-  deps.out(
-    `Holding ${label(workItem)} (task ${state.taskId}) until ${state.expiresAt}, on ` +
-      `${state.branch} at ${head}: ` +
-      (published ? "resumed the published branch." : "a new branch from origin/main."),
-  );
-  await reportCheckpoint(deps, state, published);
-  deps.out("Keep `heartbeat` running in the background while you work.");
+  await reportHeld(deps, state, published);
+  if (mode === "takeover") deps.out(takeoverNote(pull));
   return EXIT.ok;
 }
 
+/**
+ * Acquires the first eligible work-item nobody else holds and that has no open pull
+ * request, and only then checks its branch out (WS-249).
+ */
+async function select(deps: SessionDeps): Promise<number> {
+  const blocked = beginMessage(readState(deps.stateFile));
+  if (blocked) throw blocked;
+  if ((await gitOrStop(deps, ["status", "--porcelain"])) !== "") {
+    throw new Stop(EXIT.failed, "Commit or remove the uncommitted changes first.");
+  }
+  await gitOrStop(deps, ["fetch", "--prune", "origin"]);
+  const chosen = eligibleWorkItems(await listWorkItems(deps));
+  if (chosen.length === 0) {
+    throw new Stop(
+      EXIT.failed,
+      "No Approved work-item on origin/main has all its dependencies Done.",
+    );
+  }
+  let heldByOther = false;
+  for (const doc of chosen) {
+    const pull = await deps.pullRequest(doc.branch);
+    const name = label(doc.workItem);
+    if (pull === "open") {
+      deps.out(`${name} has an open pull request. Continue it with \`takeover ${name}\`.`);
+      continue;
+    }
+    if (pull === "unknown") {
+      deps.out(`The pull request state of ${name} could not be checked, so it was skipped.`);
+      continue;
+    }
+    let state: WorkItemState;
+    try {
+      state = await acquire(deps, doc.workItem, doc);
+    } catch (error) {
+      if (!(error instanceof Stop) || error.code !== EXIT.notHeld) throw error;
+      heldByOther = true;
+      deps.out(error.message);
+      continue;
+    }
+    try {
+      const published = await checkOut(deps, state.branch);
+      await reportHeld(deps, state, published);
+      return EXIT.ok;
+    } catch (error) {
+      await deps.api.call(releaseWorkItemContract, {
+        params: reservationParams(deps.config, doc.workItem),
+        body: keyOf(state),
+      });
+      rmSync(deps.stateFile, { force: true });
+      deps.out(error instanceof Stop ? error.message : "The branch could not be checked out.");
+    }
+  }
+  throw new Stop(heldByOther ? EXIT.notHeld : EXIT.failed, "No eligible work-item can be taken.");
+}
+
 const USAGE =
-  "Usage: node --run work-item -- start WI-NNN | renew | heartbeat | status | publish | " +
-  "pause --progress <text> --next <text>";
+  "Usage: node --run work-item -- select | start WI-NNN | takeover WI-NNN | renew | " +
+  "heartbeat | status | publish | pause --progress <text> --next <text>";
 
 /** Runs one command; answers the process exit code. */
 export async function runWorkItem(args: string[], deps: SessionDeps): Promise<number> {
   try {
     switch (args[0]) {
+      case "select":
+        if (args.length > 1) throw new Stop(EXIT.failed, USAGE);
+        return await select(deps);
       case "start":
-        return await start(deps, args[1]);
+        return await start(deps, args[1], "start");
+      case "takeover":
+        return await start(deps, args[1], "takeover");
       case "renew": {
         const state = await renew(deps, requireState(deps));
         deps.out(`Renewed ${label(state.workItem)} until ${state.expiresAt}.`);

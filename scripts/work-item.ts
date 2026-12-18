@@ -22,6 +22,7 @@ import {
   type ApiResult,
   EXIT,
   type GitResult,
+  type PullRequestState,
   runWorkItem,
   type SessionApi,
   type SessionDeps,
@@ -93,6 +94,33 @@ function createApi(baseUrl: string, token: string, fetcher: typeof fetch): Sessi
   };
 }
 
+const pullRequestList = z.array(z.object({ number: z.number() }));
+
+/** `gh pr list --json number`: a failure or any other text is `unknown` (WS-249). */
+export function classifyPullRequestList(failed: boolean, stdout: string): PullRequestState {
+  if (failed) return "unknown";
+  try {
+    const parsed = pullRequestList.safeParse(JSON.parse(stdout));
+    if (!parsed.success) return "unknown";
+    return parsed.data.length > 0 ? "open" : "none";
+  } catch {
+    return "unknown";
+  }
+}
+
+function pullRequest(cwd: string, branch: string): Promise<PullRequestState> {
+  return new Promise((resolve) => {
+    execFile(
+      "gh",
+      ["pr", "list", "--head", branch, "--state", "open", "--json", "number"],
+      { cwd, encoding: "utf8" },
+      (error, stdout) => {
+        resolve(classifyPullRequestList(error !== null, stdout));
+      },
+    );
+  });
+}
+
 function runGit(cwd: string, args: string[]): Promise<GitResult> {
   return new Promise((resolve) => {
     execFile("git", args, { cwd, encoding: "utf8" }, (error, stdout, stderr) => {
@@ -116,6 +144,7 @@ export async function workItemDeps(options: {
     api: createApi(env.OPANEL_URL, env.OPANEL_TOKEN, options.fetch),
     git: (args) => runGit(options.cwd, args),
     stateFile: join(gitDir.stdout.trim(), "symdeck-work-item.json"),
+    pullRequest: (branch) => pullRequest(options.cwd, branch),
     config: { project: env.OPANEL_WORK_ITEM_PROJECT, repository: env.OPANEL_WORK_ITEM_REPOSITORY },
     out: options.out,
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),

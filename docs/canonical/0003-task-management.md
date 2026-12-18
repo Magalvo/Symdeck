@@ -273,11 +273,18 @@ Acquisition, renewal, release and takeover are attributed to the acting agent in
 history. Task trash retains the work-item link for restoration.
 
 A session works the reservation with the repository command `node --run work-item`
-([WS-248](../work-specs/WS-248-resume-work-item.md)). It renews every 5 minutes and stops
-publishing when it cannot confirm the reservation. To pause, it pushes the branch
+([WS-248](../work-specs/WS-248-resume-work-item.md),
+[WS-249](../work-specs/WS-249-enforce-work-item-reservation.md)). It renews every 5 minutes
+and stops publishing when it cannot confirm the reservation. To pause, it pushes the branch
 `wi-NNN-<slug>`, comments a checkpoint with progress and the next action on the task, then
 releases. The next session derives the same branch from the work-item doc on `main`, so it
-resumes published work even when no checkpoint was recorded.
+resumes published work even when no checkpoint was recorded. `select` reserves an Approved
+item whose dependencies are Done before it checks that branch out, and moves on when
+another session holds it. It skips an item with an open pull request, including one never
+recorded on the task, and an item whose pull request state it cannot check. `takeover`
+is the explicit handover: a conflict while the reservation is held, and after release or
+expiry a new reservation on the same branch and pull request. The item is done when that
+pull request merges.
 
 ## 10. Delivery phases
 
