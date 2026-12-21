@@ -254,7 +254,7 @@ describe("TeamPage: delete the team", () => {
     expect(screen.queryByRole("region", { name: "Danger zone" })).toBeNull();
   });
 
-  it("asks first; Cancel does nothing", async () => {
+  it("asks first; Cancel does nothing and gives the focus back", async () => {
     const user = await renderLoaded();
 
     await user.click(screen.getByRole("button", { name: "Delete team" }));
@@ -263,6 +263,9 @@ describe("TeamPage: delete the team", () => {
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
 
     expect(calls("DELETE")).toHaveLength(0);
+    await vi.waitFor(() => {
+      expect(screen.getByRole("button", { name: "Delete team" })).toHaveFocus();
+    });
   });
 
   it("deletes and goes back to the list", async () => {

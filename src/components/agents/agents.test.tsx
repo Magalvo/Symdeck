@@ -366,6 +366,20 @@ describe("AgentDetail (WS-077 test 5)", () => {
     expect(screen.getByText("One")).toBeInTheDocument();
   });
 
+  it("gives the focus back to the button that asked when the question is cancelled (WS-250)", async () => {
+    detail(agent(), [token({ id: ONE, name: "CI" })]);
+
+    for (const name of ["Revoke CI", "Disable agent"]) {
+      await userEvent.click(await screen.findByRole("button", { name }));
+      await userEvent.click(
+        within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Cancel" }),
+      );
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name })).toHaveFocus();
+      });
+    }
+  });
+
   it("disables the agent after a confirmation, and re-enables it", async () => {
     on(`PATCH /api/v1/agents/${AGENT_ID}`, (call) =>
       Response.json(
@@ -375,12 +389,13 @@ describe("AgentDetail (WS-077 test 5)", () => {
     detail(agent(), []);
 
     const zone = await screen.findByRole("region", { name: "Danger zone" });
+    expect(screen.getAllByRole("region").at(-1)).toBe(zone);
     await userEvent.click(within(zone).getByRole("button", { name: "Disable agent" }));
     const confirm = await screen.findByRole("alertdialog");
     expect(within(confirm).getByText(/Its tokens stop working at once/)).toBeInTheDocument();
     await userEvent.click(within(confirm).getByRole("button", { name: "Disable" }));
 
-    expect(await screen.findByRole("button", { name: "Re-enable agent" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Re-enable agent" })).toHaveFocus();
     expect(screen.getByRole("button", { name: "Create token" })).toBeDisabled();
 
     await userEvent.click(screen.getByRole("button", { name: "Re-enable agent" }));

@@ -21,7 +21,7 @@ import {
   todo,
   uiLabel,
 } from "@/components/board/test-data";
-import { choose, optionsOf } from "@/components/choose-option";
+import { choose, optionsOf } from "@/components/select-testing";
 import {
   bodyOf,
   calls,

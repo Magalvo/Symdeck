@@ -195,6 +195,7 @@ export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {})
     read(filter, sort);
   }
 
+  const empty = phase === "ready" && items.length === 0;
   return (
     <Page kind="list" className="gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -223,6 +224,7 @@ export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {})
         sprints
         people={uniquePeople(items)}
         ignored={ignored}
+        clearable={!empty}
       />
 
       <p
@@ -252,7 +254,7 @@ export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {})
         </div>
       )}
 
-      {phase === "ready" && items.length === 0 && (
+      {empty && (
         <section aria-label={t("taskList.none")}>
           {isEmpty(shownFilter) ? (
             <EmptyState icon={ListTodoIcon}>{t("taskList.empty")}</EmptyState>

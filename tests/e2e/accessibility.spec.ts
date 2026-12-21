@@ -204,7 +204,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     ]) {
       await page.goto(path);
       const bar = page.getByRole("search", { name: "Filter tasks" });
-      await expect(bar.getByRole("button", { name: "Clear filters" })).toBeVisible();
+      // In the bar, or with the sentence when nothing matches (WS-250).
+      await expect(page.getByRole("button", { name: "Clear filters" })).toBeVisible();
       await expect(page.getByRole("status", { name: "List status" })).toBeVisible();
       expect(await violations(page), path).toEqual([]);
       await bar.getByRole("button", { name: "Project", exact: true }).click();

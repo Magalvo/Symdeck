@@ -67,16 +67,16 @@ the task page's).
 
 ## Files
 
-| Path                                                                   | Change |
-| ---------------------------------------------------------------------- | ------ |
-| `src/components/{page,empty-state,danger-zone,field-select}.tsx`       | create |
-| `src/components/choose-option.ts` (test helper), `tests/e2e/select.ts` | create |
-| `src/lib/i18n/messages/page.ts`, `index.ts`, `projects.ts`             | modify |
-| `src/components/task/{task-detail,details-section,links-section}.tsx`  | modify |
-| `src/components/{agents,teams,projects,epics,home,people,profile}/`    | modify |
-| `src/components/{task-list,backlog,sprints}/`                          | modify |
-| `src/app/(app)/projects/[projectKey]/tasks/[taskKey]/page.tsx`         | modify |
-| their tests, `tests/e2e/`, `CODING_STANDARDS.md`, `CHANGELOG.md`       | modify |
+| Path                                                                    | Change |
+| ----------------------------------------------------------------------- | ------ |
+| `src/components/{page,empty-state,danger-zone,field-select}.tsx`        | create |
+| `src/components/select-testing.ts` (test helper), `tests/e2e/select.ts` | create |
+| `src/lib/i18n/messages/page.ts`, `index.ts`, `projects.ts`              | modify |
+| `src/components/task/{task-detail,details-section,links-section}.tsx`   | modify |
+| `src/components/{agents,teams,projects,epics,home,people,profile}/`     | modify |
+| `src/components/{task-list,backlog,sprints}/`                           | modify |
+| `src/app/(app)/projects/[projectKey]/tasks/[taskKey]/page.tsx`          | modify |
+| their tests, `tests/e2e/`, `CODING_STANDARDS.md`, `CHANGELOG.md`        | modify |
 
 ## Data model changes
 

@@ -52,6 +52,7 @@ test("pages of the same kind share one width, and the board takes all of it (WS-
       "/",
       "/tasks",
       "/projects",
+      "/projects/access-recovery",
       "/teams",
       "/people",
       "/agents",
@@ -76,4 +77,6 @@ test("pages of the same kind share one width, and the board takes all of it (WS-
   await page.goto(`/projects/${key}`);
   await expect(page.getByRole("link", { name: "Measure me" })).toBeVisible();
   await expect(page.locator("[data-slot=page]")).toHaveCount(0);
+  const board = await page.locator("main > *").first().boundingBox();
+  expect(board?.width).toBeGreaterThan(1152);
 });

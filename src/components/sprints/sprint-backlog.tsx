@@ -648,7 +648,7 @@ export function SprintBacklog({
       ) : (
         <SprintHeader
           sprint={active}
-          className="max-w-none bg-muted/50"
+          className="bg-muted/50"
           actions={
             <>
               {manageable && (

@@ -2,7 +2,7 @@
 
 import { KeyRoundIcon } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AccountName } from "@/components/account-name";
 import { DangerZone } from "@/components/danger-zone";
@@ -86,6 +86,8 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
   const [failed, setFailed] = useState<MessageKey | null>(null);
   const [message, setMessage] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  /** The button that asked the open question, which gets the focus back. */
+  const asker = useRef<HTMLButtonElement>(null);
 
   const reloadTokens = useCallback(() => {
     callApi(listApiTokensContract, { params: { agentId } }).then(
@@ -312,7 +314,8 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
                         variant="outline"
                         size="sm"
                         aria-label={t("agents.tokens.revokeName", { name: token.name })}
-                        onClick={() => {
+                        onClick={(event) => {
+                          asker.current = event.currentTarget;
                           setConfirmation({ kind: "revoke", token });
                         }}
                       >
@@ -335,7 +338,8 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
       >
         <Button
           variant={active ? "destructive" : "outline"}
-          onClick={() => {
+          onClick={(event) => {
+            asker.current = event.currentTarget;
             setConfirmation({ kind: active ? "disable" : "reenable" });
           }}
         >
@@ -350,7 +354,13 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
         }}
       >
         {text !== null && (
-          <AlertDialogContent>
+          <AlertDialogContent
+            onCloseAutoFocus={(event) => {
+              // Opened without a trigger, so the dialog cannot find the button by itself.
+              event.preventDefault();
+              asker.current?.focus();
+            }}
+          >
             <AlertDialogHeader>
               <AlertDialogTitle>{text.title}</AlertDialogTitle>
               <AlertDialogDescription>{text.description}</AlertDialogDescription>

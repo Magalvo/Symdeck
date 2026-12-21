@@ -3,7 +3,7 @@
 import { UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AccountAvatar } from "@/components/account-avatar";
 import { DangerZone } from "@/components/danger-zone";
@@ -58,6 +58,7 @@ export function TeamPage({
   const [phase, setPhase] = useState<Phase>("loading");
   const [message, setMessage] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const deleteButton = useRef<HTMLButtonElement>(null);
 
   function load(): Promise<void> {
     return callApi(getTeamContract, { params: { teamId } }).then(
@@ -241,6 +242,7 @@ export function TeamPage({
       {phase === "ready" && team !== null && canManageTeams && (
         <DangerZone description={t("teams.page.deleteDescription")}>
           <Button
+            ref={deleteButton}
             variant="destructive"
             onClick={() => {
               setConfirmingDelete(true);
@@ -249,7 +251,13 @@ export function TeamPage({
             {t("teams.page.delete")}
           </Button>
           <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
-            <AlertDialogContent>
+            <AlertDialogContent
+              onCloseAutoFocus={(event) => {
+                // Opened without a trigger, so the dialog cannot find the button by itself.
+                event.preventDefault();
+                deleteButton.current?.focus();
+              }}
+            >
               <AlertDialogHeader>
                 <AlertDialogTitle>
                   {t("teams.page.deleteTitle", { name: team.name })}
