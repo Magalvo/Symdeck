@@ -15,6 +15,7 @@ import { home } from "./home";
 import { labelChips } from "./label-chips";
 import { labelColours } from "./label-colours";
 import { markdownEditor } from "./markdown-editor";
+import { page } from "./page";
 import { people } from "./people";
 import { problems } from "./problems";
 import { profile } from "./profile";
@@ -47,6 +48,7 @@ export const areas = [
   { name: "labelChips", messages: labelChips },
   { name: "labelColours", messages: labelColours },
   { name: "markdownEditor", messages: markdownEditor },
+  { name: "page", messages: page },
   { name: "people", messages: people },
   { name: "problems", messages: problems },
   { name: "profile", messages: profile },

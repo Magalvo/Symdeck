@@ -1068,7 +1068,7 @@ describe("TaskDetail: live (WS-049 section 3)", () => {
   });
 
   it("reads the columns and the open epics again when they change", async () => {
-    await renderLive();
+    const user = await renderLive();
     on(
       COLUMNS,
       page([
@@ -1083,8 +1083,11 @@ describe("TaskDetail: live (WS-049 section 3)", () => {
     send("column.changed", { entity: "column", entityId: todo.id, version: 2 });
     send("epic.changed", { entity: "epic", entityId: launch.id, version: 2 });
 
-    expect(await within(details()).findByRole("option", { name: "Review" })).toBeInTheDocument();
-    expect(await within(details()).findByRole("option", { name: "Beta" })).toBeInTheDocument();
+    await user.click(within(details()).getByLabelText("Column"));
+    expect(await screen.findByRole("option", { name: "Review" })).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.click(within(details()).getByLabelText("Epic"));
+    expect(await screen.findByRole("option", { name: "Beta" })).toBeVisible();
   });
 
   it("loads the task and its comments again after a reconnect", async () => {
@@ -2768,7 +2771,7 @@ describe("TaskDetail: the sprint (WS-143)", () => {
     });
 
     it("reads the sprints again when they change", async () => {
-      await renderTask({ project: withSprints, current: inBacklog });
+      const user = await renderTask({ project: withSprints, current: inBacklog });
       act(() => {
         FakeSource.latest().open();
       });
@@ -2787,9 +2790,8 @@ describe("TaskDetail: the sprint (WS-143)", () => {
         });
       });
 
-      expect(
-        await within(details()).findByRole("option", { name: "Sprint 6 (planned)" }),
-      ).toBeInTheDocument();
+      await user.click(sprintSelect());
+      expect(await screen.findByRole("option", { name: "Sprint 6 (planned)" })).toBeVisible();
     });
 
     function sprintChanged(changed: Sprint) {
@@ -2808,7 +2810,7 @@ describe("TaskDetail: the sprint (WS-143)", () => {
     }
 
     it("keeps the newer of two reads of the sprints answered in reverse order (WS-241 test 7)", async () => {
-      await renderTask({ project: withSprints, current: inBacklog });
+      const user = await renderTask({ project: withSprints, current: inBacklog });
       act(() => {
         FakeSource.latest().open();
       });
@@ -2824,9 +2826,7 @@ describe("TaskDetail: the sprint (WS-143)", () => {
         await older(page([s4, s5]));
       });
 
-      expect(
-        within(details()).getByRole("option", { name: "Sprint 6 (planned)" }),
-      ).toBeInTheDocument();
+      expect(await optionsOf(user, sprintSelect())).toContain("Sprint 6 (planned)");
     });
 
     it("shows a Viewer a sprint's new name after a rename, reading no sprints (WS-241 test 8)", async () => {
@@ -3253,11 +3253,7 @@ describe("TaskDetail: interface language (WS-184)", () => {
     on("GET /api/v1/tasks?limit=20&sort=-updated&q=log", json({ items: [], nextCursor: null }));
     await user.click(within(links).getByRole("button", { name: "Adicionar ligação" }));
     const dialog = screen.getByRole("dialog", { name: "Ligar OPA-1 a outra tarefa" });
-    expect(
-      within(within(dialog).getByLabelText("Tipo de ligação"))
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual([
+    expect(await optionsOf(user, within(dialog).getByLabelText("Tipo de ligação"))).toEqual([
       "Bloqueia",
       "É bloqueada por",
       "Duplica",

@@ -146,6 +146,7 @@ export const projects = {
     "projects.settings.details.archiveExplain":
       "Everything in it becomes read-only until it is unarchived.",
     "projects.settings.details.archiveAction": "Archive",
+    "projects.settings.details.unarchiveExplain": "Everything in it can be edited again.",
     "projects.settings.details.archived": "{key} was archived.",
     "projects.settings.details.unarchived": "{key} was unarchived.",
     "projects.settings.details.archiveFailed": "Could not archive the project. Try again.",
@@ -402,6 +403,7 @@ export const projects = {
     "projects.settings.details.archiveExplain":
       "Tudo o que contém fica só de leitura até ser desarquivado.",
     "projects.settings.details.archiveAction": "Arquivar",
+    "projects.settings.details.unarchiveExplain": "Tudo o que contém volta a poder ser editado.",
     "projects.settings.details.archived": "{key} foi arquivado.",
     "projects.settings.details.unarchived": "{key} foi desarquivado.",
     "projects.settings.details.archiveFailed":

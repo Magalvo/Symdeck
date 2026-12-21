@@ -86,10 +86,7 @@ export function CompletedSprints({ projectKey }: Readonly<{ projectKey: string }
   });
 
   return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className="grid w-full max-w-3xl gap-2 rounded-xl border p-2"
-    >
+    <section aria-labelledby={`${id}-heading`} className="grid w-full gap-2 rounded-xl border p-2">
       <h2 id={`${id}-heading`} className="font-medium">
         <button
           type="button"

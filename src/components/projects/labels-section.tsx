@@ -1,8 +1,9 @@
 "use client";
 
-import { PencilIcon, Trash2Icon } from "lucide-react";
+import { PencilIcon, TagIcon, Trash2Icon } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { COLOUR_KEYS } from "@/components/labels/colours";
 import { LabelChip } from "@/components/labels/label-chip";
@@ -177,7 +178,7 @@ export function LabelsSection({
         <p className="text-sm text-muted-foreground">{t("projects.settings.labels.loading")}</p>
       )}
       {labels?.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t("projects.settings.labels.empty")}</p>
+        <EmptyState icon={TagIcon}>{t("projects.settings.labels.empty")}</EmptyState>
       )}
 
       {labels !== null && labels.length > 0 && (

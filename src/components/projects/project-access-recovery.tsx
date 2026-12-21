@@ -1,9 +1,12 @@
 "use client";
 
+import { FolderKanbanIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -58,7 +61,7 @@ export function ProjectAccessRecovery() {
   }
 
   return (
-    <div className="grid max-w-3xl gap-4">
+    <Page kind="list" className="gap-4">
       <div>
         <Link href="/projects" className="text-sm text-muted-foreground hover:underline">
           {t("projects.title")}
@@ -81,7 +84,9 @@ export function ProjectAccessRecovery() {
           </Button>
         </div>
       )}
-      {projects?.length === 0 && <p>{t("projects.recovery.empty")}</p>}
+      {projects?.length === 0 && (
+        <EmptyState icon={FolderKanbanIcon}>{t("projects.recovery.empty")}</EmptyState>
+      )}
       {projects && projects.length > 0 && (
         <Table>
           <TableHeader>
@@ -121,7 +126,7 @@ export function ProjectAccessRecovery() {
           </TableBody>
         </Table>
       )}
-    </div>
+    </Page>
   );
 }
 

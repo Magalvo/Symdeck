@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { taskHref } from "@/components/board/task-card";
 import { FieldHelp } from "@/components/field-help/field-help";
+import { FieldSelect } from "@/components/field-select";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
@@ -307,21 +308,18 @@ function LinkForm({
             </label>
             <FieldHelp field="linkType" />
           </div>
-          <select
+          <FieldSelect
             id={`${id}-type`}
-            value={readingIndex}
-            className="h-9 rounded-md border border-input bg-transparent px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
-            onChange={(event) => {
-              setReadingIndex(Number(event.target.value));
+            value={String(readingIndex)}
+            options={LINK_GROUPS.map((group, index) => ({
+              value: String(index),
+              label: t(group.label),
+            }))}
+            onChange={(value) => {
+              setReadingIndex(Number(value));
               setError(null);
             }}
-          >
-            {LINK_GROUPS.map((group, index) => (
-              <option key={group.label} value={index}>
-                {t(group.label)}
-              </option>
-            ))}
-          </select>
+          />
         </div>
         <div className="grid gap-2">
           <label htmlFor={`${id}-q`} className="text-sm font-medium">

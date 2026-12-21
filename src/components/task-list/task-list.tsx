@@ -1,8 +1,9 @@
 "use client";
 
-import { RefreshCwIcon } from "lucide-react";
+import { ListTodoIcon, RefreshCwIcon, SearchXIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import {
   filterParams,
   isEmpty,
@@ -12,6 +13,7 @@ import {
 } from "@/components/filters/task-filter";
 import { TaskFilterBar } from "@/components/filters/task-filter-bar";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePagedList } from "@/hooks/use-paged-list";
@@ -194,7 +196,7 @@ export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {})
   }
 
   return (
-    <div className="grid min-w-0 gap-4">
+    <Page kind="list" className="gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         {projectKey === undefined && (
           <h1 className="text-2xl font-semibold tracking-tight">{t("taskList.title")}</h1>
@@ -251,25 +253,26 @@ export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {})
       )}
 
       {phase === "ready" && items.length === 0 && (
-        <section
-          aria-label={t("taskList.none")}
-          className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground"
-        >
+        <section aria-label={t("taskList.none")}>
           {isEmpty(shownFilter) ? (
-            <p>{t("taskList.empty")}</p>
+            <EmptyState icon={ListTodoIcon}>{t("taskList.empty")}</EmptyState>
           ) : (
-            <>
-              <p>{t("taskList.noMatch")}</p>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setFilter({});
-                }}
-              >
-                {t("taskList.clear")}
-              </Button>
-            </>
+            <EmptyState
+              icon={SearchXIcon}
+              action={
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setFilter({});
+                  }}
+                >
+                  {t("taskList.clear")}
+                </Button>
+              }
+            >
+              {t("taskList.noMatch")}
+            </EmptyState>
           )}
         </section>
       )}
@@ -291,6 +294,6 @@ export function TaskList({ projectKey }: Readonly<{ projectKey?: string }> = {})
           )}
         </>
       )}
-    </div>
+    </Page>
   );
 }
