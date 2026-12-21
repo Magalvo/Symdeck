@@ -7,6 +7,7 @@ import { request as playwrightRequest } from "@playwright/test";
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { seedAccount, seedAgent, seedAgentToken } from "./seed";
+import { choose } from "./select";
 
 const password = "an e2e bugs password, long enough";
 const headers = { Origin: E2E_BASE_URL };
@@ -99,7 +100,7 @@ test("an agent's reports show on the card and in the detail; a regression links 
 
   // The Manager corrects the severity; the card follows.
   const details = dialog.getByRole("region", { name: "Details" });
-  await details.getByLabel("Severity").selectOption("critical");
+  await choose(details.getByLabel("Severity"), "Critical");
   await details.getByRole("button", { name: "Save changes" }).click();
   await expect(dialog.getByRole("status", { name: "Task messages" })).toHaveText("Saved.");
   await page.goBack();

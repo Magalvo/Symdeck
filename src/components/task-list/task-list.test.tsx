@@ -251,6 +251,8 @@ describe("TaskList: empty and failed (WS-130 test 8)", () => {
 
     const empty = await screen.findByRole("region", { name: "No tasks" });
     expect(empty).toHaveTextContent("No tasks match these filters.");
+    // Once on the page: the filter bar leaves it to the empty list (WS-250).
+    expect(screen.getAllByRole("button", { name: "Clear filters" })).toHaveLength(1);
     await user.click(within(empty).getByRole("button", { name: "Clear filters" }));
 
     await waitFor(() => {

@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 
+import { DangerZone } from "@/components/danger-zone";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { isNewer } from "@/components/live-sync/version";
 import {
@@ -34,9 +35,13 @@ import { useSettingsFormId, useSettingsPart } from "./settings-form";
 
 /**
  * Name and description, archive and unarchive (WS-036 section 5). Name and description save
- * with the page's one Save (WS-199); archive and unarchive act at once.
+ * with the page's one Save (WS-199); archive and unarchive act at once, from the danger zone
+ * at the foot of the page, after the other sections, `children` (WS-250).
  */
-export function DetailsSection({ announce }: Readonly<{ announce: (message: string) => void }>) {
+export function DetailsSection({
+  announce,
+  children,
+}: Readonly<{ announce: (message: string) => void; children: ReactNode }>) {
   const id = useId();
   const { t } = useInterfaceLanguage();
   const { project, setProject } = useProject();
@@ -218,111 +223,122 @@ export function DetailsSection({ announce }: Readonly<{ announce: (message: stri
   }
 
   return (
-    <section aria-labelledby={`${id}-heading`} className="grid gap-4">
-      <h2 id={`${id}-heading`} className="text-lg font-semibold">
-        {t("projects.settings.details.title")}
-      </h2>
-      <div className="grid gap-4">
-        <div className="grid gap-1.5">
-          <label htmlFor={`${id}-name`} className="text-sm font-medium">
-            {t("projects.field.name")}
-          </label>
-          <Input
-            ref={nameInput}
-            id={`${id}-name`}
-            // Enter in the name saves the page, as it saved the Details form (WS-199).
-            form={formId}
-            value={name}
-            disabled={archived}
-            onChange={(event) => {
-              setName(event.target.value);
-            }}
-            aria-invalid={nameError === null ? undefined : true}
-            aria-describedby={nameError === null ? undefined : `${id}-name-error`}
-            autoComplete="off"
-          />
-          {nameError !== null && (
-            <p id={`${id}-name-error`} className="text-sm text-destructive">
-              {nameError}
+    <>
+      <section aria-labelledby={`${id}-heading`} className="grid gap-4">
+        <h2 id={`${id}-heading`} className="text-lg font-semibold">
+          {t("projects.settings.details.title")}
+        </h2>
+        <div className="grid gap-4">
+          <div className="grid gap-1.5">
+            <label htmlFor={`${id}-name`} className="text-sm font-medium">
+              {t("projects.field.name")}
+            </label>
+            <Input
+              ref={nameInput}
+              id={`${id}-name`}
+              // Enter in the name saves the page, as it saved the Details form (WS-199).
+              form={formId}
+              value={name}
+              disabled={archived}
+              onChange={(event) => {
+                setName(event.target.value);
+              }}
+              aria-invalid={nameError === null ? undefined : true}
+              aria-describedby={nameError === null ? undefined : `${id}-name-error`}
+              autoComplete="off"
+            />
+            {nameError !== null && (
+              <p id={`${id}-name-error`} className="text-sm text-destructive">
+                {nameError}
+              </p>
+            )}
+          </div>
+          <div className="grid gap-1.5">
+            <label htmlFor={`${id}-description`} className="text-sm font-medium">
+              {t("projects.field.description")}
+            </label>
+            <Textarea
+              id={`${id}-description`}
+              value={description}
+              disabled={archived}
+              onChange={(event) => {
+                setDescription(event.target.value);
+              }}
+              aria-describedby={`${id}-description-hint`}
+            />
+            <p id={`${id}-description-hint`} className="text-xs text-muted-foreground">
+              {t("projects.settings.details.markdown")}
             </p>
-          )}
+          </div>
+          <div>
+            <ExportProjectButton
+              projectId={project.id}
+              projectKey={project.key}
+              announce={announce}
+            />
+          </div>
         </div>
-        <div className="grid gap-1.5">
-          <label htmlFor={`${id}-description`} className="text-sm font-medium">
-            {t("projects.field.description")}
-          </label>
-          <Textarea
-            id={`${id}-description`}
-            value={description}
-            disabled={archived}
-            onChange={(event) => {
-              setDescription(event.target.value);
+      </section>
+      {children}
+      <DangerZone
+        description={t(
+          archived
+            ? "projects.settings.details.unarchiveExplain"
+            : "projects.settings.details.archiveExplain",
+        )}
+      >
+        {archived ? (
+          <Button
+            ref={unarchiveButton}
+            type="button"
+            variant="outline"
+            onClick={() => void archive(false)}
+          >
+            {t("projects.settings.details.unarchive")}
+          </Button>
+        ) : (
+          <Button
+            ref={archiveButton}
+            type="button"
+            variant="destructive"
+            onClick={() => {
+              setConfirmingArchive(true);
             }}
-            aria-describedby={`${id}-description-hint`}
-          />
-          <p id={`${id}-description-hint`} className="text-xs text-muted-foreground">
-            {t("projects.settings.details.markdown")}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <ExportProjectButton
-            projectId={project.id}
-            projectKey={project.key}
-            announce={announce}
-          />
-          {archived ? (
-            <Button
-              ref={unarchiveButton}
-              type="button"
-              variant="outline"
-              onClick={() => void archive(false)}
-            >
-              {t("projects.settings.details.unarchive")}
-            </Button>
-          ) : (
-            <Button
-              ref={archiveButton}
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                setConfirmingArchive(true);
-              }}
-            >
-              {t("projects.settings.details.archive")}
-            </Button>
-          )}
-        </div>
-      </div>
-      <AlertDialog open={confirmingArchive} onOpenChange={setConfirmingArchive}>
-        <AlertDialogContent
-          onCloseAutoFocus={(event) => {
-            // Opened without a trigger: back to "Archive project", or to "Unarchive project"
-            // if the archive was answered before the dialog finished closing.
-            event.preventDefault();
-            (unarchiveButton.current ?? archiveButton.current)?.focus();
-          }}
-        >
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("projects.settings.details.archiveConfirm", { key: project.key })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("projects.settings.details.archiveExplain")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("projects.cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setConfirmingArchive(false);
-                void archive(true);
-              }}
-            >
-              {t("projects.settings.details.archiveAction")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </section>
+          >
+            {t("projects.settings.details.archive")}
+          </Button>
+        )}
+        <AlertDialog open={confirmingArchive} onOpenChange={setConfirmingArchive}>
+          <AlertDialogContent
+            onCloseAutoFocus={(event) => {
+              // Opened without a trigger: back to "Archive project", or to "Unarchive project"
+              // if the archive was answered before the dialog finished closing.
+              event.preventDefault();
+              (unarchiveButton.current ?? archiveButton.current)?.focus();
+            }}
+          >
+            <AlertDialogHeader>
+              <AlertDialogTitle>
+                {t("projects.settings.details.archiveConfirm", { key: project.key })}
+              </AlertDialogTitle>
+              <AlertDialogDescription>
+                {t("projects.settings.details.archiveExplain")}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("projects.cancel")}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => {
+                  setConfirmingArchive(false);
+                  void archive(true);
+                }}
+              >
+                {t("projects.settings.details.archiveAction")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </DangerZone>
+    </>
   );
 }

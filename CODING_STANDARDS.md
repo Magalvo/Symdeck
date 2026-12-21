@@ -27,6 +27,22 @@ reads `AGENTS.md`; this file is read at review.
 The conventions of canonical doc [0004](docs/canonical/0004-api-conventions.md): paths,
 pagination, problem-details errors with stable codes, versioning.
 
+## Pages
+
+The rules every page follows (WI-250). Each has one component in `src/components/`.
+
+- **Width**: a page's content is in `<Page kind>`: `list`, `detail` or `form`. A page never
+  writes a `max-w-*` of its own. The board alone takes the whole width.
+- **Nothing to show**: a page's list with nothing in it is an `<EmptyState>`: an icon, a
+  sentence and, for someone who may do it, the action that fills it, which is then not in the
+  header too. If the list changes live, the page keeps the action's dialog mounted. A section
+  of a page keeps its action in its own heading. One line inside a card, a drop area, a dialog
+  or under a picker stays a line.
+- **Destructive actions** on what the page shows are not among the everyday ones: a
+  `<DangerZone>` as the last section, or a menu where the page has no fixed foot (a task).
+- **Selects** in new form code are the shadcn/ui `Select` (`<FieldSelect>`). The native ones
+  outside the task page are a follow-up of WS-250.
+
 ## Tests
 
 - **Unit** (Vitest): pure logic, Zod schemas, permission checks.

@@ -1,9 +1,12 @@
 "use client";
 
+import { ArchiveIcon, FolderKanbanIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -91,8 +94,11 @@ export function ProjectsPage({
     }
   }
 
+  // An empty list offers it with its sentence; a new project never fills the archived one.
+  const newInHeader = archived || phase === "error" || (phase === "ready" && projects.length > 0);
+
   return (
-    <div className="grid max-w-3xl gap-4">
+    <Page kind="list" className="gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t("projects.title")}</h1>
         <div className="flex flex-wrap gap-2">
@@ -102,7 +108,7 @@ export function ProjectsPage({
             </Button>
           )}
           {canManageProjects && <PreviewImportDialog />}
-          {canManageProjects && <NewProjectDialog />}
+          {canManageProjects && newInHeader && <NewProjectDialog />}
         </div>
       </div>
 
@@ -148,9 +154,12 @@ export function ProjectsPage({
       )}
 
       {phase === "ready" && projects.length === 0 && (
-        <p className="text-sm text-muted-foreground">
+        <EmptyState
+          icon={archived ? ArchiveIcon : FolderKanbanIcon}
+          action={canManageProjects && !archived && <NewProjectDialog />}
+        >
           {archived ? t("projects.list.emptyArchived") : t("projects.list.empty")}
-        </p>
+        </EmptyState>
       )}
 
       {phase === "ready" && projects.length > 0 && (
@@ -187,6 +196,6 @@ export function ProjectsPage({
           )}
         </>
       )}
-    </div>
+    </Page>
   );
 }

@@ -237,7 +237,24 @@ describe("TeamPage: remove a member", () => {
 });
 
 describe("TeamPage: delete the team", () => {
-  it("asks first; Cancel does nothing", async () => {
+  it("keeps Delete in the danger zone after the members, away from the other actions (WS-250)", async () => {
+    await renderLoaded();
+
+    const zone = screen.getByRole("region", { name: "Danger zone" });
+    expect(within(zone).getAllByRole("button")).toHaveLength(1);
+    expect(within(zone).getByRole("button", { name: "Delete team" })).toBeVisible();
+    expect(
+      screen.getByRole("table").compareDocumentPosition(zone) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("has no danger zone for someone who cannot manage teams (WS-250)", async () => {
+    await renderLoaded(false);
+
+    expect(screen.queryByRole("region", { name: "Danger zone" })).toBeNull();
+  });
+
+  it("asks first; Cancel does nothing and gives the focus back", async () => {
     const user = await renderLoaded();
 
     await user.click(screen.getByRole("button", { name: "Delete team" }));
@@ -246,6 +263,9 @@ describe("TeamPage: delete the team", () => {
     await user.click(within(confirm).getByRole("button", { name: "Cancel" }));
 
     expect(calls("DELETE")).toHaveLength(0);
+    await vi.waitFor(() => {
+      expect(screen.getByRole("button", { name: "Delete team" })).toHaveFocus();
+    });
   });
 
   it("deletes and goes back to the list", async () => {
@@ -297,7 +317,8 @@ describe("TeamPage in European Portuguese (WI-189)", () => {
     expect(within(screen.getByRole("row", { name: /Bob/ })).getByText("Desativado")).toBeVisible();
     expect(screen.getByRole("columnheader", { name: "Membro" })).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "Eliminar equipa" }));
+    const zone = screen.getByRole("region", { name: "Zona de perigo" });
+    await user.click(within(zone).getByRole("button", { name: "Eliminar equipa" }));
     const confirm = screen.getByRole("alertdialog", { name: "Eliminar Frontend?" });
     expect(confirm).toHaveTextContent("Os membros ficam; só a equipa é que sai.");
     await user.click(within(confirm).getByRole("button", { name: "Eliminar" }));

@@ -1,10 +1,14 @@
 "use client";
 
+import { KeyRoundIcon } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { AccountName } from "@/components/account-name";
+import { DangerZone } from "@/components/danger-zone";
+import { EmptyState } from "@/components/empty-state";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -82,6 +86,8 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
   const [failed, setFailed] = useState<MessageKey | null>(null);
   const [message, setMessage] = useState("");
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  /** The button that asked the open question, which gets the focus back. */
+  const asker = useRef<HTMLButtonElement>(null);
 
   const reloadTokens = useCallback(() => {
     callApi(listApiTokensContract, { params: { agentId } }).then(
@@ -163,23 +169,23 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
 
   if (failed !== null) {
     return (
-      <div className="grid max-w-5xl gap-2">
+      <Page kind="detail" className="gap-2">
         <p role="alert" className="text-sm text-destructive">
           {t(failed)}
         </p>
         <Link href="/agents" className="text-sm underline underline-offset-4">
           {t("agents.detail.backFailed")}
         </Link>
-      </div>
+      </Page>
     );
   }
 
   if (agent === null) {
     return (
-      <div className="grid max-w-5xl gap-2">
+      <Page kind="detail" className="gap-2">
         <p className="text-sm text-muted-foreground">{t("agents.detail.loading")}</p>
         <Skeleton className="h-9 w-64" />
-      </div>
+      </Page>
     );
   }
 
@@ -199,7 +205,7 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
             .join(", ");
 
   return (
-    <div className="grid max-w-5xl gap-6">
+    <Page kind="detail" className="gap-6">
       <div className="grid gap-1">
         <Link
           href="/agents"
@@ -212,23 +218,13 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
             <AccountName account={{ name: agent.name, kind: "agent" }} />
             {!active && <Badge variant="secondary">{t("agents.status.disabled")}</Badge>}
           </h1>
-          <div className="flex gap-2">
-            <AgentFormDialog
-              mode={{ kind: "edit", agent }}
-              onSaved={(saved) => {
-                setAgent(saved);
-                setMessage(t("agents.detail.saved"));
-              }}
-            />
-            <Button
-              variant={active ? "destructive" : "outline"}
-              onClick={() => {
-                setConfirmation({ kind: active ? "disable" : "reenable" });
-              }}
-            >
-              {active ? t("agents.detail.disable") : t("agents.detail.reenable")}
-            </Button>
-          </div>
+          <AgentFormDialog
+            mode={{ kind: "edit", agent }}
+            onSaved={(saved) => {
+              setAgent(saved);
+              setMessage(t("agents.detail.saved"));
+            }}
+          />
         </div>
       </div>
 
@@ -276,7 +272,7 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
         {!active && <p className="text-sm text-muted-foreground">{t("agents.tokens.disabled")}</p>}
         {tokens === null && <Skeleton className="h-9 w-full" />}
         {tokens?.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t("agents.tokens.empty")}</p>
+          <EmptyState icon={KeyRoundIcon}>{t("agents.tokens.empty")}</EmptyState>
         )}
         {tokens !== null && tokens.length > 0 && (
           <Table aria-label={t("agents.tokens.table")}>
@@ -318,7 +314,8 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
                         variant="outline"
                         size="sm"
                         aria-label={t("agents.tokens.revokeName", { name: token.name })}
-                        onClick={() => {
+                        onClick={(event) => {
+                          asker.current = event.currentTarget;
                           setConfirmation({ kind: "revoke", token });
                         }}
                       >
@@ -333,6 +330,23 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
         )}
       </section>
 
+      {/* One button in one place, so it keeps the focus when it changes. */}
+      <DangerZone
+        description={t(
+          active ? "agents.detail.disableDescription" : "agents.detail.reenableDescription",
+        )}
+      >
+        <Button
+          variant={active ? "destructive" : "outline"}
+          onClick={(event) => {
+            asker.current = event.currentTarget;
+            setConfirmation({ kind: active ? "disable" : "reenable" });
+          }}
+        >
+          {active ? t("agents.detail.disable") : t("agents.detail.reenable")}
+        </Button>
+      </DangerZone>
+
       <AlertDialog
         open={confirmation !== null}
         onOpenChange={(open) => {
@@ -340,7 +354,13 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
         }}
       >
         {text !== null && (
-          <AlertDialogContent>
+          <AlertDialogContent
+            onCloseAutoFocus={(event) => {
+              // Opened without a trigger, so the dialog cannot find the button by itself.
+              event.preventDefault();
+              asker.current?.focus();
+            }}
+          >
             <AlertDialogHeader>
               <AlertDialogTitle>{text.title}</AlertDialogTitle>
               <AlertDialogDescription>{text.description}</AlertDialogDescription>
@@ -357,6 +377,6 @@ export function AgentDetail({ agentId }: Readonly<{ agentId: string }>) {
           </AlertDialogContent>
         )}
       </AlertDialog>
-    </div>
+    </Page>
   );
 }

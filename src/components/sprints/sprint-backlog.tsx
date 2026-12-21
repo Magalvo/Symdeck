@@ -142,10 +142,7 @@ function Section({
 }>) {
   const id = useId();
   return (
-    <section
-      aria-labelledby={id}
-      className="grid w-full max-w-3xl gap-2 rounded-xl bg-muted/50 p-2"
-    >
+    <section aria-labelledby={id} className="grid w-full gap-2 rounded-xl bg-muted/50 p-2">
       <header className="grid gap-1 px-1">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id={id} className="min-w-0 font-medium break-words">
@@ -473,7 +470,7 @@ export function SprintBacklog({
     return (
       <div className="grid gap-2">
         <p className="text-sm text-muted-foreground">{t("sprints.loading")}</p>
-        <Skeleton className="h-16 w-full max-w-3xl" />
+        <Skeleton className="h-16 w-full" />
       </div>
     );
   }

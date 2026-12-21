@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -236,7 +237,7 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
   const text = asking === null ? null : confirmationText(t, asking, self(asking.person));
 
   return (
-    <div className="grid max-w-5xl gap-4">
+    <Page kind="list" className="gap-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t("people.title")}</h1>
         <InviteDialog onInvited={invited} />
@@ -323,6 +324,6 @@ export function PeoplePage({ currentAccountId }: Readonly<{ currentAccountId: st
           setShownLink(null);
         }}
       />
-    </div>
+    </Page>
   );
 }
