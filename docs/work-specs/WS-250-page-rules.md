@@ -118,9 +118,39 @@ and the zone for the others are the choices it left to this spec.
 
 ## Deviations
 
-None yet.
+1. The filter bar's own "Clear filters" is hidden while the task list is empty, since the empty
+   state offers it: criterion 2 asks for the action once. The board and the backlog keep it.
+2. The active sprint's box no longer limits its own width; the board, the only page that needs
+   the limit, passes it.
+3. A restricted project with nobody added keeps its one line: it sits under its picker, like
+   the pickers and card sections of section 2.
 
 ## Implementation record
+
+- **Red**: commit `5b80ec9b`, 49 of 405 tests failing in the eight files changed: the missing
+  region, menu and components, and the selects' options read before opening them.
+- **Green**: `49079448`. The end-to-end tests are in `b39dcce6`.
+- **Test cost**: Radix renders a closed select's options, so typing in the task page's title is
+  about twice as slow in jsdom (about 1 s to 2 s for the longest test, with a 5 s limit).
+
+### Review (`/code-review` against `main`)
+
+Fixed, in the commit after the review:
+
+- Cancelling "Delete team", "Disable agent" or "Revoke" lost the focus (criterion 5), as it did
+  before this work-item: each dialog now gives it back to the button that opened it, with tests.
+- "Clear filters" was twice on a filtered, empty task list (deviation 1).
+- The width of the sprint's box (deviation 2), the name of the test helper, access recovery and
+  the board's width in `page-rules.spec.ts`, and the zone's position in the agent test.
+- "Pages" in `CODING_STANDARDS.md` promised more than the code does: narrowed.
+
+Answered, not changed:
+
+- `DetailsSection` renders the other sections: chosen in section 3, so the archive logic and
+  its focus stay in one component.
+- "In the header or with the sentence" is worked out in three pages: the conditions differ
+  (archived projects, closed epics, a live list), so a shared helper would only pass them on.
+- The draft keeps `""` for no team and no epic: how the form compares and sends is unchanged.
 
 ## Follow-ups
 

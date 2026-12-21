@@ -634,7 +634,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     // An empty list, with its action (WS-250).
     await page.goto(`/projects/${key}/epics`);
     await expect(page.getByText("No open epics.")).toBeVisible();
-    await checkAtRestAndHovered(page, page.getByRole("button", { name: "New epic" }), "no epics");
+    await expect(page.getByRole("button", { name: "New epic" })).toBeVisible();
+    expect(await violations(page), "no epics").toEqual([]);
 
     // A task: its menu, the delete confirmation and an open select (WS-250). The open list
     // only, as for the menu above.

@@ -21,7 +21,6 @@ import {
   todo,
   uiLabel,
 } from "@/components/board/test-data";
-import { choose, optionsOf } from "@/components/select-testing";
 import {
   bodyOf,
   calls,
@@ -34,6 +33,7 @@ import {
 } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { InterfaceLanguageProvider } from "@/components/interface-language";
+import { choose, optionsOf } from "@/components/select-testing";
 import { FakeSource } from "@/hooks/fake-event-source";
 import { formatCalendarDate, formatTimestamp, type InterfaceLanguage } from "@/lib/i18n";
 import type { ActivityEvent } from "@/lib/schemas/activity";

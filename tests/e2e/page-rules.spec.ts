@@ -12,12 +12,17 @@ const headers = { Origin: E2E_BASE_URL };
 
 test.use({ viewport: { width: 1600, height: 900 } });
 
-/** How wide the page at `path` is, once its heading is there. */
+/** How wide the page at `path` is, in rem, once its heading is there. */
 async function widthOf(page: Page, path: string): Promise<number> {
   await page.goto(path);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  const box = await page.locator("[data-slot=page]").boundingBox();
-  return Math.round(box?.width ?? 0);
+  return page
+    .locator("[data-slot=page]")
+    .evaluate(
+      (element) =>
+        element.getBoundingClientRect().width /
+        parseFloat(getComputedStyle(document.documentElement).fontSize),
+    );
 }
 
 async function create(page: Page, path: string, data: Record<string, unknown>): Promise<string> {
@@ -69,14 +74,19 @@ test("pages of the same kind share one width, and the board takes all of it (WS-
   }
 
   expect(widths).toEqual({
-    ...Object.fromEntries(kinds.list.map((path) => [path, 1152])),
-    ...Object.fromEntries(kinds.detail.map((path) => [path, 1024])),
-    ...Object.fromEntries(kinds.form.map((path) => [path, 768])),
+    ...Object.fromEntries(kinds.list.map((path) => [path, 72])),
+    ...Object.fromEntries(kinds.detail.map((path) => [path, 64])),
+    ...Object.fromEntries(kinds.form.map((path) => [path, 48])),
   });
 
   await page.goto(`/projects/${key}`);
   await expect(page.getByRole("link", { name: "Measure me" })).toBeVisible();
   await expect(page.locator("[data-slot=page]")).toHaveCount(0);
-  const board = await page.locator("main > *").first().boundingBox();
-  expect(board?.width).toBeGreaterThan(1152);
+  // All the room `main` has inside its padding.
+  const spare = await page.locator("main").evaluate((main) => {
+    const { paddingLeft, paddingRight } = getComputedStyle(main);
+    const board = main.firstElementChild?.getBoundingClientRect().width ?? 0;
+    return main.clientWidth - parseFloat(paddingLeft) - parseFloat(paddingRight) - board;
+  });
+  expect(Math.round(spare)).toBe(0);
 });
