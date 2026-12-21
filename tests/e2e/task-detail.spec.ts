@@ -3,6 +3,7 @@ import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { seedAccount } from "./seed";
+import { choose } from "./select";
 
 const password = "an e2e task detail password, long";
 const headers = { Origin: E2E_BASE_URL };
@@ -138,26 +139,26 @@ test("a Member edits and assigns a task, then moves it with the column select", 
   await page.goto(`/projects/${key}/tasks/${key}-1`);
   const form = details(page);
   await form.getByLabel("Title").fill("Polished");
-  await form.getByLabel("Type").selectOption({ label: "Bug" });
+  await choose(form.getByLabel("Type"), "Bug");
   await form.getByLabel("Description").fill("Steps:\n\n1. open\n2. **click**");
-  await form.getByLabel("Team").selectOption({ label: team });
+  await choose(form.getByLabel("Team"), team);
   await form.getByLabel("Find a person").fill(me);
   await form.getByRole("button", { name: `Choose ${me}` }).click();
-  await form.getByLabel("Epic").selectOption({ label: "Launch" });
+  await choose(form.getByLabel("Epic"), "Launch");
   await form.getByRole("button", { name: "Save changes" }).click();
   await expect(messages(page)).toContainText("Saved.");
 
   await page.reload();
   await expect(page.getByRole("heading", { level: 2, name: "Polished" })).toBeVisible();
-  await expect(details(page).getByLabel("Type")).toHaveValue("bug");
-  await expect(details(page).getByLabel("Team").locator("option:checked")).toHaveText(team);
+  await expect(details(page).getByLabel("Type")).toHaveText("Bug");
+  await expect(details(page).getByLabel("Team")).toHaveText(team);
   await expect(details(page).getByText(me).first()).toBeVisible();
-  await expect(details(page).getByLabel("Epic").locator("option:checked")).toHaveText("Launch");
+  await expect(details(page).getByLabel("Epic")).toHaveText("Launch");
 
   // From the board, as a dialog: the column select moves it, and the board follows.
   await page.goto(`/projects/${key}`);
   await page.getByRole("link", { name: "Polished" }).click();
-  await page.getByRole("dialog").getByLabel("Column").selectOption({ label: "Done" });
+  await choose(page.getByRole("dialog").getByLabel("Column"), "Done");
   await expect(
     page.getByRole("dialog").getByRole("status", { name: "Task messages" }),
   ).toContainText("Moved to Done.");
@@ -230,11 +231,17 @@ test("the reporter deletes their task from the dialog; another Member cannot; a 
   await page.goto(`/projects/${key}`);
   await page.getByRole("link", { name: "Theirs" }).click();
   await expect(page.getByRole("dialog").getByRole("heading", { name: "Theirs" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Delete task" })).toHaveCount(0);
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: `Actions for ${key}-1` }),
+  ).toHaveCount(0);
   await page.keyboard.press("Escape");
 
   await page.getByRole("link", { name: "Mine" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Delete task" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: `Actions for ${key}-2` })
+    .click();
+  await page.getByRole("menuitem", { name: "Delete task" }).click();
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`/projects/${key}$`));
@@ -242,7 +249,8 @@ test("the reporter deletes their task from the dialog; another Member cannot; a 
   await expect(page.getByRole("link", { name: "Theirs" })).toBeVisible();
 
   await manager.goto(`/projects/${key}/tasks/${key}-1`);
-  await expect(manager.getByRole("button", { name: "Delete task" })).toBeVisible();
+  await manager.getByRole("button", { name: `Actions for ${key}-1` }).click();
+  await expect(manager.getByRole("menuitem", { name: "Delete task" })).toBeVisible();
   await manager.close();
   await other.close();
 });
@@ -260,7 +268,7 @@ test("a Viewer and an archived project are read-only; a stale save shows the con
   await expect(viewer.getByRole("button", { name: "Save changes" })).toHaveCount(0);
   await expect(viewer.getByLabel("Column")).toHaveCount(0);
   await expect(viewer.getByLabel("New comment")).toHaveCount(0);
-  await expect(viewer.getByRole("button", { name: "Delete task" })).toHaveCount(0);
+  await expect(viewer.getByRole("button", { name: `Actions for ${key}-1` })).toHaveCount(0);
   await viewer.close();
 
   await signInAs(page, "member");

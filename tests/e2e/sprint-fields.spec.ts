@@ -3,6 +3,7 @@ import type { APIRequestContext, Browser, Page } from "@playwright/test";
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { seedAccount } from "./seed";
+import { choose } from "./select";
 
 // The task's sprint in the UI (WS-143 test 10): a Member puts a task in the active sprint
 // from its page, reads it in the timeline, and finds it with the backlog's "Sprint" filter.
@@ -89,7 +90,7 @@ async function chooseSprint(page: Page, option: string, said: string) {
   const answered = page.waitForResponse(
     (response) => response.request().method() === "PATCH" && response.status() === 200,
   );
-  await details(page).getByRole("combobox", { name: "Sprint" }).selectOption({ label: option });
+  await choose(details(page).getByRole("combobox", { name: "Sprint" }), option);
   await answered;
   await expect(page.getByRole("status", { name: "Task messages" })).toContainText(said);
 }
@@ -103,13 +104,13 @@ test("a Member moves a task into the active sprint from its page, reads it in th
 
   await page.goto(`/projects/${key}/tasks/${task.key}`);
   const column = details(page).getByLabel("Column");
-  await expect(column.locator("option:checked")).toHaveText("Backlog");
+  await expect(column).toHaveText("Backlog");
 
   await chooseSprint(page, "Sprint 4 (active)", "Moved to Sprint 4.");
-  await expect(column.locator("option:checked")).toHaveText("To do");
+  await expect(column).toHaveText("To do");
 
   await chooseSprint(page, "Sprint 5 (planned)", "Moved to Sprint 5.");
-  await expect(column.locator("option:checked")).toHaveText("Backlog");
+  await expect(column).toHaveText("Backlog");
 
   await page.reload();
   const timeline = page.getByRole("region", { name: "Activity" });
