@@ -374,7 +374,8 @@ describe("AgentDetail (WS-077 test 5)", () => {
     );
     detail(agent(), []);
 
-    await userEvent.click(await screen.findByRole("button", { name: "Disable agent" }));
+    const zone = await screen.findByRole("region", { name: "Danger zone" });
+    await userEvent.click(within(zone).getByRole("button", { name: "Disable agent" }));
     const confirm = await screen.findByRole("alertdialog");
     expect(within(confirm).getByText(/Its tokens stop working at once/)).toBeInTheDocument();
     await userEvent.click(within(confirm).getByRole("button", { name: "Disable" }));

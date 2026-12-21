@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -234,6 +234,40 @@ describe("EpicsPage: the list", () => {
 
     expect(screen.getByText(empty)).toBeInTheDocument();
     expect(calls("GET").some(([requested]) => `GET ${requested}` === url)).toBe(true);
+  });
+
+  it("offers New epic once: with the sentence, unless the list is of closed ones (WS-250)", async () => {
+    on(OPEN, page([]));
+    on(CLOSED, page([]));
+    function follows(sentence: HTMLElement) {
+      const action = screen.getByRole("button", { name: "New epic" });
+      return (sentence.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    }
+
+    await renderEpics({ first: null });
+    expect(follows(screen.getByText("No open epics."))).toBe(true);
+    cleanup();
+    await renderEpics({ show: "closed", first: null });
+    expect(follows(screen.getByText("No closed epics."))).toBe(false);
+    cleanup();
+    await renderEpics({ first: null, canManageEpics: false });
+    expect(screen.queryByRole("button", { name: "New epic" })).toBeNull();
+  });
+
+  it("gives the focus to New epic in the header once the first epic is created (WS-250)", async () => {
+    on(OPEN, page([]));
+    on("POST /api/v1/projects/OPA/epics", json(epic(3, "Beta"), 201));
+    const user = await renderEpics({ first: null });
+
+    await user.click(screen.getByRole("button", { name: "New epic" }));
+    const dialog = screen.getByRole("dialog", { name: "New epic" });
+    await user.type(within(dialog).getByLabelText("Title"), "Beta");
+    await user.click(within(dialog).getByRole("button", { name: "Create epic" }));
+
+    await screen.findByRole("button", { name: "Beta" });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "New epic" })).toHaveFocus();
+    });
   });
 
   it("keeps the Show choice in the URL", async () => {
@@ -807,6 +841,24 @@ describe("EpicsPage: live (WS-049 section 4)", () => {
     send("epic.changed", "epic");
 
     expect(await screen.findByRole("button", { name: "Beta" })).toBeInTheDocument();
+  });
+
+  it("keeps the open New epic dialog when the first epic is created elsewhere (WS-250)", async () => {
+    on(OPEN, page([]));
+    const user = await renderEpics({ first: null });
+    act(() => {
+      FakeSource.latest().open();
+    });
+    await user.click(screen.getByRole("button", { name: "New epic" }));
+    const dialog = screen.getByRole("dialog", { name: "New epic" });
+    await user.type(within(dialog).getByLabelText("Title"), "Mine");
+    on(OPEN, page([launch]));
+
+    send("epic.changed", "epic");
+
+    expect(await screen.findByText("Launch")).toBeInTheDocument();
+    expect(within(dialog).getByLabelText("Title")).toHaveValue("Mine");
+    expect(dialog).toBeVisible();
   });
 
   it("updates progress when a task changes", async () => {

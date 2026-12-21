@@ -496,6 +496,17 @@ describe("ProjectSettings: details", () => {
     expect(screen.getByRole("button", { name: "Unarchive project" })).toBeEnabled();
   });
 
+  it("keeps Archive in the danger zone, after every other section (WS-250)", async () => {
+    await renderSettings();
+
+    const zone = screen.getByRole("region", { name: "Danger zone" });
+    expect(within(zone).getByRole("button", { name: "Archive project" })).toBeVisible();
+    expect(screen.getAllByRole("region").at(-1)).toBe(zone);
+    expect(
+      within(section("Details")).queryByRole("button", { name: "Archive project" }),
+    ).toBeNull();
+  });
+
   it("unarchives without asking", async () => {
     const archived = { ...opa, archivedAt: "2026-11-16T10:00:00.000Z" };
     on("POST /api/v1/projects/OPA/unarchive", json({ ...opa, version: 5 }));
@@ -1598,7 +1609,8 @@ describe("ProjectSettings in Portuguese", () => {
     expect(within(details).getByLabelText("Descrição")).toHaveValue("The *tracker*.");
     expect(saveButton("Guardar")).toBeVisible();
 
-    await user.click(within(details).getByRole("button", { name: "Arquivar projeto" }));
+    const zone = regionPt("Zona de perigo");
+    await user.click(within(zone).getByRole("button", { name: "Arquivar projeto" }));
     const confirm = screen.getByRole("alertdialog", { name: "Arquivar OPA?" });
     expect(
       within(confirm).getByText("Tudo o que contém fica só de leitura até ser desarquivado."),
@@ -1606,9 +1618,7 @@ describe("ProjectSettings in Portuguese", () => {
     expect(within(confirm).getByRole("button", { name: "Cancelar" })).toBeVisible();
     await user.click(within(confirm).getByRole("button", { name: "Arquivar" }));
 
-    expect(
-      await within(details).findByRole("button", { name: "Desarquivar projeto" }),
-    ).toBeVisible();
+    expect(await within(zone).findByRole("button", { name: "Desarquivar projeto" })).toBeVisible();
     expect(status()).toHaveTextContent("OPA foi arquivado.");
     expect(
       screen.getByText("Este projeto está arquivado, por isso é só de leitura."),
