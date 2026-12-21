@@ -28,6 +28,9 @@ an index commit when a work-track is approved or done, or when what comes next c
   done; WI-176 (a cloud session is ready on its own, pull request #199) is merged and
   waits for the owner: the cloud environment's network and setup script (doc 0009
   section 5), then one full gate in a cloud session, recorded in WS-176.
+- **Also next:** [WT-16](work-tracks/WT-16-ui-polish.md) (UI polish, approved on 2026-12-03):
+  items A, B, D and F are done. Left are C (colour in the list view) and E (People page
+  emphasis), with no dependency; each gets its number when it starts.
 - **Also for the owner to choose:** the other candidates of the architecture review of
   2026-12-03 (`/improve-codebase-architecture`): test the OpenAPI generator rather than
   each feature through it, and a task-change module with a typed list of history fields
@@ -50,7 +53,8 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** [WT-36](work-tracks/WT-36-work-item-reservations.md) (work-item reservations,
+- **Done:** WI-250 (one set of page rules, WT-16 item F, 2026-12-21).
+  [WT-36](work-tracks/WT-36-work-item-reservations.md) (work-item reservations,
   WI-247 to WI-249, 2026-12-18; sessions reserve, resume and take over a work-item with
   `node --run work-item`, guide in `docs/agents/work-item-reservations.md`). WT-24
   (project export and import, WI-211 to WI-213, 2026-12-15; the first
@@ -1640,3 +1644,17 @@ From WI-248 and WI-249 (work-item reservations, WT-36 done 2026-12-18; WS-248 an
 - WS-248 decision for the owner: the work-item command lives in `scripts/`, not the MCP
   server, because doc 0005 keeps that server stateless and without Git (a risk recorded in
   WS-248). Read, not run.
+
+From WI-250 (one set of page rules, WT-16 item F, 2026-12-21; WS-250 "Follow-ups"):
+
+- The primary button under the pointer fails the contrast of WCAG AA in light mode (white on
+  `bg-primary/80`), on every page that has one. It predates WI-250; axe saw it on the empty
+  epics page, which is now checked at rest. Run.
+- Native selects remain outside the task page: new task, epics' "Show", a column's category,
+  project visibility, import, triage, team grants, access recovery, completing a sprint. Read,
+  not run.
+- WS-250 retro: a controlled `AlertDialog` or `Dialog` with no trigger loses the focus unless
+  it handles `onCloseAutoFocus`; the review found it twice. Proposal: a lint rule, or the
+  `ui/` wrapper handles it. Read, not run.
+- WS-250 retro: `task-detail.test.tsx`, "shows a timed work-item reservation", expects a
+  reservation of one second to outlive the first render, so it fails on a busy machine. Run.
