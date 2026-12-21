@@ -1,6 +1,6 @@
 # WS-250 — One set of page rules
 
-- Status: Approved (within WT-16)
+- Status: Done (approved within WT-16)
 - Work-item: [WI-250](../work-items/WI-250-page-rules.md)
 - Canonical docs: [0003 task management](../canonical/0003-task-management.md),
   [0010 interface language](../canonical/0010-interface-language.md)
@@ -133,6 +133,16 @@ and the zone for the others are the choices it left to this spec.
 - **Test cost**: Radix renders a closed select's options, so typing in the task page's title is
   about twice as slow in jsdom (about 1 s to 2 s for the longest test, with a 5 s limit).
 
+### Quality gate
+
+- `pnpm check`: typecheck and formatting green; lint found one import order, fixed.
+- `pnpm test`: 4744 of 4751 passed. Four failures were real: the task page's integration test
+  read the props now inside `<Page>`, and follows. The other three were time limits under the
+  machine's load. All seven passed when run again on their own.
+- `pnpm test:e2e`: with four workers 189 of 200 passed. One failure was the unit of the new
+  width test (the app's rem is 14 px) and one the primary button's contrast (see Follow-ups); the rest were
+  time limits. With two workers all 200 passed.
+
 ### Review (`/code-review` against `main`)
 
 Fixed, in the commit after the review:
@@ -156,3 +166,10 @@ Answered, not changed:
 
 - Native selects remain outside the task page: new task, epics' "Show", a column's category,
   project visibility, import, triage, team grants, access recovery, completing a sprint.
+- The primary button under the pointer fails the contrast of WCAG AA in light mode (white on
+  `bg-primary/80`), on every page that has one. It predates this work-item; axe saw it on the
+  empty epics page, which is now checked at rest.
+- From `/retro`: a controlled `AlertDialog` or `Dialog` with no trigger loses the focus unless it
+  handles `onCloseAutoFocus`. The review found it, twice; a lint rule or the `ui/` wrapper could.
+- From `/retro`: `task-detail.test.tsx`, "shows a timed work-item reservation", expects a
+  reservation of one second to outlive the first render, so it fails on a busy machine.
