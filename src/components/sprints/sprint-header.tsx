@@ -77,7 +77,7 @@ export function SprintHeader({
   return (
     <section
       aria-labelledby={id}
-      className={cn("grid w-full max-w-3xl gap-2 rounded-xl border p-3", className)}
+      className={cn("grid w-full gap-2 rounded-xl border p-3", className)}
     >
       <div className="flex flex-wrap items-start gap-2">
         <h2 id={id} className="font-medium break-words">

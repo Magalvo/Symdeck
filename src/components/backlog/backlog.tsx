@@ -33,6 +33,7 @@ import { TaskFilterBar } from "@/components/filters/task-filter-bar";
 import { keptIds, useTaskFilter } from "@/components/filters/use-task-filter";
 import { useUrlTaskFilter } from "@/components/filters/use-url-task-filter";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { SprintBacklog } from "@/components/sprints/sprint-backlog";
@@ -303,7 +304,7 @@ export function Backlog({
     );
 
   return (
-    <div className="grid min-w-0 gap-3">
+    <Page kind="list" className="gap-3">
       {archived && <p className="text-sm text-muted-foreground">{t("backlog.archived")}</p>}
       <p role="status" aria-label={t("backlog.messages")} className="min-h-5 text-sm">
         {message}
@@ -334,8 +335,8 @@ export function Backlog({
       {phase === "loading" && (
         <div className="grid gap-2">
           <p className="text-sm text-muted-foreground">{t("backlog.loading")}</p>
-          <Skeleton className="h-16 w-full max-w-3xl" />
-          <Skeleton className="h-16 w-full max-w-3xl" />
+          <Skeleton className="h-16 w-full" />
+          <Skeleton className="h-16 w-full" />
         </div>
       )}
 
@@ -368,7 +369,7 @@ export function Backlog({
       {phase === "ready" && !sprintsOn && (
         <section
           aria-labelledby={headingId}
-          className="grid w-full max-w-3xl gap-2 rounded-xl bg-muted/50 p-2"
+          className="grid w-full gap-2 rounded-xl bg-muted/50 p-2"
         >
           <header className="flex flex-wrap items-center gap-2 px-1">
             <h2 id={headingId} className="font-medium">
@@ -414,6 +415,6 @@ export function Backlog({
           }}
         />
       )}
-    </div>
+    </Page>
   );
 }

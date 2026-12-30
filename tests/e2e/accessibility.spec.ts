@@ -204,7 +204,8 @@ for (const colorScheme of ["light", "dark"] as const) {
     ]) {
       await page.goto(path);
       const bar = page.getByRole("search", { name: "Filter tasks" });
-      await expect(bar.getByRole("button", { name: "Clear filters" })).toBeVisible();
+      // In the bar, or with the sentence when nothing matches (WS-250).
+      await expect(page.getByRole("button", { name: "Clear filters" })).toBeVisible();
       await expect(page.getByRole("status", { name: "List status" })).toBeVisible();
       expect(await violations(page), path).toEqual([]);
       await bar.getByRole("button", { name: "Project", exact: true }).click();
@@ -629,6 +630,48 @@ for (const colorScheme of ["light", "dark"] as const) {
       "settings, delete column",
     );
     await confirmation.getByRole("button", { name: "Cancel" }).click();
+
+    // An empty list, with its action (WS-250).
+    await page.goto(`/projects/${key}/epics`);
+    await expect(page.getByText("No open epics.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "New epic" })).toBeVisible();
+    expect(await violations(page), "no epics").toEqual([]);
+
+    // A task: its menu, the delete confirmation and an open select (WS-250). The open list
+    // only, as for the menu above.
+    const task = await page.request.post(`/api/v1/projects/${key}/tasks`, {
+      headers,
+      data: { title: "Axe task" },
+    });
+    expect(task.status()).toBe(201);
+    await page.goto(`/projects/${key}/tasks/${key}-1`);
+    await page.getByRole("button", { name: `Actions for ${key}-1` }).click();
+    await page.getByRole("menuitem", { name: "Delete task" }).hover();
+    const taskMenu = await new AxeBuilder({ page })
+      .include('[role="menu"]')
+      .withTags(TAGS)
+      .analyze();
+    expect(
+      taskMenu.violations.map((violation) => violation.id),
+      "task, menu",
+    ).toEqual([]);
+    await page.getByRole("menuitem", { name: "Delete task" }).click();
+    await checkAtRestAndHovered(
+      page,
+      confirmation.getByRole("button", { name: "Delete" }),
+      "task, confirmation",
+    );
+    await confirmation.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("region", { name: "Details" }).getByLabel("Priority").click();
+    await page.getByRole("option", { name: "High", exact: true }).hover();
+    const list = await new AxeBuilder({ page })
+      .include('[role="listbox"]')
+      .withTags(TAGS)
+      .analyze();
+    expect(
+      list.violations.map((violation) => violation.id),
+      "task, open select",
+    ).toEqual([]);
   });
 }
 

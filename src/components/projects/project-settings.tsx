@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 
 import { ColumnsSection } from "./columns-section";
 import { DeletedTasksSection } from "./deleted-tasks-section";
@@ -30,7 +31,7 @@ export function ProjectSettings({
   const archived = project.archivedAt !== null;
 
   return (
-    <div className="grid max-w-3xl gap-8">
+    <Page kind="form" className="gap-8">
       <SettingsForm
         projectVersion={project.version}
         canSave={!archived}
@@ -38,14 +39,15 @@ export function ProjectSettings({
         announce={setMessage}
       >
         {archived && <p className="text-sm">{t("projects.settings.readOnly")}</p>}
-        <DetailsSection announce={setMessage} />
-        <ProjectAccessSection key={project.id} announce={setMessage} />
-        <ColumnsSection announce={setMessage} readOnly={archived} />
-        <SprintsSection announce={setMessage} readOnly={archived || !canManageSprints} />
-        <LabelsSection announce={setMessage} readOnly={archived} />
-        <TriageSection announce={setMessage} readOnly={archived || !canManageTriage} />
-        {canRestoreTasks && <DeletedTasksSection announce={setMessage} readOnly={archived} />}
+        <DetailsSection announce={setMessage}>
+          <ProjectAccessSection key={project.id} announce={setMessage} />
+          <ColumnsSection announce={setMessage} readOnly={archived} />
+          <SprintsSection announce={setMessage} readOnly={archived || !canManageSprints} />
+          <LabelsSection announce={setMessage} readOnly={archived} />
+          <TriageSection announce={setMessage} readOnly={archived || !canManageTriage} />
+          {canRestoreTasks && <DeletedTasksSection announce={setMessage} readOnly={archived} />}
+        </DetailsSection>
       </SettingsForm>
-    </div>
+    </Page>
   );
 }

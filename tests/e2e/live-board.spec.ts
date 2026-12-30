@@ -147,7 +147,11 @@ test("a deleted task disappears from the other board, and comes back when restor
   const { a, b, key } = await twoBoards(browser, ["Echo", "Foxtrot"]);
 
   await a.getByRole("link", { name: "Echo" }).click();
-  await a.getByRole("dialog").getByRole("button", { name: "Delete task" }).click();
+  await a
+    .getByRole("dialog")
+    .getByRole("button", { name: `Actions for ${key}-1` })
+    .click();
+  await a.getByRole("menuitem", { name: "Delete task" }).click();
   // The 2 s start once the delete is saved, as the move test's start once its move has
   // answered (WS-128).
   const deleted = a.waitForResponse(

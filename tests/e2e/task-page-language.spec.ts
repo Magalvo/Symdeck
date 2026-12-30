@@ -62,12 +62,12 @@ test("a Member in Português reads the task page's chrome over the stored task",
     await expect(details.getByRole("textbox", { name: "Descrição" })).toHaveValue(
       "The stored description",
     );
-    await expect(details.getByLabel("Coluna")).toHaveValue(columns[0]?.id ?? "");
-    await expect(details.getByLabel("Coluna").locator("option:checked")).toHaveText("To do");
-    await expect(details.getByLabel("Prioridade").locator("option:checked")).toHaveText("Alta");
+    await expect(details.getByLabel("Coluna")).toHaveText("To do");
+    await expect(details.getByLabel("Prioridade")).toHaveText("Alta");
     await expect(details.getByRole("button", { name: "Guardar alterações" })).toBeDisabled();
     await expect(page.getByRole("region", { name: "Ligações" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Eliminar tarefa" })).toBeVisible();
+    await page.getByRole("button", { name: `Ações de ${key}-1` }).click();
+    await expect(page.getByRole("menuitem", { name: "Eliminar tarefa" })).toBeVisible();
   } finally {
     await context.close();
   }

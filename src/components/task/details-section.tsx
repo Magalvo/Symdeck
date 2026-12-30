@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { AccountName } from "@/components/account-name";
 import { TYPE_KEYS } from "@/components/board/task-card";
 import { FieldHelp } from "@/components/field-help/field-help";
+import { FieldSelect } from "@/components/field-select";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { LabelChips } from "@/components/labels/label-chip";
 import { LabelPicker } from "@/components/labels/label-picker";
@@ -16,7 +17,7 @@ import { Input } from "@/components/ui/input";
 import { useToday } from "@/hooks/use-today";
 import { ApiFailure, callApi, conflictCurrent } from "@/lib/api-client";
 import { formatTimestamp, type InterfaceLanguage, type MessageKey, type T } from "@/lib/i18n";
-import { SEVERITIES, type Severity, severitySchema } from "@/lib/schemas/bug-reports";
+import { SEVERITIES, type Severity } from "@/lib/schemas/bug-reports";
 import type { Column } from "@/lib/schemas/columns";
 import type { Epic } from "@/lib/schemas/epics";
 import type { Label } from "@/lib/schemas/labels";
@@ -25,7 +26,6 @@ import type { Sprint, SprintRef, SprintState } from "@/lib/schemas/sprints";
 import {
   PRIORITIES,
   type Priority,
-  prioritySchema,
   STORY_POINTS_MAX,
   STORY_POINTS_STEP,
   type Task,
@@ -42,9 +42,6 @@ import { isOverdue } from "./due-date";
 import { ParentField } from "./parent-field";
 import { PersonField, personLabel } from "./person-field";
 import { DueDateText, PRIORITY_KEYS, PriorityIcon } from "./task-meta";
-
-const SELECT =
-  "h-8 w-full min-w-0 rounded-lg border border-input bg-transparent px-2 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50 md:text-sm dark:bg-input/30";
 
 /** A sprint's state in the catalog, as the task page writes it beside its name. */
 const SPRINT_STATE_KEYS: Record<SprintState, MessageKey> = {
@@ -555,20 +552,17 @@ function DetailsForm({
               </label>
               <FieldHelp field="taskType" />
             </div>
-            <select
+            <FieldSelect
               id={`${id}-type`}
               value={draft.type}
-              className={SELECT}
-              onChange={(event) => {
-                set("type", taskTypeSchema.parse(event.target.value));
+              options={taskTypeSchema.options.map((type) => ({
+                value: type,
+                label: t(TYPE_KEYS[type]),
+              }))}
+              onChange={(value) => {
+                set("type", value);
               }}
-            >
-              {taskTypeSchema.options.map((option) => (
-                <option key={option} value={option}>
-                  {t(TYPE_KEYS[option])}
-                </option>
-              ))}
-            </select>
+            />
           </div>
           {draft.type === "bug" && (
             <div className="grid min-w-0 gap-1.5">
@@ -578,23 +572,21 @@ function DetailsForm({
                 </label>
                 <FieldHelp field="severity" />
               </div>
-              <select
+              <FieldSelect<Severity | null>
                 id={`${id}-severity`}
-                value={draft.severity ?? ""}
-                className={SELECT}
-                onChange={(event) => {
-                  const value = event.target.value;
-                  set("severity", value === "" ? null : severitySchema.parse(value));
+                value={draft.severity}
+                options={[
+                  { value: null, label: t("taskPage.option.noSeverity") },
+                  ...SEVERITIES.map((severity) => ({
+                    value: severity,
+                    label: t(SEVERITY_KEYS[severity]),
+                  })),
+                ]}
+                onChange={(value) => {
+                  set("severity", value);
                 }}
                 {...described("severity")}
-              >
-                <option value="">{t("taskPage.option.noSeverity")}</option>
-                {SEVERITIES.map((severity) => (
-                  <option key={severity} value={severity}>
-                    {t(SEVERITY_KEYS[severity])}
-                  </option>
-                ))}
-              </select>
+              />
               {errorText("severity")}
             </div>
           )}
@@ -602,24 +594,17 @@ function DetailsForm({
             <label htmlFor={`${id}-column`} className="text-sm font-medium">
               {t("taskPage.field.column")}
             </label>
-            <select
+            <FieldSelect<string | null>
               id={`${id}-column`}
-              value={task.columnId ?? ""}
+              value={task.columnId}
               disabled={busy}
-              className={SELECT}
-              onChange={(event) => {
-                const value = event.target.value;
-                onMove(value === "" ? null : value);
-              }}
-            >
-              {/* The backlog first, then the board's columns (WS-109 section 5). */}
-              <option value="">{t("taskPage.option.backlog")}</option>
-              {columns.map((column) => (
-                <option key={column.id} value={column.id}>
-                  {column.name}
-                </option>
-              ))}
-            </select>
+              // The backlog first, then the board's columns (WS-109 section 5).
+              options={[
+                { value: null, label: t("taskPage.option.backlog") },
+                ...columns.map((column) => ({ value: column.id, label: column.name })),
+              ]}
+              onChange={onMove}
+            />
           </div>
           <div className="grid min-w-0 gap-1.5">
             <div className="flex items-center gap-1">
@@ -628,21 +613,17 @@ function DetailsForm({
               </label>
               <FieldHelp field="team" />
             </div>
-            <select
+            <FieldSelect<string | null>
               id={`${id}-team`}
-              value={draft.teamId}
-              className={SELECT}
-              onChange={(event) => {
-                set("teamId", event.target.value);
+              value={draft.teamId === "" ? null : draft.teamId}
+              options={[
+                { value: null, label: t("taskPage.value.noTeam") },
+                ...teams.map((team) => ({ value: team.id, label: team.name })),
+              ]}
+              onChange={(value) => {
+                set("teamId", value ?? "");
               }}
-            >
-              <option value="">{t("taskPage.value.noTeam")}</option>
-              {teams.map((team) => (
-                <option key={team.id} value={team.id}>
-                  {team.name}
-                </option>
-              ))}
-            </select>
+            />
           </div>
           <div className="grid min-w-0 gap-1.5">
             <div className="flex items-center gap-1">
@@ -651,29 +632,28 @@ function DetailsForm({
               </label>
               <FieldHelp field="epic" />
             </div>
-            <select
+            <FieldSelect<string | null>
               id={`${id}-epic`}
-              value={draft.epicId}
-              className={SELECT}
+              value={draft.epicId === "" ? null : draft.epicId}
               // A sub-task's epic is its parent's (WT-09 decision 2, WS-135 section 3).
               disabled={task.parent !== null}
               aria-describedby={task.parent !== null ? `${id}-epic-note` : undefined}
-              onChange={(event) => {
-                set("epicId", event.target.value);
+              options={[
+                { value: null, label: t("taskPage.value.noEpic") },
+                ...epics.map((epic) => ({ value: epic.id, label: epic.title })),
+                ...(ownEpicMissing && task.epic !== null
+                  ? [
+                      {
+                        value: task.epic.id,
+                        label: t("taskPage.option.closedEpic", { title: task.epic.title }),
+                      },
+                    ]
+                  : []),
+              ]}
+              onChange={(value) => {
+                set("epicId", value ?? "");
               }}
-            >
-              <option value="">{t("taskPage.value.noEpic")}</option>
-              {epics.map((epic) => (
-                <option key={epic.id} value={epic.id}>
-                  {epic.title}
-                </option>
-              ))}
-              {ownEpicMissing && task.epic !== null && (
-                <option value={task.epic.id}>
-                  {t("taskPage.option.closedEpic", { title: task.epic.title })}
-                </option>
-              )}
-            </select>
+            />
             {task.parent !== null && (
               <p id={`${id}-epic-note`} className="text-xs text-muted-foreground">
                 {t("taskPage.note.epicFollowsParent")}
@@ -696,21 +676,18 @@ function DetailsForm({
               </label>
               <FieldHelp field="priority" />
             </div>
-            <select
+            <FieldSelect
               id={`${id}-priority`}
               value={draft.priority}
-              className={SELECT}
-              onChange={(event) => {
-                set("priority", prioritySchema.parse(event.target.value));
+              options={PRIORITIES.map((priority) => ({
+                value: priority,
+                label: t(PRIORITY_KEYS[priority]),
+              }))}
+              onChange={(value) => {
+                set("priority", value);
               }}
               {...described("priority")}
-            >
-              {PRIORITIES.map((priority) => (
-                <option key={priority} value={priority}>
-                  {t(PRIORITY_KEYS[priority])}
-                </option>
-              ))}
-            </select>
+            />
             {errorText("priority")}
           </div>
           <div className="grid min-w-0 gap-1.5">
@@ -867,35 +844,23 @@ function SprintField({
         </label>
         <FieldHelp field="sprint" />
       </div>
-      <select
+      <FieldSelect<string | null>
         id={id}
-        value={own?.id ?? ""}
-        className={SELECT}
+        value={own?.id ?? null}
         disabled={busy || subtask}
         aria-describedby={subtask ? `${id}-note` : undefined}
-        onChange={(event) => {
-          const value = event.target.value;
-          onSprint(value === "" ? null : value);
-        }}
-      >
-        <option value="">{t("taskPage.value.noSprint")}</option>
-        {sprints.map((sprint) => (
-          <option key={sprint.id} value={sprint.id}>
-            {t("taskPage.option.sprint", {
+        options={[
+          { value: null, label: t("taskPage.value.noSprint") },
+          ...[...sprints, ...(ownMissing ? [own] : [])].map((sprint) => ({
+            value: sprint.id,
+            label: t("taskPage.option.sprint", {
               name: sprint.name,
               state: t(SPRINT_STATE_KEYS[sprint.state]),
-            })}
-          </option>
-        ))}
-        {ownMissing && (
-          <option value={own.id}>
-            {t("taskPage.option.sprint", {
-              name: own.name,
-              state: t(SPRINT_STATE_KEYS[own.state]),
-            })}
-          </option>
-        )}
-      </select>
+            }),
+          })),
+        ]}
+        onChange={onSprint}
+      />
       {subtask && (
         <p id={`${id}-note`} className="text-xs text-muted-foreground">
           {t("taskPage.note.subtaskSprint")}

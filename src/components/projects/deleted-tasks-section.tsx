@@ -1,7 +1,9 @@
 "use client";
 
+import { Trash2Icon } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { useInterfaceLanguage } from "@/components/interface-language";
 import { Button } from "@/components/ui/button";
 import {
@@ -167,7 +169,7 @@ export function DeletedTasksSection({
         <p className="text-sm text-muted-foreground">{t("projects.settings.deleted.loading")}</p>
       )}
       {tasks?.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t("projects.settings.deleted.empty")}</p>
+        <EmptyState icon={Trash2Icon}>{t("projects.settings.deleted.empty")}</EmptyState>
       )}
       {tasks !== null && tasks.length > 0 && (
         <>

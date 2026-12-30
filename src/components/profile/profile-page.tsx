@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { type SubmitEvent, useId, useState } from "react";
 
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiFailure, callApi } from "@/lib/api-client";
@@ -314,7 +315,7 @@ export function ProfilePage({ name, email }: Readonly<{ name: string; email: str
   const { t } = useInterfaceLanguage();
   const languageHeading = useId();
   return (
-    <div className="grid max-w-xl gap-4">
+    <Page kind="form" className="gap-4">
       <h1 className="text-2xl font-semibold tracking-tight">{t("profile.title")}</h1>
       <Section title={t("profile.name.section")}>
         <NameForm name={name} email={email} />
@@ -325,6 +326,6 @@ export function ProfilePage({ name, email }: Readonly<{ name: string; email: str
       <Section title={t("profile.password.section")}>
         <PasswordForm />
       </Section>
-    </div>
+    </Page>
   );
 }

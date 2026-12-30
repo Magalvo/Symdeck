@@ -33,6 +33,7 @@ import {
 } from "@/components/fake-api";
 import { expectFieldHelp } from "@/components/field-help/expect-field-help";
 import { InterfaceLanguageProvider } from "@/components/interface-language";
+import { choose, optionsOf } from "@/components/select-testing";
 import { FakeSource } from "@/hooks/fake-event-source";
 import { formatCalendarDate, formatTimestamp, type InterfaceLanguage } from "@/lib/i18n";
 import type { ActivityEvent } from "@/lib/schemas/activity";
@@ -153,6 +154,12 @@ interface Options {
   accountId?: string;
   mode?: "page" | "dialog";
   language?: InterfaceLanguage;
+}
+
+/** "Delete task", in the header's menu (WS-250), up to its question. */
+async function askToDelete(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Actions for OPA-1" }));
+  await user.click(screen.getByRole("menuitem", { name: "Delete task" }));
 }
 
 async function renderTask(options: Options = {}) {
@@ -328,7 +335,7 @@ describe("TaskDetail: editing", () => {
 
     await user.clear(within(form).getByLabelText("Title"));
     await user.type(within(form).getByLabelText("Title"), "Write the board well");
-    await user.selectOptions(within(form).getByLabelText("Type"), "Bug");
+    await choose(user, within(form).getByLabelText("Type"), "Bug");
     await user.click(save);
 
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({
@@ -456,12 +463,8 @@ describe("TaskDetail: assignment", () => {
     const user = await renderTask();
     const select = within(details()).getByLabelText("Team");
 
-    expect(
-      within(select)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["No team", "Frontend", "API"]);
-    await user.selectOptions(select, "No team");
+    expect(await optionsOf(user, select)).toEqual(["No team", "Frontend", "API"]);
+    await choose(user, select, "No team");
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ assigneeTeamId: null, version: 3 });
   });
@@ -473,12 +476,8 @@ describe("TaskDetail: assignment", () => {
     });
     const select = within(details()).getByLabelText("Epic");
 
-    expect(
-      within(select)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["No epic", "Launch", "Old work (closed)"]);
-    await user.selectOptions(select, "Launch");
+    expect(await optionsOf(user, select)).toEqual(["No epic", "Launch", "Old work (closed)"]);
+    await choose(user, select, "Launch");
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ epicId: launch.id, version: 3 });
   });
@@ -492,11 +491,11 @@ describe("TaskDetail: column, delete and the board", () => {
     window.addEventListener("opanel:task-changed", changed);
     const user = await renderTask();
 
-    await user.selectOptions(within(details()).getByLabelText("Column"), "Done");
+    await choose(user, within(details()).getByLabelText("Column"), "Done");
 
     expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ columnId: done.id, version: 3 });
     expect(status()).toHaveTextContent("Moved to Done.");
-    expect(within(details()).getByLabelText("Column")).toHaveValue(done.id);
+    expect(within(details()).getByLabelText("Column")).toHaveTextContent("Done");
     expect((changed.mock.calls[0]?.[0] as CustomEvent).detail).toEqual(moved);
     window.removeEventListener("opanel:task-changed", changed);
   });
@@ -507,14 +506,13 @@ describe("TaskDetail: column, delete and the board", () => {
     const user = await renderTask({ current: { ...base, columnId: null } });
 
     const select = within(details()).getByLabelText("Column");
-    expect(select).toHaveValue("");
-    expect(within(select).getByRole("option", { name: "Backlog" })).toBeEnabled();
-    expect(within(select).queryByRole("option", { name: "In backlog" })).toBeNull();
+    expect(select).toHaveTextContent("Backlog");
+    expect(await optionsOf(user, select)).not.toContain("In backlog");
 
-    await user.selectOptions(select, "In progress");
+    await choose(user, select, "In progress");
 
     expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ columnId: doing.id, version: 3 });
-    expect(select).toHaveValue(doing.id);
+    expect(select).toHaveTextContent("In progress");
   });
 
   it("offers Backlog first, and moves a task to the end of the backlog (WS-109)", async () => {
@@ -525,16 +523,12 @@ describe("TaskDetail: column, delete and the board", () => {
     const user = await renderTask();
 
     const select = within(details()).getByLabelText("Column");
-    expect(
-      within(select)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Backlog", "To do", "In progress", "Done"]);
-    await user.selectOptions(select, "Backlog");
+    expect(await optionsOf(user, select)).toEqual(["Backlog", "To do", "In progress", "Done"]);
+    await choose(user, select, "Backlog");
 
     expect(bodyOf(calls("POST")[0]?.[1])).toEqual({ columnId: null, version: 3 });
     expect(status()).toHaveTextContent("Moved to the backlog.");
-    expect(select).toHaveValue("");
+    expect(select).toHaveTextContent("Backlog");
     expect((changed.mock.calls[0]?.[0] as CustomEvent).detail).toEqual(moved);
     window.removeEventListener("opanel:task-changed", changed);
   });
@@ -557,7 +551,7 @@ describe("TaskDetail: column, delete and the board", () => {
 
     await user.clear(within(details()).getByLabelText("Title"));
     await user.type(within(details()).getByLabelText("Title"), "Edited");
-    await user.selectOptions(within(details()).getByLabelText("Column"), "Done");
+    await choose(user, within(details()).getByLabelText("Column"), "Done");
     await screen.findByText("Moved to Done.");
 
     expect(within(details()).getByLabelText("Title")).toHaveValue("Edited");
@@ -589,7 +583,17 @@ describe("TaskDetail: column, delete and the board", () => {
   ] as const)("offers Delete to %s: %s", async (_who, rights, offered) => {
     await renderTask(rights);
 
-    expect(screen.queryByRole("button", { name: "Delete task" }) !== null).toBe(offered);
+    expect(screen.queryByRole("button", { name: "Actions for OPA-1" }) !== null).toBe(offered);
+  });
+
+  it("keeps Delete out of the header's own controls until the menu opens (WS-250)", async () => {
+    const user = await renderTask();
+    expect(screen.queryByText("Delete task")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: "Actions for OPA-1" }));
+
+    expect(screen.getByRole("menuitem", { name: "Delete task" })).toBeVisible();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 
   it("asks first, deletes, tells the board, and closes the dialog", async () => {
@@ -598,7 +602,7 @@ describe("TaskDetail: column, delete and the board", () => {
     window.addEventListener("opanel:task-deleted", deleted);
     const user = await renderTask({ mode: "dialog" });
 
-    await user.click(screen.getByRole("button", { name: "Delete task" }));
+    await askToDelete(user);
     const confirm = screen.getByRole("alertdialog", { name: "Delete OPA-1?" });
     await user.click(within(confirm).getByRole("button", { name: "Delete" }));
 
@@ -614,7 +618,7 @@ describe("TaskDetail: column, delete and the board", () => {
     on("DELETE /api/v1/tasks/OPA-1", problem(500, "internal_error"));
     const user = await renderTask();
 
-    await user.click(screen.getByRole("button", { name: "Delete task" }));
+    await askToDelete(user);
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
     );
@@ -622,7 +626,7 @@ describe("TaskDetail: column, delete and the board", () => {
     expect(router.push).not.toHaveBeenCalled();
 
     on("DELETE /api/v1/tasks/OPA-1", () => new Response(null, { status: 204 }));
-    await user.click(screen.getByRole("button", { name: "Delete task" }));
+    await askToDelete(user);
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
     );
@@ -828,7 +832,7 @@ describe("TaskDetail: read-only", () => {
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     expect(screen.queryByLabelText("Column")).toBeNull();
     expect(screen.queryByLabelText("New comment")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Delete task" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Actions for OPA-1" })).toBeNull();
   });
 
   it("is read-only for everyone on an archived project, and says why", async () => {
@@ -841,7 +845,7 @@ describe("TaskDetail: read-only", () => {
     expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
     expect(screen.queryByLabelText("Column")).toBeNull();
     expect(screen.queryByLabelText("New comment")).toBeNull();
-    expect(screen.queryByRole("button", { name: "Delete task" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Actions for OPA-1" })).toBeNull();
   });
 });
 
@@ -858,14 +862,14 @@ describe("TaskDetail: accessibility", () => {
 
   it("closes the delete confirmation with Escape and returns focus", async () => {
     const user = await renderTask();
-    const button = screen.getByRole("button", { name: "Delete task" });
+    const menu = screen.getByRole("button", { name: "Actions for OPA-1" });
 
-    await user.click(button);
+    await askToDelete(user);
     await user.keyboard("{Escape}");
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
     await waitFor(() => {
-      expect(button).toHaveFocus();
+      expect(menu).toHaveFocus();
     });
   });
 
@@ -879,12 +883,10 @@ describe("TaskDetail: accessibility", () => {
         column("44444444-4444-4444-8444-444444444441", "QA", "in_progress"),
       ]),
     );
-    await renderTask();
+    const user = await renderTask();
 
     // The four columns, after "Backlog" (WS-109).
-    expect(within(within(details()).getByLabelText("Column")).getAllByRole("option")).toHaveLength(
-      5,
-    );
+    expect(await optionsOf(user, within(details()).getByLabelText("Column"))).toHaveLength(5);
   });
 });
 
@@ -1066,7 +1068,7 @@ describe("TaskDetail: live (WS-049 section 3)", () => {
   });
 
   it("reads the columns and the open epics again when they change", async () => {
-    await renderLive();
+    const user = await renderLive();
     on(
       COLUMNS,
       page([
@@ -1081,8 +1083,11 @@ describe("TaskDetail: live (WS-049 section 3)", () => {
     send("column.changed", { entity: "column", entityId: todo.id, version: 2 });
     send("epic.changed", { entity: "epic", entityId: launch.id, version: 2 });
 
-    expect(await within(details()).findByRole("option", { name: "Review" })).toBeInTheDocument();
-    expect(await within(details()).findByRole("option", { name: "Beta" })).toBeInTheDocument();
+    await user.click(within(details()).getByLabelText("Column"));
+    expect(await screen.findByRole("option", { name: "Review" })).toBeVisible();
+    await user.keyboard("{Escape}");
+    await user.click(within(details()).getByLabelText("Epic"));
+    expect(await screen.findByRole("option", { name: "Beta" })).toBeVisible();
   });
 
   it("loads the task and its comments again after a reconnect", async () => {
@@ -1384,14 +1389,16 @@ describe("TaskDetail: bugs (WS-091)", () => {
     on("PATCH /api/v1/tasks/OPA-1", json({ ...bug, severity: "critical", version: 4 }));
     const user = await renderTask({ current: bug });
     const select = within(details()).getByLabelText("Severity");
-    expect(select).toHaveValue("high");
-    expect(
-      within(select)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["No severity", "Low", "Medium", "High", "Critical"]);
+    expect(select).toHaveTextContent("High");
+    expect(await optionsOf(user, select)).toEqual([
+      "No severity",
+      "Low",
+      "Medium",
+      "High",
+      "Critical",
+    ]);
 
-    await user.selectOptions(select, "Critical");
+    await choose(user, select, "Critical");
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
 
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ severity: "critical", version: 3 });
@@ -1402,7 +1409,7 @@ describe("TaskDetail: bugs (WS-091)", () => {
     on("PATCH /api/v1/tasks/OPA-1", json({ ...bug, severity: null, version: 4 }));
     const user = await renderTask({ current: bug });
 
-    await user.selectOptions(within(details()).getByLabelText("Severity"), "No severity");
+    await choose(user, within(details()).getByLabelText("Severity"), "No severity");
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
 
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ severity: null, version: 3 });
@@ -1417,7 +1424,7 @@ describe("TaskDetail: bugs (WS-091)", () => {
     );
     const user = await renderTask({ current: bug });
 
-    await user.selectOptions(within(details()).getByLabelText("Severity"), "Low");
+    await choose(user, within(details()).getByLabelText("Severity"), "Low");
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
 
     expect(within(details()).getByLabelText("Severity")).toHaveAccessibleDescription(
@@ -1430,9 +1437,9 @@ describe("TaskDetail: bugs (WS-091)", () => {
     const user = await renderTask();
     expect(within(details()).queryByLabelText("Severity")).toBeNull();
 
-    await user.selectOptions(within(details()).getByLabelText("Type"), "Bug");
-    expect(within(details()).getByLabelText("Severity")).toHaveValue("");
-    await user.selectOptions(within(details()).getByLabelText("Severity"), "Medium");
+    await choose(user, within(details()).getByLabelText("Type"), "Bug");
+    expect(within(details()).getByLabelText("Severity")).toHaveTextContent("No severity");
+    await choose(user, within(details()).getByLabelText("Severity"), "Medium");
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
 
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({
@@ -1446,8 +1453,8 @@ describe("TaskDetail: bugs (WS-091)", () => {
     on("PATCH /api/v1/tasks/OPA-1", json({ ...bug, type: "task", severity: null, version: 4 }));
     const user = await renderTask({ current: bug });
 
-    await user.selectOptions(within(details()).getByLabelText("Severity"), "Low");
-    await user.selectOptions(within(details()).getByLabelText("Type"), "Task");
+    await choose(user, within(details()).getByLabelText("Severity"), "Low");
+    await choose(user, within(details()).getByLabelText("Type"), "Task");
     expect(within(details()).queryByLabelText("Severity")).toBeNull();
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
 
@@ -1860,17 +1867,16 @@ describe("TaskDetail: priority and due date (WS-110)", () => {
     on("PATCH /api/v1/tasks/OPA-1", json({ ...base, priority: "high", version: 4 }));
     const user = await renderTask();
 
-    await user.selectOptions(within(details()).getByLabelText("Priority"), "High");
+    await choose(user, within(details()).getByLabelText("Priority"), "High");
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
 
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ priority: "high", version: 3 });
   });
 
   it("offers the five priorities in order", async () => {
-    await renderTask();
+    const user = await renderTask();
 
-    const options = within(within(details()).getByLabelText("Priority")).getAllByRole("option");
-    expect(options.map((option) => option.textContent)).toEqual([
+    expect(await optionsOf(user, within(details()).getByLabelText("Priority"))).toEqual([
       "None",
       "Low",
       "Medium",
@@ -1951,11 +1957,11 @@ describe("TaskDetail: priority and due date (WS-110)", () => {
     on("PATCH /api/v1/tasks/OPA-1", json({ ...base, priority: "urgent", version: 5 }));
     const user = await renderTask();
 
-    await user.selectOptions(within(details()).getByLabelText("Priority"), "Urgent");
-    await user.selectOptions(within(details()).getByLabelText("Column"), "Done");
+    await choose(user, within(details()).getByLabelText("Priority"), "Urgent");
+    await choose(user, within(details()).getByLabelText("Column"), "Done");
     await screen.findByText("Moved to Done.");
 
-    expect(within(details()).getByLabelText("Priority")).toHaveValue("urgent");
+    expect(within(details()).getByLabelText("Priority")).toHaveTextContent("Urgent");
     await user.click(within(details()).getByRole("button", { name: "Save changes" }));
     expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ priority: "urgent", version: 4 });
   });
@@ -2284,7 +2290,7 @@ describe("TaskDetail: sub-tasks (WS-135)", () => {
     on("DELETE /api/v1/tasks/OPA-1", problem(409, "has_subtasks"));
     const user = await renderTask({ current: withSubtasks });
 
-    await user.click(screen.getByRole("button", { name: "Delete task" }));
+    await askToDelete(user);
     await user.click(
       within(screen.getByRole("alertdialog")).getByRole("button", { name: "Delete" }),
     );
@@ -2331,7 +2337,7 @@ describe("TaskDetail: links (WS-136)", () => {
     on(SEARCH, json({ items: [selfItem, api3Item], nextCursor: null }));
     await user.click(within(links()).getByRole("button", { name: "Add link" }));
     const dialog = screen.getByRole("dialog", { name: "Link OPA-1 to another task" });
-    await user.selectOptions(within(dialog).getByLabelText("Link type"), reading);
+    await choose(user, within(dialog).getByLabelText("Link type"), reading);
     await user.type(within(dialog).getByLabelText("Find a task"), "log");
     const choice = await within(dialog).findByRole("button", { name: "API-3 Log in" });
     expect(within(dialog).queryByRole("button", { name: /^OPA-1 / })).toBeNull();
@@ -2685,37 +2691,37 @@ describe("TaskDetail: the sprint (WS-143)", () => {
 
   describe("changing it (test 2)", () => {
     it("offers No sprint, the active sprint and the planned ones, by start date", async () => {
-      await renderTask({ project: withSprints, current: inBacklog });
+      const user = await renderTask({ project: withSprints, current: inBacklog });
 
       const select = sprintSelect();
-      expect(select).toHaveValue("");
-      expect(
-        within(select)
-          .getAllByRole("option")
-          .map((option) => option.textContent),
-      ).toEqual(["No sprint", "Sprint 4 (active)", "Sprint 5 (planned)"]);
+      expect(select).toHaveTextContent("No sprint");
+      expect(await optionsOf(user, select)).toEqual([
+        "No sprint",
+        "Sprint 4 (active)",
+        "Sprint 5 (planned)",
+      ]);
     });
 
     it("puts the task in a planned sprint, then the active one, and shows the answer's column", async () => {
       on("PATCH /api/v1/tasks/OPA-1", json({ ...inBacklog, sprint: refOf(s5), version: 4 }));
       const user = await renderTask({ project: withSprints, current: inBacklog });
 
-      await user.selectOptions(sprintSelect(), s5.id);
+      await choose(user, sprintSelect(), "Sprint 5 (planned)");
 
       expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ sprintId: s5.id, version: 3 });
       expect(status()).toHaveTextContent("Moved to Sprint 5.");
-      expect(sprintSelect()).toHaveValue(s5.id);
-      expect(within(details()).getByLabelText("Column")).toHaveValue("");
+      expect(sprintSelect()).toHaveTextContent("Sprint 5 (planned)");
+      expect(within(details()).getByLabelText("Column")).toHaveTextContent("Backlog");
 
       on(
         "PATCH /api/v1/tasks/OPA-1",
         json({ ...base, columnId: todo.id, sprint: refOf(s4), version: 5 }),
       );
-      await user.selectOptions(sprintSelect(), s4.id);
+      await choose(user, sprintSelect(), "Sprint 4 (active)");
 
       expect(bodyOf(calls("PATCH")[1]?.[1])).toEqual({ sprintId: s4.id, version: 4 });
       expect(status()).toHaveTextContent("Moved to Sprint 4.");
-      expect(within(details()).getByLabelText("Column")).toHaveValue(todo.id);
+      expect(within(details()).getByLabelText("Column")).toHaveTextContent("To do");
     });
 
     it("takes the task out of its sprint with null, follows it to the backlog, tells the board", async () => {
@@ -2728,11 +2734,11 @@ describe("TaskDetail: the sprint (WS-143)", () => {
         current: { ...base, sprint: refOf(s4) },
       });
 
-      await user.selectOptions(sprintSelect(), "");
+      await choose(user, sprintSelect(), "No sprint");
 
       expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ sprintId: null, version: 3 });
       expect(status()).toHaveTextContent("Taken out of the sprint.");
-      expect(within(details()).getByLabelText("Column")).toHaveValue("");
+      expect(within(details()).getByLabelText("Column")).toHaveTextContent("Backlog");
       expect((changed.mock.calls[0]?.[0] as CustomEvent).detail).toEqual(answer);
       window.removeEventListener("opanel:task-changed", changed);
     });
@@ -2743,7 +2749,7 @@ describe("TaskDetail: the sprint (WS-143)", () => {
 
       await user.clear(within(details()).getByLabelText("Title"));
       await user.type(within(details()).getByLabelText("Title"), "Edited");
-      await user.selectOptions(sprintSelect(), s5.id);
+      await choose(user, sprintSelect(), "Sprint 5 (planned)");
       await screen.findByText("Moved to Sprint 5.");
 
       expect(bodyOf(calls("PATCH")[0]?.[1])).toEqual({ sprintId: s5.id, version: 3 });
@@ -2757,15 +2763,15 @@ describe("TaskDetail: the sprint (WS-143)", () => {
       );
       const user = await renderTask({ project: withSprints, current: inBacklog });
 
-      await user.selectOptions(sprintSelect(), s5.id);
+      await choose(user, sprintSelect(), "Sprint 5 (planned)");
 
       expect(status()).toHaveTextContent("Someone else changed this task.");
       expect(within(details()).getByLabelText("Title")).toHaveValue("Their title");
-      expect(sprintSelect()).toHaveValue("");
+      expect(sprintSelect()).toHaveTextContent("No sprint");
     });
 
     it("reads the sprints again when they change", async () => {
-      await renderTask({ project: withSprints, current: inBacklog });
+      const user = await renderTask({ project: withSprints, current: inBacklog });
       act(() => {
         FakeSource.latest().open();
       });
@@ -2784,9 +2790,8 @@ describe("TaskDetail: the sprint (WS-143)", () => {
         });
       });
 
-      expect(
-        await within(details()).findByRole("option", { name: "Sprint 6 (planned)" }),
-      ).toBeInTheDocument();
+      await user.click(sprintSelect());
+      expect(await screen.findByRole("option", { name: "Sprint 6 (planned)" })).toBeVisible();
     });
 
     function sprintChanged(changed: Sprint) {
@@ -2805,7 +2810,7 @@ describe("TaskDetail: the sprint (WS-143)", () => {
     }
 
     it("keeps the newer of two reads of the sprints answered in reverse order (WS-241 test 7)", async () => {
-      await renderTask({ project: withSprints, current: inBacklog });
+      const user = await renderTask({ project: withSprints, current: inBacklog });
       act(() => {
         FakeSource.latest().open();
       });
@@ -2821,9 +2826,7 @@ describe("TaskDetail: the sprint (WS-143)", () => {
         await older(page([s4, s5]));
       });
 
-      expect(
-        within(details()).getByRole("option", { name: "Sprint 6 (planned)" }),
-      ).toBeInTheDocument();
+      expect(await optionsOf(user, sprintSelect())).toContain("Sprint 6 (planned)");
     });
 
     it("shows a Viewer a sprint's new name after a rename, reading no sprints (WS-241 test 8)", async () => {
@@ -2893,7 +2896,7 @@ describe("TaskDetail: the sprint (WS-143)", () => {
       });
 
       expect(sprintSelect()).toBeDisabled();
-      expect(sprintSelect()).toHaveValue(s4.id);
+      expect(sprintSelect()).toHaveTextContent("Sprint 4 (active)");
       expect(sprintSelect()).toHaveAccessibleDescription("A sub-task's sprint is its parent's.");
     });
 
@@ -2938,7 +2941,7 @@ describe("TaskDetail: the sprint (WS-143)", () => {
       on("PATCH /api/v1/tasks/OPA-1", problem(409, code));
       const user = await renderTask({ project: withSprints, current: inBacklog });
 
-      await user.selectOptions(sprintSelect(), s4.id);
+      await choose(user, sprintSelect(), "Sprint 4 (active)");
 
       expect(status()).toHaveTextContent(sentence);
     });
@@ -2947,7 +2950,7 @@ describe("TaskDetail: the sprint (WS-143)", () => {
       on("POST /api/v1/tasks/OPA-1/move", problem(409, code));
       const user = await renderTask({ project: withSprints, current: inBacklog });
 
-      await user.selectOptions(within(details()).getByLabelText("Column"), "Done");
+      await choose(user, within(details()).getByLabelText("Column"), "Done");
 
       expect(status()).toHaveTextContent(sentence);
     });
@@ -3082,7 +3085,7 @@ describe("TaskDetail: the two columns (WS-156)", () => {
 
     await user.clear(screen.getByLabelText("Title"));
     await user.type(screen.getByLabelText("Title"), "New");
-    await user.selectOptions(within(properties()).getByLabelText("Priority"), "High");
+    await choose(user, within(properties()).getByLabelText("Priority"), "High");
     await user.click(within(properties()).getByRole("button", { name: "Save changes" }));
 
     expect(calls("PATCH")).toHaveLength(1);
@@ -3185,17 +3188,13 @@ describe("TaskDetail: interface language (WS-184)", () => {
 
     const form = region("Detalhes");
     expect(within(form).getByLabelText("Título")).toHaveValue("Write the board");
-    expect(within(form).getByLabelText("Gravidade")).toHaveDisplayValue("Alta");
-    expect(within(form).getByLabelText("Prioridade")).toHaveDisplayValue("Alta");
-    expect(within(form).getByLabelText("Tipo")).toHaveDisplayValue("Erro");
+    expect(within(form).getByLabelText("Gravidade")).toHaveTextContent("Alta");
+    expect(within(form).getByLabelText("Prioridade")).toHaveTextContent("Alta");
+    expect(within(form).getByLabelText("Tipo")).toHaveTextContent("Erro");
     const column = within(form).getByLabelText("Coluna");
-    expect(
-      within(column)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual(["Backlog", "To do", "In progress", "Done"]);
-    expect(within(form).getByLabelText("Equipa")).toHaveDisplayValue("Frontend");
-    expect(within(form).getByLabelText("Épico")).toHaveDisplayValue("Sem épico");
+    expect(await optionsOf(user, column)).toEqual(["Backlog", "To do", "In progress", "Done"]);
+    expect(within(form).getByLabelText("Equipa")).toHaveTextContent("Frontend");
+    expect(within(form).getByLabelText("Épico")).toHaveTextContent("Sem épico");
     expect(within(form).getByRole("group", { name: "Etiquetas" })).toBeInTheDocument();
     expect(within(form).getByRole("group", { name: "Pessoa" })).toBeInTheDocument();
     expect(within(form).getByRole("button", { name: "Limpar prazo" })).toBeInTheDocument();
@@ -3206,7 +3205,7 @@ describe("TaskDetail: interface language (WS-184)", () => {
     expect(within(form).getByRole("button", { name: "Ajuda: prioridade" })).toBeVisible();
 
     on("POST /api/v1/tasks/OPA-1/move", json({ ...bug, columnId: doing.id, version: 4 }));
-    await user.selectOptions(column, doing.id);
+    await choose(user, column, "In progress");
     await waitFor(() => {
       expect(screen.getByRole("status", { name: "Mensagens da tarefa" })).toHaveTextContent(
         "Movida para In progress.",
@@ -3254,11 +3253,7 @@ describe("TaskDetail: interface language (WS-184)", () => {
     on("GET /api/v1/tasks?limit=20&sort=-updated&q=log", json({ items: [], nextCursor: null }));
     await user.click(within(links).getByRole("button", { name: "Adicionar ligação" }));
     const dialog = screen.getByRole("dialog", { name: "Ligar OPA-1 a outra tarefa" });
-    expect(
-      within(within(dialog).getByLabelText("Tipo de ligação"))
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual([
+    expect(await optionsOf(user, within(dialog).getByLabelText("Tipo de ligação"))).toEqual([
       "Bloqueia",
       "É bloqueada por",
       "Duplica",
@@ -3364,7 +3359,8 @@ describe("TaskDetail: interface language (WS-184)", () => {
   it("asks before deleting, in Portuguese (test 1)", async () => {
     const user = await renderTask({ language: pt });
 
-    await user.click(screen.getByRole("button", { name: "Eliminar tarefa" }));
+    await user.click(screen.getByRole("button", { name: "Ações de OPA-1" }));
+    await user.click(screen.getByRole("menuitem", { name: "Eliminar tarefa" }));
     const confirm = screen.getByRole("alertdialog", { name: "Eliminar OPA-1?" });
     expect(confirm).toHaveTextContent("Um Gestor pode restaurá-la nas definições do projeto.");
     expect(within(confirm).getByRole("button", { name: "Cancelar" })).toBeVisible();

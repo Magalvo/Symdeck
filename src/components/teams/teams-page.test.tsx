@@ -65,6 +65,19 @@ describe("TeamsPage: the list", () => {
 
     expect(await screen.findByText("No teams yet.")).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("offers New team once, with the sentence, while there is none (WS-250)", async () => {
+    const user = await renderLoaded(true, []);
+    const sentence = await screen.findByText("No teams yet.");
+
+    const action = screen.getByRole("button", { name: "New team" });
+    expect(
+      sentence.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await user.click(action);
+    expect(screen.getByRole("dialog", { name: "New team" })).toBeVisible();
   });
 
   it("shows an error with Retry, which loads again", async () => {

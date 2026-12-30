@@ -110,6 +110,22 @@ describe("ProjectsPage: the list", () => {
     expect(await screen.findByText("No archived projects.")).toBeInTheDocument();
   });
 
+  it("offers New project once: with the sentence when empty, else in the header (WS-250)", async () => {
+    on(ACTIVE, page([]));
+    on(ARCHIVED, page([]));
+    function follows(sentence: HTMLElement) {
+      const action = screen.getByRole("button", { name: "New project" });
+      return (sentence.compareDocumentPosition(action) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    }
+
+    const { unmount } = render(<ProjectsPage view="active" canManageProjects />);
+    expect(follows(await screen.findByText("No projects yet."))).toBe(true);
+    unmount();
+    // A new project does not fill the archived list.
+    render(<ProjectsPage view="archived" canManageProjects />);
+    expect(follows(await screen.findByText("No archived projects."))).toBe(false);
+  });
+
   it("shows an error with Retry, which loads again", async () => {
     on(ACTIVE, problem(500, "internal_error"));
     const user = userEvent.setup();

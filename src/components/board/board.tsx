@@ -410,6 +410,7 @@ export function Board({
         <SprintHeader
           key={sprint.id}
           sprint={sprint}
+          className="max-w-3xl"
           actions={
             canManageSprints &&
             !archived && (

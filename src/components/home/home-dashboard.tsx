@@ -1,11 +1,13 @@
 "use client";
 
+import { CircleCheckIcon, FolderKanbanIcon } from "lucide-react";
 import type { Route } from "next";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { AccountAvatar } from "@/components/account-avatar";
 import { taskHref } from "@/components/board/task-card";
+import { EmptyState } from "@/components/empty-state";
 import {
   filterParams,
   type TaskFilter,
@@ -14,6 +16,7 @@ import {
 } from "@/components/filters/task-filter";
 import { HomeCount } from "@/components/home/home-count";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import { dayBefore, isOverdue } from "@/components/task/due-date";
 import { DueDateText } from "@/components/task/task-meta";
 import { Button } from "@/components/ui/button";
@@ -127,14 +130,6 @@ function Count({ value, words }: Readonly<{ value: number; words: string }>) {
   );
 }
 
-function Empty({ children }: Readonly<{ children: string }>) {
-  return (
-    <div className="grid justify-items-start gap-3 rounded-lg border border-dashed p-6">
-      <p className="text-sm text-muted-foreground">{children}</p>
-    </div>
-  );
-}
-
 function TaskRows({
   items,
   today,
@@ -209,7 +204,7 @@ function TaskSection({
         <>
           <Count value={items.length} words={t(`home.${area}.count`, { count: items.length })} />
           {items.length === 0 ? (
-            <Empty>{t(`home.${area}.empty`)}</Empty>
+            <EmptyState icon={CircleCheckIcon}>{t(`home.${area}.empty`)}</EmptyState>
           ) : (
             <TaskRows items={items} today={today} />
           )}
@@ -240,7 +235,7 @@ export function HomeDashboard() {
   const projects = useProjects();
 
   return (
-    <div className="grid max-w-5xl gap-8">
+    <Page kind="list" className="gap-8">
       <h1 className="text-2xl font-semibold tracking-tight">{t("home.title")}</h1>
       <TaskSection
         area="open"
@@ -289,7 +284,7 @@ export function HomeDashboard() {
           </div>
         )}
         {projects.phase === "ready" && projects.items.length === 0 && (
-          <Empty>{t("home.projects.empty")}</Empty>
+          <EmptyState icon={FolderKanbanIcon}>{t("home.projects.empty")}</EmptyState>
         )}
         {projects.phase === "ready" && projects.items.length > 0 && (
           <ul className="grid gap-2">
@@ -303,6 +298,6 @@ export function HomeDashboard() {
           </ul>
         )}
       </section>
-    </div>
+    </Page>
   );
 }

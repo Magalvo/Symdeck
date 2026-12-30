@@ -62,7 +62,9 @@ describe("the task pages (WS-038)", () => {
       withCookie(await signInCookie());
 
       const page = await TaskRoute(args("OPA", "OPA-12"));
-      expect(page.props).toEqual({
+      // Inside the frame that sets the page's width (WS-250).
+      expect(page.props).toMatchObject({ kind: "detail" });
+      expect((page.props as { children: { props: unknown } }).children.props).toEqual({
         taskKey: "OPA-12",
         mode: "page",
         accountId: account.id,

@@ -4,6 +4,7 @@ import { type Browser, type Page } from "@playwright/test";
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { seedAccount } from "./seed";
+import { choose } from "./select";
 
 const password = "an e2e links password, long enough";
 const headers = { Origin: E2E_BASE_URL };
@@ -67,7 +68,7 @@ test("a Member links tasks of two projects, the other page follows, and both tim
   await member.goto(`/projects/${web}/tasks/${web}-1`);
   await links(member).getByRole("button", { name: "Add link" }).click();
   const dialog = member.getByRole("dialog", { name: `Link ${web}-1 to another task` });
-  await dialog.getByLabel("Link type").selectOption("Is blocked by");
+  await choose(dialog.getByLabel("Link type"), "Is blocked by");
   await dialog.getByLabel("Find a task").fill(`payments ${word}`);
   await dialog.getByRole("button", { name: `${api}-1 Payments endpoint ${word}` }).click();
   await expect(member.getByRole("status", { name: "Task messages" })).toHaveText("Link added.");
