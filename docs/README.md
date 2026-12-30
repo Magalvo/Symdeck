@@ -426,6 +426,7 @@ operations (doc 0006), are done.
 | [WI-248](work-items/WI-248-resume-work-item.md)                 | Resume a work-item in another session                             | [WS-248](work-specs/WS-248-resume-work-item.md)                 |
 | [WI-249](work-items/WI-249-enforce-work-item-reservation.md)    | Require a reservation before implementation                       | [WS-249](work-specs/WS-249-enforce-work-item-reservation.md)    |
 | [WI-250](work-items/WI-250-page-rules.md)                       | One set of page rules: widths, empty states, danger               | [WS-250](work-specs/WS-250-page-rules.md)                       |
+| [WI-251](work-items/WI-251-refresh-image-pins.md)               | The pinned images are current                                     | [WS-251](work-specs/WS-251-refresh-image-pins.md)               |
 
 ## Follow-ups
 
