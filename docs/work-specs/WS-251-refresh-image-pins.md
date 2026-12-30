@@ -107,4 +107,12 @@ None.
 `docs/README.md` still names `be979e55…` (Node.js 22.23.5) in the answered follow-up of
 WI-127: a dated record of that answer, left as it is.
 
+### Review
+
+`/code-review` against `origin/main` (`210f138`), 2026-12-30:
+
+- Standards: no findings.
+- Spec: no blocking findings. One nit: the changelog line left out that the registry also
+  moves version (3.1.3 to 3.1.5). Fixed: the line now names registry 3.1.5.
+
 ## Follow-ups
