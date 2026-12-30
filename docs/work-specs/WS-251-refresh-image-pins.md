@@ -103,6 +103,11 @@ None.
    postgres:18-alpine, caddy:2-alpine, node:22-bookworm-slim, registry:3".
 4. Test 3: `scripts/check-image-pins.test.ts`, 18 passed.
 5. `CHANGELOG.md`: one line under "Unreleased", "Security".
+6. Test 5, the quality gate, on this machine: `pnpm check` passed. The first `pnpm test`
+   run had 2 failures out of 4751, both in `src/components/task/task-detail.test.tsx`
+   under load (one a 5000 ms timeout). That file then passed on its own, and a second full
+   run passed 4751 of 4751. The first `pnpm test:e2e` run had 8 timeouts out of 200; the
+   rerun with `--workers=2` passed 200 of 200. This branch changes no source file.
 
 `docs/README.md` still names `be979e55…` (Node.js 22.23.5) in the answered follow-up of
 WI-127: a dated record of that answer, left as it is.

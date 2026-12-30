@@ -28,7 +28,7 @@ No major version changes.
       migrations, the proxy, a backup restored into a new install, and the upgrade
       rehearsal, which puts the new database image on an existing volume and goes back.
 - [x] 5. `CHANGELOG.md` names the Node.js security release under "Unreleased", "Security".
-- [ ] 6. The quality gate passes.
+- [x] 6. The quality gate passes.
 
 ## Notes
 
