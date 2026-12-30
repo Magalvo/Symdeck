@@ -121,3 +121,22 @@ WI-127: a dated record of that answer, left as it is.
   moves version (3.1.3 to 3.1.5). Fixed: the line now names registry 3.1.5.
 
 ## Follow-ups
+
+From `/retro`, 2026-12-30, in order of severity:
+
+1. **`scripts/check-image-pins.ts` cannot tell a stale pin from a rate limit** (automated
+   checks). A rerun before the merge hit Docker Hub's anonymous pull limit (HTTP 429, about
+   four runs in an hour). The script then printed a Node.js stack trace and exited 1, the
+   same exit code as a stale pin. It could report "rate limited, retry later or sign in"
+   with an exit code of its own. Then neither the weekly `Dependency audit` nor a person
+   reads a 429 as a stale pin.
+2. **`src/components/task/task-detail.test.tsx` fails under full-suite load** (automated
+   checks). In one full `pnpm test` run, two tests failed: "shows a timed work-item
+   reservation separately from the human assignee" (text not found) and "enables Save
+   only after a change…" (5000 ms timeout). Both passed alone and in a second full run. A
+   `/diagnosing-bugs` pass should find whether the reservation test waits on a render
+   instead of finding the text at once.
+3. **A review sub-agent reran a registry-reading script** (tool economy). The spec review
+   reran `check-image-pins.ts`, which spent the rate limit of item 1. `/code-review` could
+   tell review agents to use the implementer's recorded output, not rerun checks that call
+   external services.
