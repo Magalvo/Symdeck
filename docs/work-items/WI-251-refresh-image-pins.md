@@ -1,6 +1,6 @@
 # WI-251 — The pinned images are current
 
-- Status: Approved (approved by the owner on 2026-12-30, with WS-251)
+- Status: Done (approved by the owner on 2026-12-30, with WS-251; done on 2026-12-30, PR #328)
 - Work-track: none: the weekly `Dependency audit` fails on `main` since 2026-12-21
 - Depends on: none
 - Work-spec: [WS-251](../work-specs/WS-251-refresh-image-pins.md)
@@ -24,7 +24,7 @@ No major version changes.
 - [x] 2. The comment above each pin names the version, the date and WS-251.
 - [x] 3. `pnpm exec tsx scripts/check-image-pins.ts` reports every pin current (exit 0),
       where before the change it named these three as stale (exit 1).
-- [ ] 4. The pull request's image and release checks pass on the new images: install and
+- [x] 4. The pull request's image and release checks pass on the new images: install and
       migrations, the proxy, a backup restored into a new install, and the upgrade
       rehearsal, which puts the new database image on an existing volume and goes back.
 - [x] 5. `CHANGELOG.md` names the Node.js security release under "Unreleased", "Security".
