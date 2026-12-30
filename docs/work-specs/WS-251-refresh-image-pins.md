@@ -1,6 +1,6 @@
 # WS-251 — The pinned images are current
 
-- Status: Approved (approved by the owner on 2026-12-30, the three images in one pull request)
+- Status: Done (approved by the owner on 2026-12-30, the three images in one pull request; done on 2026-12-30, PR #328)
 - Work-item: [WI-251](../work-items/WI-251-refresh-image-pins.md)
 - Canonical docs: [0006](../canonical/0006-operations.md) section 3 (every image pinned by
   digest, a weekly check), [0007](../canonical/0007-releases-and-versioning.md)
@@ -119,6 +119,20 @@ WI-127: a dated record of that answer, left as it is.
 - Standards: no findings.
 - Spec: no blocking findings. One nit: the changelog line left out that the registry also
   moves version (3.1.3 to 3.1.5). Fixed: the line now names registry 3.1.5.
+
+### Merge
+
+PR #328 merged on 2026-12-30 (`49f5a9c1`) before the `Done` status lines and criterion 4
+were set. The CI of PR #328 passed 12 checks with none failing, among them `Production
+image smoke test`, `Upgrade rehearsal`, `Release: image checks`, `Release: upgrade
+rehearsal from 4da0784` and `Release: refusals`; `Release: publish` was skipped, as on
+every pull request. That meets criterion 4. A docs-only pull request afterwards ticked it
+and set both status lines to `Done`.
+
+The pre-merge re-check of the pins hit Docker Hub's anonymous rate limit (HTTP 429). It ran
+again after the merge, on `49f5a9c1` (2026-12-30): `scripts/check-image-pins.ts` exited 0,
+"Pinned images are current: postgres:18-alpine, caddy:2-alpine, node:22-bookworm-slim,
+registry:3".
 
 ## Follow-ups
 
