@@ -15,13 +15,15 @@ never edits it. `scripts/docs-index.test.ts` checks it against the docs.
 What a new session needs to start: what comes next, and what waits for the owner. Moved by
 an index commit when a work-track is approved or done, or when what comes next changes.
 
-- **Next:** WT-15 (releases): `1.0.0-rc.1` is published (2026-12-08, by the release
-  workflow, tag `v1.0.0-rc.1` on `fc09935`, a pre-release with its attestation; the first
-  run failed at the attestation and WI-197 fixed it). The owner makes the package
-  `symdeck` public, removes the admin bypass from "who creates release tags", and installs
-  `1.0.0-rc.1` with the guide (`docs/releasing.md` steps 7 and 8). Then `1.0.0`: a release
-  pull request (`prepare 1.0.0`), the workflow, an upgrade from `1.0.0-rc.1` with the
-  guide; then WT-15's closing pull request ticks its exit criteria.
+- **Next:** WT-15 (releases): `1.0.0-rc.1` (2026-12-08) and `1.0.0-rc.2` (2026-12-13, tag
+  `v1.0.0-rc.2` on `b934600`) are published as pre-releases by the release workflow. The
+  package `symdeck` is public, and only the deploy key bypasses "who creates release tags"
+  (both checked on 2026-12-30). Left for the owner: install the newest candidate with the
+  guide (`docs/releasing.md` step 8), and choose between another candidate and `1.0.0`:
+  `main` has gained since `rc.2` the Node.js security release (WI-251), attachments (WT-26),
+  project export and import (WT-24) and work-item reservations (WT-36). Then `1.0.0`: a
+  release pull request (`prepare 1.0.0`), the workflow, an upgrade from the last candidate
+  with the guide; then WT-15's closing pull request ticks its exit criteria.
 - **Also next:** WT-21 (one-command development environment, approved on 2026-12-05,
   pull request #184): WI-174 (the bootstrap command) and WI-177 (the shared preview
   configuration) and WI-175 (a new worktree is ready on its own, pull request #196) are
@@ -53,7 +55,8 @@ an index commit when a work-track is approved or done, or when what comes next c
 - **Also for the owner to choose:** small cleanup left by the architecture review of
   2026-12-10, not items: the cascades `syncSubtaskSprints` and `unscheduleSprintTasks`
   could use `applyPlaces`; the `label` of `TASK_FIELDS` is no longer read outside its test.
-- **Done:** WI-250 (one set of page rules, WT-16 item F, 2026-12-21).
+- **Done:** WI-251 (the pinned images are current: Node.js 22.24.0, PostgreSQL 18.7 on its
+  new Alpine base, registry 3.1.5, 2026-12-30). WI-250 (one set of page rules, WT-16 item F, 2026-12-21).
   [WT-36](work-tracks/WT-36-work-item-reservations.md) (work-item reservations,
   WI-247 to WI-249, 2026-12-18; sessions reserve, resume and take over a work-item with
   `node --run work-item`, guide in `docs/agents/work-item-reservations.md`). WT-24
@@ -1659,3 +1662,16 @@ From WI-250 (one set of page rules, WT-16 item F, 2026-12-21; WS-250 "Follow-ups
   `ui/` wrapper handles it. Read, not run.
 - WS-250 retro: `task-detail.test.tsx`, "shows a timed work-item reservation", expects a
   reservation of one second to outlive the first render, so it fails on a busy machine. Run.
+
+From WI-251 (the pinned images are current, 2026-12-30; WS-251 "Follow-ups"):
+
+- WS-251 retro: `scripts/check-image-pins.ts` cannot tell a stale pin from Docker Hub's rate
+  limit (HTTP 429): both exit 1, the second with a stack trace. Proposal: a message and an
+  exit code of its own. Run.
+- WS-251 retro: two tests of `task-detail.test.tsx` failed in one full `pnpm test` run and
+  passed alone and in a second full run: "shows a timed work-item reservation", also under
+  WI-250 above, and "enables Save only after a change" (a 5000 ms timeout). Proposal: a
+  `/diagnosing-bugs` pass on the file. Run.
+- WS-251 retro: a review sub-agent ran the registry check again and spent the rate limit.
+  Proposal: `/code-review` tells its agents to read the recorded output of checks that call
+  outside services. Run.
