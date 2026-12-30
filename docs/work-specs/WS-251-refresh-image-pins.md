@@ -87,6 +87,24 @@ Risks:
 
 ## Deviations
 
+None.
+
 ## Implementation record
+
+2026-12-30, from `main` at `210f138`:
+
+1. Test 1 (red): `corepack pnpm exec tsx scripts/check-image-pins.ts` exited 1 and named
+   the three pins, each with the digest its tag now resolves to: `postgres:18-alpine`
+   `sha256:8b91ad9f…`, `node:22-bookworm-slim` `sha256:c88745c2…`, `registry:3`
+   `sha256:b16f5043…`, the digests of the table above.
+2. The three digests moved, each comment naming the version, 2026-12-30 and WS-251. The
+   comment above `REGISTRY_IMAGE` now names its version (3.1.5), which it did not before.
+3. Test 2 (green): the same command exited 0, "Pinned images are current:
+   postgres:18-alpine, caddy:2-alpine, node:22-bookworm-slim, registry:3".
+4. Test 3: `scripts/check-image-pins.test.ts`, 18 passed.
+5. `CHANGELOG.md`: one line under "Unreleased", "Security".
+
+`docs/README.md` still names `be979e55…` (Node.js 22.23.5) in the answered follow-up of
+WI-127: a dated record of that answer, left as it is.
 
 ## Follow-ups

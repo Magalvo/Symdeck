@@ -298,6 +298,9 @@ line to "Unreleased"; a release moves that section under its version.
 - The app's database role cannot create objects in the `public` schema on any PostgreSQL
   version: a migration revokes `CREATE` there from every role, which PostgreSQL before 15
   grants; the migrating role keeps its rights (WI-246).
+- The image runs on Node.js 22.24.0, the security release of 2026-12-09 (High advisories in
+  `http2`, `tls` and `crypto`), and the example install's database and the release
+  workflow's registry run on their current Alpine base (WI-251).
 
 ## 1.0.0-rc.2
 

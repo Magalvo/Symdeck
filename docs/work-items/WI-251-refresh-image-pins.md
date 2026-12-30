@@ -17,17 +17,17 @@ No major version changes.
 
 ## Acceptance criteria
 
-- [ ] 1. The pins of `node:22-bookworm-slim` (`Dockerfile`), `postgres:18-alpine`
+- [x] 1. The pins of `node:22-bookworm-slim` (`Dockerfile`), `postgres:18-alpine`
       (`docker/production/services.yaml`) and `registry:3` (`.github/workflows/release.yml`)
       are the multi-platform index digests their tags resolve to on the day of
       implementation.
-- [ ] 2. The comment above each pin names the version, the date and WS-251.
-- [ ] 3. `pnpm exec tsx scripts/check-image-pins.ts` reports every pin current (exit 0),
+- [x] 2. The comment above each pin names the version, the date and WS-251.
+- [x] 3. `pnpm exec tsx scripts/check-image-pins.ts` reports every pin current (exit 0),
       where before the change it named these three as stale (exit 1).
 - [ ] 4. The pull request's image and release checks pass on the new images: install and
       migrations, the proxy, a backup restored into a new install, and the upgrade
       rehearsal, which puts the new database image on an existing volume and goes back.
-- [ ] 5. `CHANGELOG.md` names the Node.js security release under "Unreleased", "Security".
+- [x] 5. `CHANGELOG.md` names the Node.js security release under "Unreleased", "Security".
 - [ ] 6. The quality gate passes.
 
 ## Notes

@@ -5,10 +5,10 @@
 # (WS-066). Every
 # setting comes from the environment at run time; nothing secret is built in.
 
-# Node.js 22.23.5, the major version of .nvmrc, pinned by digest on 2026-11-25 (WS-127):
+# Node.js 22.24.0, the major version of .nvmrc, pinned by digest on 2026-12-30 (WS-251):
 # the same revision always builds on the same base. Update it with CONTRIBUTING.md,
 # "Image pins"; change the major version only together with .nvmrc.
-ARG NODE_IMAGE=node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb
+ARG NODE_IMAGE=node:22-bookworm-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
 
 FROM ${NODE_IMAGE} AS base
 ENV NEXT_TELEMETRY_DISABLED=1
