@@ -1,6 +1,6 @@
 # WS-251 — The pinned images are current
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-30, the three images in one pull request)
 - Work-item: [WI-251](../work-items/WI-251-refresh-image-pins.md)
 - Canonical docs: [0006](../canonical/0006-operations.md) section 3 (every image pinned by
   digest, a weekly check), [0007](../canonical/0007-releases-and-versioning.md)
@@ -69,7 +69,7 @@ the scheduled audits of 2026-12-21 and 2026-12-28.
 
 ## Risks and open questions
 
-Question for the owner:
+Question for the owner (answered on 2026-12-30: yes, one pull request):
 
 1. **One pull request for the three images?** Recommended: yes. They share one check, which
    stays red until all three move. Alternative: Node.js alone first, for the security fix,

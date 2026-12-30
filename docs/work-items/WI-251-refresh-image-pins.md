@@ -1,6 +1,6 @@
 # WI-251 — The pinned images are current
 
-- Status: Proposed
+- Status: Approved (approved by the owner on 2026-12-30, with WS-251)
 - Work-track: none: the weekly `Dependency audit` fails on `main` since 2026-12-21
 - Depends on: none
 - Work-spec: [WS-251](../work-specs/WS-251-refresh-image-pins.md)
