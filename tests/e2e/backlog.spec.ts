@@ -6,6 +6,7 @@ import { type Browser, type Locator, type Page } from "@playwright/test";
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { seedAccount } from "./seed";
+import { choose } from "./select";
 
 const password = "an e2e backlog password, long enough";
 const headers = { Origin: E2E_BASE_URL };
@@ -174,7 +175,7 @@ test("a Member fills and ranks the backlog, moves a task to the board and back",
 
   // And back, from the task detail's column select: to the end of the backlog.
   await page.goto(`/projects/${key}/tasks/${key}-3`);
-  await page.getByLabel("Column").selectOption("Backlog");
+  await choose(page.getByLabel("Column"), "Backlog");
   await expect(page.getByRole("status", { name: "Task messages" })).toHaveText(
     "Moved to the backlog.",
   );

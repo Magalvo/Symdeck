@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { Page } from "@/components/page";
 import { TaskDetail } from "@/components/task/task-detail";
 import { getTranslator } from "@/server/auth/interface-language";
 
@@ -17,5 +18,9 @@ export default async function TaskRoute({
   params: Promise<{ projectKey: string; taskKey: string }>;
 }) {
   const access = await taskAccess(params);
-  return <TaskDetail {...access} mode="page" />;
+  return (
+    <Page kind="detail">
+      <TaskDetail {...access} mode="page" />
+    </Page>
+  );
 }

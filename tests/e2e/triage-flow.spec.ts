@@ -183,8 +183,8 @@ test("an agent's report becomes a bug on every open board, routed by layer, and 
 
     // The detail of the first bug: what triage did.
     await admin.goto(`/projects/${key}/tasks/${String(first.body.taskKey)}`);
-    await expect(admin.getByRole("region", { name: "Details" }).getByLabel("Severity")).toHaveValue(
-      "high",
+    await expect(admin.getByRole("region", { name: "Details" }).getByLabel("Severity")).toHaveText(
+      "High",
     );
     await expect(admin.getByText(/^Reported 2 times, last on /)).toBeVisible();
     const reports = admin.getByRole("region", { name: "Reports" });

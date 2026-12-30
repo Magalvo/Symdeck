@@ -1,5 +1,6 @@
 "use client";
 
+import { EllipsisIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -17,9 +18,14 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNewestRead } from "@/hooks/use-newest-read";
 import { ApiFailure, callApi, conflictCurrent, everyPage } from "@/lib/api-client";
@@ -649,34 +655,13 @@ export function TaskDetail({
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
           <h2 className="min-w-0 text-xl font-semibold break-words">{task.title}</h2>
           {deletable && (
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button variant="outline" size="sm" disabled={busy}>
-                  {t("taskPage.delete.button")}
-                </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>
-                    {t("taskPage.delete.title", { key: task.key })}
-                  </AlertDialogTitle>
-                  <AlertDialogDescription>
-                    {t("taskPage.delete.description")}
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>{t("taskPage.delete.cancel")}</AlertDialogCancel>
-                  <AlertDialogAction
-                    variant="destructive"
-                    onClick={() => {
-                      void remove(task);
-                    }}
-                  >
-                    {t("taskPage.delete.confirm")}
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+            <TaskMenu
+              taskKey={task.key}
+              disabled={busy}
+              onDelete={() => {
+                void remove(task);
+              }}
+            />
           )}
         </div>
         {!deleted && task.workItemReservation && (
@@ -765,5 +750,65 @@ export function TaskDetail({
         }
       />
     </article>
+  );
+}
+
+/**
+ * The task's own menu (WS-250 section 3): "Delete task", which asks first. The focus goes back
+ * to the menu's button, since the item that opened the question is gone by then.
+ */
+function TaskMenu({
+  taskKey,
+  disabled,
+  onDelete,
+}: Readonly<{ taskKey: string; disabled: boolean; onDelete: () => void }>) {
+  const { t } = useInterfaceLanguage();
+  const [asking, setAsking] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button
+            ref={trigger}
+            variant="ghost"
+            size="icon-sm"
+            disabled={disabled}
+            aria-label={t("board.menu.actions", { key: taskKey })}
+          >
+            <EllipsisIcon aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            variant="destructive"
+            onSelect={() => {
+              setAsking(true);
+            }}
+          >
+            {t("taskPage.delete.button")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <AlertDialog open={asking} onOpenChange={setAsking}>
+        <AlertDialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            trigger.current?.focus();
+          }}
+        >
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("taskPage.delete.title", { key: taskKey })}</AlertDialogTitle>
+            <AlertDialogDescription>{t("taskPage.delete.description")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("taskPage.delete.cancel")}</AlertDialogCancel>
+            <AlertDialogAction variant="destructive" onClick={onDelete}>
+              {t("taskPage.delete.confirm")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </>
   );
 }

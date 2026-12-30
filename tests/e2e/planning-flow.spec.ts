@@ -6,6 +6,7 @@ import { type Browser, type Page } from "@playwright/test";
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { seedAccount, taskHistoryActors } from "./seed";
+import { choose } from "./select";
 
 const password = "an e2e planning flow password, long enough";
 const headers = { Origin: E2E_BASE_URL };
@@ -85,7 +86,7 @@ test("a Member plans in the UI; an agent reads and changes the plan through the 
   const detail = await member.context().newPage();
   await detail.goto(`/projects/${key}/tasks/${key}-1`);
   const details = detail.getByRole("region", { name: "Details" });
-  await details.getByLabel("Priority").selectOption({ label: "High" });
+  await choose(details.getByLabel("Priority"), "High");
   await details.getByLabel("Due date").fill("2030-06-10");
   const labels = detail.getByRole("group", { name: "Labels" });
   await labels.getByRole("button", { name: "Choose labels" }).click();

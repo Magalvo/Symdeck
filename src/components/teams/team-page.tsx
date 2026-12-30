@@ -1,11 +1,15 @@
 "use client";
 
+import { UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { AccountAvatar } from "@/components/account-avatar";
+import { DangerZone } from "@/components/danger-zone";
+import { EmptyState } from "@/components/empty-state";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,6 +58,7 @@ export function TeamPage({
   const [phase, setPhase] = useState<Phase>("loading");
   const [message, setMessage] = useState("");
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const deleteButton = useRef<HTMLButtonElement>(null);
 
   function load(): Promise<void> {
     return callApi(getTeamContract, { params: { teamId } }).then(
@@ -117,7 +122,7 @@ export function TeamPage({
   }
 
   return (
-    <div className="grid max-w-3xl gap-4">
+    <Page kind="detail" className="gap-4">
       <div>
         <Link
           href="/teams"
@@ -179,44 +184,12 @@ export function TeamPage({
                   initialName={team.name}
                   onSubmit={rename}
                 />
-                <Button
-                  variant="destructive"
-                  onClick={() => {
-                    setConfirmingDelete(true);
-                  }}
-                >
-                  {t("teams.page.delete")}
-                </Button>
-                <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>
-                        {t("teams.page.deleteTitle", { name: team.name })}
-                      </AlertDialogTitle>
-                      <AlertDialogDescription>
-                        {t("teams.page.deleteDescription")}
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>{t("teams.cancel")}</AlertDialogCancel>
-                      <AlertDialogAction
-                        variant="destructive"
-                        onClick={() => {
-                          setConfirmingDelete(false);
-                          void destroy(team);
-                        }}
-                      >
-                        {t("teams.delete")}
-                      </AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
               </div>
             )}
           </div>
 
           {team.members.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("teams.page.empty")}</p>
+            <EmptyState icon={UsersIcon}>{t("teams.page.empty")}</EmptyState>
           ) : (
             <Table>
               <TableHeader>
@@ -265,6 +238,48 @@ export function TeamPage({
       <div role="status" className="min-h-5 text-sm text-muted-foreground">
         {message}
       </div>
-    </div>
+
+      {phase === "ready" && team !== null && canManageTeams && (
+        <DangerZone description={t("teams.page.deleteDescription")}>
+          <Button
+            ref={deleteButton}
+            variant="destructive"
+            onClick={() => {
+              setConfirmingDelete(true);
+            }}
+          >
+            {t("teams.page.delete")}
+          </Button>
+          <AlertDialog open={confirmingDelete} onOpenChange={setConfirmingDelete}>
+            <AlertDialogContent
+              onCloseAutoFocus={(event) => {
+                // Opened without a trigger, so the dialog cannot find the button by itself.
+                event.preventDefault();
+                deleteButton.current?.focus();
+              }}
+            >
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {t("teams.page.deleteTitle", { name: team.name })}
+                </AlertDialogTitle>
+                <AlertDialogDescription>{t("teams.page.deleteDescription")}</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t("teams.cancel")}</AlertDialogCancel>
+                <AlertDialogAction
+                  variant="destructive"
+                  onClick={() => {
+                    setConfirmingDelete(false);
+                    void destroy(team);
+                  }}
+                >
+                  {t("teams.delete")}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </DangerZone>
+      )}
+    </Page>
   );
 }

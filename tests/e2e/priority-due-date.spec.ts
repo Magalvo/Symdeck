@@ -3,6 +3,7 @@ import type { Browser, Page } from "@playwright/test";
 import { expect, test } from "./base";
 import { E2E_BASE_URL } from "./environment";
 import { seedAccount, taskHistory } from "./seed";
+import { choose } from "./select";
 
 // Priority and due date in the UI (WS-110 tests 11 and 12). The browser's clock is fixed
 // with `page.clock.setFixedTime`, which leaves timers running for the live stream.
@@ -86,7 +87,7 @@ test("a Member sets and clears priority and due date; each change is one history
   await page.clock.setFixedTime(NOW);
 
   await page.goto(`/projects/${key}/tasks/${task.key}`);
-  await details(page).getByLabel("Priority").selectOption({ label: "High" });
+  await choose(details(page).getByLabel("Priority"), "High");
   await save(page);
   await details(page).getByLabel("Due date").fill("2030-06-10");
   await save(page);
@@ -100,7 +101,7 @@ test("a Member sets and clears priority and due date; each change is one history
   await details(page).getByRole("button", { name: "Clear due date" }).click();
   await expect(details(page).getByLabel("Due date")).toHaveValue("");
   await save(page);
-  await details(page).getByLabel("Priority").selectOption({ label: "None" });
+  await choose(details(page).getByLabel("Priority"), "None");
   await save(page);
 
   expect(await taskHistory(task.id)).toEqual([
@@ -113,7 +114,7 @@ test("a Member sets and clears priority and due date; each change is one history
   // The same past date in a done column is not overdue.
   await details(page).getByLabel("Due date").fill("2030-06-10");
   await save(page);
-  await details(page).getByLabel("Column").selectOption({ label: "Done" });
+  await choose(details(page).getByLabel("Column"), "Done");
   await expect(page.getByRole("status", { name: "Task messages" })).toContainText("Moved to Done.");
   await page.goto(`/projects/${key}`);
   const done = page.getByRole("region", { name: /^Done/ });

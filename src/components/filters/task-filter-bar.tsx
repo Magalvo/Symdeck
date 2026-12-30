@@ -148,6 +148,7 @@ export function TaskFilterBar({
   columns,
   status,
   ignored,
+  clearable = true,
 }: Readonly<{
   filter: TaskFilter;
   onChange: (filter: TaskFilter) => void;
@@ -170,6 +171,8 @@ export function TaskFilterBar({
    */
   status?: string | undefined;
   ignored: readonly string[];
+  /** Whether the bar offers "Clear filters"; not when the page's empty list does (WS-250). */
+  clearable?: boolean;
 }>) {
   const { language, t } = useInterfaceLanguage();
   const id = useId();
@@ -523,15 +526,17 @@ export function TaskFilterBar({
               </li>
             ))}
           </ul>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              onChange({});
-            }}
-          >
-            {t("filters.clear")}
-          </Button>
+          {clearable && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                onChange({});
+              }}
+            >
+              {t("filters.clear")}
+            </Button>
+          )}
           {status !== undefined && (
             <p
               role="status"

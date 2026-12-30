@@ -1,10 +1,13 @@
 "use client";
 
+import { BotIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -84,7 +87,7 @@ export function AgentsPage() {
   }
 
   return (
-    <div className="grid max-w-5xl gap-4">
+    <Page kind="list" className="gap-4">
       <div className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t("agents.title")}</h1>
         {phase === "ready" && agents.length > 0 && (
@@ -116,12 +119,12 @@ export function AgentsPage() {
       )}
 
       {phase === "ready" && agents.length === 0 && (
-        <div className="grid justify-items-start gap-3 rounded-lg border border-dashed p-6">
-          <p className="text-sm text-muted-foreground">
-            {t("agents.list.empty", { product: PRODUCT_NAME })}
-          </p>
-          <AgentFormDialog mode={{ kind: "create" }} onSaved={created} />
-        </div>
+        <EmptyState
+          icon={BotIcon}
+          action={<AgentFormDialog mode={{ kind: "create" }} onSaved={created} />}
+        >
+          {t("agents.list.empty", { product: PRODUCT_NAME })}
+        </EmptyState>
       )}
 
       {phase === "ready" && agents.length > 0 && (
@@ -170,6 +173,6 @@ export function AgentsPage() {
           )}
         </>
       )}
-    </div>
+    </Page>
   );
 }

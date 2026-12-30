@@ -1,10 +1,13 @@
 "use client";
 
+import { UsersIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -86,19 +89,22 @@ export function TeamsPage({ canManageTeams }: Readonly<{ canManageTeams: boolean
     router.push(`/teams/${team.id}`);
   }
 
+  const newTeam = canManageTeams && (
+    <TeamNameDialog
+      trigger={<Button>{t("teams.new.open")}</Button>}
+      title={t("teams.new.title")}
+      description={t("teams.new.description")}
+      submitLabel={t("teams.new.submit")}
+      onSubmit={create}
+    />
+  );
+
   return (
-    <div className="grid max-w-3xl gap-4">
+    <Page kind="list" className="gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-semibold tracking-tight">{t("teams.title")}</h1>
-        {canManageTeams && (
-          <TeamNameDialog
-            trigger={<Button>{t("teams.new.open")}</Button>}
-            title={t("teams.new.title")}
-            description={t("teams.new.description")}
-            submitLabel={t("teams.new.submit")}
-            onSubmit={create}
-          />
-        )}
+        {/* Once the list is read, so the button never moves under an open dialog. */}
+        {(phase === "error" || (phase === "ready" && teams.length > 0)) && newTeam}
       </div>
 
       <div role="status" className="min-h-5 text-sm text-muted-foreground">
@@ -125,7 +131,9 @@ export function TeamsPage({ canManageTeams }: Readonly<{ canManageTeams: boolean
       )}
 
       {phase === "ready" && teams.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t("teams.list.empty")}</p>
+        <EmptyState icon={UsersIcon} action={newTeam}>
+          {t("teams.list.empty")}
+        </EmptyState>
       )}
 
       {phase === "ready" && teams.length > 0 && (
@@ -162,6 +170,6 @@ export function TeamsPage({ canManageTeams }: Readonly<{ canManageTeams: boolean
           )}
         </>
       )}
-    </div>
+    </Page>
   );
 }

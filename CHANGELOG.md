@@ -145,6 +145,11 @@ line to "Unreleased"; a release moves that section under its version.
 
 ### Changed
 
+- Every page follows one set of rules: lists, detail pages and forms each have one width; an
+  empty list says so in the same box, with the button that fills it; "Delete team", "Archive
+  project" and "Disable agent" are in a "Danger zone" at the foot of their page, and "Delete
+  task" is in a menu in the task's header; and the task page's lists of choices look like the
+  rest of the app (WI-250).
 - Sign-in, setting a password from a link, inviting a person, the profile, an agent's page,
   the task list and a project's pages name a refusal in words, in English or Portuguese, such
   as "You are not allowed to do this." or "Too many requests. Wait a moment and try again.",

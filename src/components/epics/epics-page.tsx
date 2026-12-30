@@ -1,9 +1,12 @@
 "use client";
 
+import { LayersIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
+import { EmptyState } from "@/components/empty-state";
 import { useInterfaceLanguage } from "@/components/interface-language";
+import { Page } from "@/components/page";
 import { useProjectEventListener } from "@/components/projects/project-events";
 import { useProject } from "@/components/projects/project-frame";
 import { Badge } from "@/components/ui/badge";
@@ -85,6 +88,8 @@ export function EpicsPage({
   const [message, setMessage] = useState("");
   // The open epic, and the title button that gets the focus back when it closes.
   const [opened, setOpened] = useState<{ id: string; opener: HTMLElement } | null>(null);
+  const [creating, setCreating] = useState(false);
+  const newButton = useRef<HTMLButtonElement>(null);
 
   function showFirstPage(page: EpicPage) {
     showPage(page);
@@ -203,8 +208,21 @@ export function EpicsPage({
   );
   const openEpic = opened === null ? undefined : epics.find((epic) => epic.id === opened.id);
 
+  // With the sentence of an empty list, unless a new epic would not fill it (WS-250).
+  const newInList = phase === "ready" && shown.length === 0 && show !== "closed";
+  const newEpic = writable && (
+    <Button
+      ref={newButton}
+      onClick={() => {
+        setCreating(true);
+      }}
+    >
+      {t("epics.new.open")}
+    </Button>
+  );
+
   return (
-    <div className="grid min-w-0 gap-4">
+    <Page kind="list" className="gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1.5">
           <label htmlFor={`${id}-show`} className="text-sm font-medium">
@@ -230,17 +248,22 @@ export function EpicsPage({
             ))}
           </select>
         </div>
-        {writable && (
-          <NewEpicDialog
-            projectKey={projectKey}
-            onCreated={(epic) => {
-              if (show !== "closed") list.add(epic);
-              setMessage(t("epics.created", { title: epic.title }));
-            }}
-            onFailure={failed}
-          />
-        )}
+        {!newInList && newEpic}
       </div>
+      {/* Kept while its button moves: the list may stop being empty while it is open. */}
+      {writable && (
+        <NewEpicDialog
+          projectKey={projectKey}
+          open={creating}
+          onOpenChange={setCreating}
+          opener={newButton}
+          onCreated={(epic) => {
+            if (show !== "closed") list.add(epic);
+            setMessage(t("epics.created", { title: epic.title }));
+          }}
+          onFailure={failed}
+        />
+      )}
 
       {archived && <p className="text-sm text-muted-foreground">{t("epics.archived")}</p>}
       <p role="status" aria-label={t("epics.messages")} className="min-h-5 text-sm">
@@ -266,7 +289,9 @@ export function EpicsPage({
       )}
 
       {phase === "ready" && shown.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t(EMPTY_KEYS[show])}</p>
+        <EmptyState icon={LayersIcon} action={newInList && newEpic}>
+          {t(EMPTY_KEYS[show])}
+        </EmptyState>
       )}
 
       {phase === "ready" && shown.length > 0 && (
@@ -331,6 +356,6 @@ export function EpicsPage({
           onFailure={failed}
         />
       )}
-    </div>
+    </Page>
   );
 }
