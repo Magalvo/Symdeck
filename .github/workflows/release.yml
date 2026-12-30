@@ -51,8 +51,9 @@ env:
   # built once and pulled from, by tag and digest, by every check.
   IMAGE: ghcr.io/magalvo/symdeck
   LOCAL: localhost:5000/symdeck
-  # Pinned by digest on 2026-12-07; scripts/check-image-pins.ts watches it.
-  REGISTRY_IMAGE: registry:3@sha256:29172d09b5bc18e830ee72cb587f969766f6305b479daacab52575e1bbc27469
+  # Registry 3.1.5, pinned by digest on 2026-12-30 (WS-251); scripts/check-image-pins.ts
+  # watches it.
+  REGISTRY_IMAGE: registry:3@sha256:b16f50434f3fc0f545c4b340b166b0d80f229c027859729bff1407396d006586
 
 jobs:
   # Every reason the version may not be released from this commit (scripts/release.ts).

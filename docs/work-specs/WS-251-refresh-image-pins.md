@@ -87,6 +87,56 @@ Risks:
 
 ## Deviations
 
+None.
+
 ## Implementation record
 
+2026-12-30, from `main` at `210f138`:
+
+1. Test 1 (red): `corepack pnpm exec tsx scripts/check-image-pins.ts` exited 1 and named
+   the three pins, each with the digest its tag now resolves to: `postgres:18-alpine`
+   `sha256:8b91ad9f…`, `node:22-bookworm-slim` `sha256:c88745c2…`, `registry:3`
+   `sha256:b16f5043…`, the digests of the table above.
+2. The three digests moved, each comment naming the version, 2026-12-30 and WS-251. The
+   comment above `REGISTRY_IMAGE` now names its version (3.1.5), which it did not before.
+3. Test 2 (green): the same command exited 0, "Pinned images are current:
+   postgres:18-alpine, caddy:2-alpine, node:22-bookworm-slim, registry:3".
+4. Test 3: `scripts/check-image-pins.test.ts`, 18 passed.
+5. `CHANGELOG.md`: one line under "Unreleased", "Security".
+6. Test 5, the quality gate, on this machine: `pnpm check` passed. The first `pnpm test`
+   run had 2 failures out of 4751, both in `src/components/task/task-detail.test.tsx`
+   under load (one a 5000 ms timeout). That file then passed on its own, and a second full
+   run passed 4751 of 4751. The first `pnpm test:e2e` run had 8 timeouts out of 200; the
+   rerun with `--workers=2` passed 200 of 200. This branch changes no source file.
+
+`docs/README.md` still names `be979e55…` (Node.js 22.23.5) in the answered follow-up of
+WI-127: a dated record of that answer, left as it is.
+
+### Review
+
+`/code-review` against `origin/main` (`210f138`), 2026-12-30:
+
+- Standards: no findings.
+- Spec: no blocking findings. One nit: the changelog line left out that the registry also
+  moves version (3.1.3 to 3.1.5). Fixed: the line now names registry 3.1.5.
+
 ## Follow-ups
+
+From `/retro`, 2026-12-30, in order of severity:
+
+1. **`scripts/check-image-pins.ts` cannot tell a stale pin from a rate limit** (automated
+   checks). A rerun before the merge hit Docker Hub's anonymous pull limit (HTTP 429, about
+   four runs in an hour). The script then printed a Node.js stack trace and exited 1, the
+   same exit code as a stale pin. It could report "rate limited, retry later or sign in"
+   with an exit code of its own. Then neither the weekly `Dependency audit` nor a person
+   reads a 429 as a stale pin.
+2. **`src/components/task/task-detail.test.tsx` fails under full-suite load** (automated
+   checks). In one full `pnpm test` run, two tests failed: "shows a timed work-item
+   reservation separately from the human assignee" (text not found) and "enables Save
+   only after a change…" (5000 ms timeout). Both passed alone and in a second full run. A
+   `/diagnosing-bugs` pass should find whether the reservation test waits on a render
+   instead of finding the text at once.
+3. **A review sub-agent reran a registry-reading script** (tool economy). The spec review
+   reran `check-image-pins.ts`, which spent the rate limit of item 1. `/code-review` could
+   tell review agents to use the implementer's recorded output, not rerun checks that call
+   external services.
