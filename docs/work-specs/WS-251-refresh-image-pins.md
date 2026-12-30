@@ -1,0 +1,92 @@
+# WS-251 — The pinned images are current
+
+- Status: Proposed
+- Work-item: [WI-251](../work-items/WI-251-refresh-image-pins.md)
+- Canonical docs: [0006](../canonical/0006-operations.md) section 3 (every image pinned by
+  digest, a weekly check), [0007](../canonical/0007-releases-and-versioning.md)
+
+## Approach
+
+Move three digests as `CONTRIBUTING.md`, "Image pins" says. No script and no test changes:
+the check that failed is the check that proves the fix.
+
+Read from the registry on 2026-12-30 (manifests and configuration only):
+
+| Image                   | Pinned                           | Tag today                        | New digest  |
+| ----------------------- | -------------------------------- | -------------------------------- | ----------- |
+| `node:22-bookworm-slim` | Node.js 22.23.5                  | Node.js 22.24.0                  | `c88745c2…` |
+| `postgres:18-alpine`    | PostgreSQL 18.7 on Alpine 3.24.4 | PostgreSQL 18.7 on Alpine 3.25.1 | `8b91ad9f…` |
+| `registry:3`            | 3.1.3 on Alpine 3.24.4           | 3.1.5 on Alpine 3.25.1           | `b16f5043…` |
+| `caddy:2-alpine`        | current                          | the same digest                  | not changed |
+
+- **Node.js 22.24.0** is a security release (2026-12-09): High advisories CVE-2026-143941,
+  CVE-2026-143942, CVE-2026-143943 and CVE-2026-143948, and Medium ones in `http`, `http2`
+  and `tls`. Whether Symdeck is exposed to each was not studied; the pin moves either way.
+- **PostgreSQL** keeps its version, so there are no release notes to follow and the on-disk
+  format is the same (`docs/operations.md`, "Updating PostgreSQL"). Only the base is new.
+- **`registry:3`** runs only inside the release workflow; no install pulls it.
+
+The digests are resolved again at implementation, and once more before the merge.
+
+## Files
+
+| Path                                           | Change                                        |
+| ---------------------------------------------- | --------------------------------------------- |
+| `Dockerfile`                                   | modify: `NODE_IMAGE` and its comment          |
+| `docker/production/services.yaml`              | modify: the `db` image and its comment        |
+| `.github/workflows/release.yml`                | modify: `REGISTRY_IMAGE` and its comment      |
+| `CHANGELOG.md`                                 | modify: a line under "Unreleased", "Security" |
+| `docs/work-items/WI-251-refresh-image-pins.md` | modify: status and criteria                   |
+| `docs/work-specs/WS-251-refresh-image-pins.md` | modify: status and implementation record      |
+
+## Data model changes
+
+None.
+
+## API contract
+
+None.
+
+## Seams
+
+- `scripts/check-image-pins.ts`, run against the registry: catches a stale pin; says nothing
+  of whether the image works.
+- The image and release workflows on the pull request: catch an image that does not build,
+  install, migrate, restore or upgrade. They run on `linux/amd64` only.
+
+## Test plan (written first, in this order)
+
+| #   | Level  | Test                                                                                                 | Covers criterion |
+| --- | ------ | ---------------------------------------------------------------------------------------------------- | ---------------- |
+| 1   | script | `check-image-pins.ts` before the change: exit 1, these three pins named (red)                        | 3                |
+| 2   | script | `check-image-pins.ts` after the change: exit 0, the four images current (green)                      | 1, 3             |
+| 3   | unit   | The existing `check-image-pins.test.ts`: every pin has a digest, majors match `.nvmrc` and the guide | 1                |
+| 4   | CI     | The pull request's image workflow and release checks                                                 | 4                |
+| 5   | gate   | `pnpm check`, `pnpm test`, `pnpm test:e2e`                                                           | 6                |
+
+Criteria 2 and 5 are checked by review of the diff. The red of test 1 is already on record:
+the scheduled audits of 2026-12-21 and 2026-12-28.
+
+## Risks and open questions
+
+Question for the owner:
+
+1. **One pull request for the three images?** Recommended: yes. They share one check, which
+   stays red until all three move. Alternative: Node.js alone first, for the security fix,
+   and the other two after, at the cost of a second full run of the image workflow.
+
+Risks:
+
+- The new Alpine base brings new system libraries to the database image. The upgrade
+  rehearsal starts from `4da0784`, which pins the present database digest, so it puts the
+  new image on an existing volume and goes back. Its data is small.
+- Images already published (`1.0.0-rc.1`, `1.0.0-rc.2`) and running installs keep the old
+  Node.js until they are rebuilt or upgraded. Merging this does not fix them.
+- A tag can move again between resolving and merging: the check runs once more before the
+  merge.
+
+## Deviations
+
+## Implementation record
+
+## Follow-ups
